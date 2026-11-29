@@ -1,0 +1,1 @@
+Generate drafts the resume and cover letter. Approve documents mints the case-study link and renders the PDF. The link goes live after you merge. Up to three tailor runs go at once, and the run activity panel shows each one's steps and cost.

@@ -1,0 +1,86 @@
+{
+  "version": 2,
+  "mode": "pro",
+  "look": "poster",
+  "format": "16:9",
+  "fps": 30,
+  "seed": 31,
+  "voice": { "name": "af_heart" },
+  "sound": "on",
+  "captions": true,
+  "provenance": false,
+  "generatedBy": { "model": "claude-sonnet-5-5", "effort": "high", "agent": "Claude Code" },
+  "shots": [
+    {
+      "id": "open",
+      "show": "clipping",
+      "src": "screens/dash.png",
+      "kicker": "One search. Five stops.",
+      "regions": { "summary": [0.0, 0.05, 0.62, 0.5] },
+      "on": [{ "at": "sentence:2", "do": "highlight", "target": "region:summary" }],
+      "say": "This is Steadyhand. A working job search that runs on your own machine. It does the preparation, then stops where only you decide."
+    },
+    {
+      "id": "find",
+      "show": "clipping",
+      "src": "screens/find-card.png",
+      "kicker": "Find",
+      "caption": "Waits: you press Add",
+      "regions": { "add": [0.03, 0.58, 0.55, 0.3] },
+      "say": "Searches land as candidates, never as jobs. Each one waits until you add it.",
+      "on": [{ "at": "sentence:1", "do": "highlight", "target": "region:add" }],
+      "cut": { "type": "slide", "direction": "left" }
+    },
+    {
+      "id": "score",
+      "show": "clipping",
+      "src": "screens/score-job.png",
+      "kicker": "Score",
+      "caption": "Waits: pursue or skip",
+      "regions": { "score": [0.015, 0.3, 0.21, 0.09] },
+      "say": "Every job gets a score and the reasons behind it. You choose to pursue it or skip it.",
+      "on": [{ "at": "sentence:1", "do": "highlight", "target": "region:score" }],
+      "cut": { "type": "cover", "direction": "left" }
+    },
+    {
+      "id": "tailor",
+      "show": "clipping",
+      "src": "screens/tailor-job.png",
+      "kicker": "Tailor",
+      "caption": "Waits: you approve",
+      "regions": { "docs": [0.07, 0.78, 0.6, 0.17] },
+      "say": "A contained run drafts your résumé and cover letter from your own fact sheet. Nothing moves on until you approve them.",
+      "on": [{ "at": "sentence:1", "do": "highlight", "target": "region:docs" }],
+      "cut": { "type": "wipe", "direction": "right" }
+    },
+    {
+      "id": "apply",
+      "show": "clipping",
+      "src": "screens/apply-job.png",
+      "kicker": "Apply",
+      "caption": "Waits: you press submit",
+      "regions": { "submit": [0.03, 0.5, 0.6, 0.45] },
+      "say": "An agent in Chrome, or the side panel, fills the form from your saved answers. Neither presses submit. You do.",
+      "on": [{ "at": "sentence:2", "do": "highlight", "target": "region:submit" }],
+      "cut": "punch"
+    },
+    {
+      "id": "follow",
+      "show": "clipping",
+      "src": "screens/follow-job.png",
+      "kicker": "Follow up",
+      "caption": "Waits: you send it",
+      "regions": { "reply": [0.04, 0.3, 0.5, 0.28] },
+      "say": "Replies are drafted in Gmail, not sent. You read each one, and you send it.",
+      "on": [{ "at": "sentence:1", "do": "highlight", "target": "region:reply" }],
+      "cut": { "type": "slide", "direction": "up" }
+    },
+    {
+      "id": "close",
+      "show": "end",
+      "title": "Take what you need.",
+      "say": "Use a little of it, or all of it. Take what you need.",
+      "cut": "iris"
+    }
+  ]
+}

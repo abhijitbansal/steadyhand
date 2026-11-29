@@ -1,0 +1,97 @@
+{
+  "permissions": {
+    "deny": [
+      "mcp__claude_ai_Gmail__send_message",
+      "mcp__claude_ai_Gmail__reply",
+      "mcp__claude_ai_Gmail__forward",
+      "mcp__plugin_imessage_imessage__reply",
+      "Bash(gh pr merge *)",
+      "Bash(git push --force*)",
+      "Read(**/private-comp.md)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 30,
+            "command": "python3 \"$CLAUDE_PROJECT_DIR\"/scripts/hooks/runner_bash_guard.py || { echo 'runner_bash_guard unavailable (python3 or the script is missing or crashed); blocking the shell call' >&2; exit 2; }"
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__claude_ai_Gmail__create_draft",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 30,
+            "command": "python3 \"$CLAUDE_PROJECT_DIR\"/scripts/hooks/runner_bash_guard.py || { echo 'runner_bash_guard unavailable (python3 or the script is missing or crashed); blocking the draft' >&2; exit 2; }"
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__claude_ai_Gmail__search_threads",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 30,
+            "command": "python3 \"$CLAUDE_PROJECT_DIR\"/scripts/hooks/runner_bash_guard.py || { echo 'runner_bash_guard unavailable (python3 or the script is missing or crashed); blocking the search' >&2; exit 2; }"
+          }
+        ]
+      },
+      {
+        "matcher": "WebFetch",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 30,
+            "command": "python3 \"$CLAUDE_PROJECT_DIR\"/scripts/hooks/runner_bash_guard.py || { echo 'runner_bash_guard unavailable (python3 or the script is missing or crashed); blocking the web fetch' >&2; exit 2; }"
+          }
+        ]
+      },
+      {
+        "matcher": "WebSearch",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 30,
+            "command": "python3 \"$CLAUDE_PROJECT_DIR\"/scripts/hooks/runner_bash_guard.py || { echo 'runner_bash_guard unavailable (python3 or the script is missing or crashed); blocking the web search' >&2; exit 2; }"
+          }
+        ]
+      },
+      {
+        "matcher": "Read",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 30,
+            "command": "python3 \"$CLAUDE_PROJECT_DIR\"/scripts/hooks/runner_bash_guard.py || { echo 'runner_bash_guard unavailable (python3 or the script is missing or crashed); blocking the file read' >&2; exit 2; }"
+          }
+        ]
+      },
+      {
+        "matcher": "Write",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 30,
+            "command": "python3 \"$CLAUDE_PROJECT_DIR\"/scripts/hooks/runner_bash_guard.py || { echo 'runner_bash_guard unavailable (python3 or the script is missing or crashed); blocking the file write' >&2; exit 2; }"
+          }
+        ]
+      },
+      {
+        "matcher": "Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 30,
+            "command": "python3 \"$CLAUDE_PROJECT_DIR\"/scripts/hooks/runner_bash_guard.py || { echo 'runner_bash_guard unavailable (python3 or the script is missing or crashed); blocking the file edit' >&2; exit 2; }"
+          }
+        ]
+      }
+    ]
+  }
+}

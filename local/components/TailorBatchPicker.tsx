@@ -1,0 +1,133 @@
+"use client";
+
+import { useState } from "react";
+import { Block } from "@/components/mc/Block";
+import type { Explainer } from "@/lib/explainers";
+import type { BatchJob } from "@local/lib/batch-jobs";
+import { BATCH_FAILED, BATCH_MAX, batchConfirmText } from "@local/lib/documents-copy";
+import { failureLines, postJson } from "@local/lib/find-client";
+import { noteRunStarted } from "@local/lib/run-status-client";
+import type { Availability } from "@local/lib/runner";
+
+export { batchConfirmText };
+export type { BatchJob };
+export const MAX_BATCH = BATCH_MAX;
+
+/** One job's answer from `/api/run/queue`. */
+export interface BatchResult {
+  job: string;
+  state: string;
+  error?: string;
+}
+
+const ANSWER_WORDS: Readonly<Record<string, string>> = { running: "started", queued: "queued" };
+const jobLabel = (jobs: readonly BatchJob[], id: string): string => {
+  const job = jobs.find((candidate) => candidate.id === id);
+  return job === undefined ? id : `${job.company} (${job.title})`;
+};
+const answerText = (result: BatchResult): string => ANSWER_WORDS[result.state] ?? (result.error !== undefined && result.error !== "" ? result.error : "refused");
+
+export interface TailorBatchViewProps {
+  jobs: BatchJob[];
+  selected: ReadonlySet<string>;
+  busy: boolean;
+  available: Availability;
+  /** The answer of the last request, one line per job. */
+  results: BatchResult[] | null;
+  /** The request itself failed or was refused (the route's own words, or a fixed sentence). */
+  error: string | null;
+  onToggle: (id: string) => void;
+  onStart: () => void;
+  info?: Explainer;
+}
+
+/** Presentation only, so a test can render each state. */
+export function TailorBatchView(props: TailorBatchViewProps) {
+  const { jobs, selected, available } = props;
+  const count = selected.size;
+  const atCap = count >= MAX_BATCH;
+  return (
+    <Block id="tailor-batch" title="Generate documents" count={jobs.length} hint="Tick the jobs you are pursuing or have already tailored (and not applied to) that you want drafts for. A tailored job is redrafted and must be approved again." testId="tailor-batch" info={props.info}>
+      <ul className="lm-batch-list">
+        {jobs.map((job) => {
+          const checked = selected.has(job.id);
+          return (
+            <li key={job.id}>
+              <label className="lm-batch-row">
+                <input type="checkbox" checked={checked} disabled={atCap && !checked} onChange={() => props.onToggle(job.id)} data-testid="batch-check" />
+                <span className="lm-batch-name"><strong>{job.company}</strong> <span className="muted">{job.title}</span></span>
+                <span className="lm-batch-status muted" data-testid="batch-status">{job.status === "tailored" ? "tailored (redraft)" : job.status}</span>
+                <span className="lm-batch-score muted">{job.score === null ? "not scored" : `score ${job.score}`}</span>
+              </label>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="lm-batch-actions">
+        <button type="button" className="lm-primary" data-testid="batch-start" disabled={count === 0 || props.busy || !available.available} onClick={props.onStart}>
+          Generate documents for {count} selected
+        </button>
+        {atCap && <p className="muted lm-hint">Up to {MAX_BATCH} at a time.</p>}
+        {!available.available && <p className="muted lm-hint" data-testid="batch-unavailable">{available.reason}{available.hint ? ` ${available.hint}` : ""}</p>}
+      </div>
+      {props.error && <p role="alert" data-testid="batch-error">{props.error}</p>}
+      {props.results && (
+        <ul className="lm-batch-results" role="status" data-testid="batch-results">
+          {props.results.map((result) => <li key={result.job}>{`${jobLabel(jobs, result.job)}: ${answerText(result)}`}</li>)}
+        </ul>
+      )}
+    </Block>
+  );
+}
+
+/** The route answers `{ results: [{ job, state, error? }] }`; anything off that shape is not shown. */
+function parseResults(value: unknown): BatchResult[] | null {
+  if (!Array.isArray(value)) return null;
+  const rows: BatchResult[] = [];
+  for (const row of value) {
+    if (typeof row !== "object" || row === null) return null;
+    const { job, state, error } = row as Record<string, unknown>;
+    if (typeof job !== "string" || typeof state !== "string") return null;
+    rows.push({ job, state, ...(typeof error === "string" ? { error } : {}) });
+  }
+  return rows;
+}
+
+export function TailorBatchPicker(props: { csrf: string; jobs: BatchJob[]; budgetUsd: number; availability: Availability; info?: Explainer }) {
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [busy, setBusy] = useState(false);
+  const [results, setResults] = useState<BatchResult[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  function toggle(id: string): void {
+    const next = new Set(selected);
+    if (next.has(id)) next.delete(id);
+    else if (next.size < MAX_BATCH) next.add(id);
+    setSelected(next);
+  }
+
+  async function start(): Promise<void> {
+    const chosen = props.jobs.filter((job) => selected.has(job.id));
+    if (chosen.length === 0 || busy) return;
+    if (!window.confirm(batchConfirmText(chosen, props.budgetUsd))) return;
+    setBusy(true);
+    setError(null);
+    setResults(null);
+    const res = await postJson("/api/run/queue", props.csrf, { jobs: chosen.map((job) => job.id) }).catch(() => null);
+    setBusy(false);
+    if (res === null) return setError(BATCH_FAILED);
+    if (res.status !== 202) return setError(failureLines(res.body)[0]);
+    const answers = parseResults(res.body.results);
+    if (answers === null) return setError(BATCH_FAILED);
+    setResults(answers);
+    setSelected(new Set());
+    noteRunStarted(); // the run panel reads at once and shows each run
+  }
+
+  return (
+    <TailorBatchView
+      jobs={props.jobs} selected={selected} busy={busy} available={props.availability} results={results} error={error} info={props.info}
+      onToggle={toggle} onStart={() => void start()}
+    />
+  );
+}

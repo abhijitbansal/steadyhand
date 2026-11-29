@@ -1,0 +1,3 @@
+# Terms that must never appear in outbound material (resumes, cover notes, the case-study site, messages).
+# One term per line; lines starting with # are comments. Add internal project names, unreleased product names
+# and anything else your current employer treats as confidential.

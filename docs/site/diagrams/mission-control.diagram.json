@@ -1,0 +1,44 @@
+{
+  "title": "Mission control data flow",
+  "subtitle": "Where each number on /mc comes from, and what stays behind Cloudflare Access.",
+  "type": "architecture",
+  "direction": "right",
+  "groups": [{ "id": "cf", "label": "Cloudflare" }],
+  "nodes": [
+    { "id": "tracker", "label": "Validated tracker", "kind": "database", "detail": "Jobs, scores and messages in the repo. Writes go through the jf command line." },
+    { "id": "export", "label": "Fail-closed export", "kind": "function", "detail": "jf export strips private fields and writes the owner, shared and public bundles at build time." },
+    { "id": "build", "label": "Site build", "kind": "function", "detail": "Bundles bake into the build. The leak check scans the output." },
+    { "id": "mc", "label": "Mission control", "group": "cf", "kind": "service", "detail": "Dashboard: KPI tiles, funnel, score band, status and source charts, link list." },
+    { "id": "d1", "label": "Link opens", "group": "cf", "kind": "database", "detail": "D1 rows for each human open and PDF download; scanners are separated out." },
+    { "id": "access", "label": "Access login", "group": "cf", "kind": "gateway", "detail": "A signed Cloudflare Access JWT is required; there is no local bypass." },
+    { "id": "owner", "label": "Jordan", "kind": "user" }
+  ],
+  "edges": [
+    { "from": "tracker", "to": "export", "label": "exports" },
+    { "from": "export", "to": "build", "label": "bakes bundles" },
+    { "from": "build", "to": "mc", "label": "deploys" },
+    { "from": "d1", "to": "mc", "label": "live open counts", "style": "dashed" },
+    { "from": "owner", "to": "access", "label": "signs in" },
+    { "from": "access", "to": "mc", "label": "verified request" }
+  ],
+  "stories": [
+    {
+      "id": "data",
+      "title": "From tracker to chart",
+      "beats": [
+        { "title": "The tracker is exported", "from": "tracker", "to": "export", "caption": "Private fields never leave." },
+        { "title": "Bundles are baked in", "from": "export", "to": "build", "caption": "Charts reflect the last deploy, not live state." },
+        { "title": "The dashboard deploys", "from": "build", "to": "mc" },
+        { "title": "Link opens stay live", "from": "d1", "to": "mc", "caption": "The one live input: per-link opens and PDF downloads." }
+      ]
+    },
+    {
+      "id": "login",
+      "title": "Signing in",
+      "beats": [
+        { "title": "Jordan signs in", "from": "owner", "to": "access" },
+        { "title": "Only a verified request passes", "from": "access", "to": "mc", "caption": "No valid token, a bare 403." }
+      ]
+    }
+  ]
+}

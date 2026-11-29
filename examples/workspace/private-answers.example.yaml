@@ -1,0 +1,4 @@
+# Fictional figure for the example workspace. A real workspace keeps this file outside the repo, at
+# <config>/jf-local/private-answers.yaml (mode 0600). Try the example with:
+#   JF_PRIVATE_ANSWERS=<dir>/private-answers.example.yaml uv run jf --root <dir> validate
+salary-expectation: "100000"

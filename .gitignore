@@ -1,0 +1,58 @@
+.DS_Store
+
+# the comp file lives only on the owner's machine (jf validate warns when it is missing; tests/test_private_comp_untracked.py fails if git tracks it)
+profile/private-comp.md
+# the comp figure of the answer bank lives outside the repo, in <config>/jf-local/private-answers.yaml (jf bank privatize-comp moves it there; jf validate errors on a tracked comp value); this keeps a copy that lands in the repo out of `git add` (tests/test_private_answers_untracked.py fails if git tracks one)
+private-answers.yaml
+.scratch/
+.superpowers/
+.claude/worktrees/
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+
+# site
+site/node_modules/
+site/.next/
+site/.open-next/
+site/.wrangler/
+site/data/
+site/.dev.vars
+site/test-results/
+site/playwright-report/
+site/cloudflare-env.d.ts.bak
+site/tsconfig.tsbuildinfo
+
+# local manager
+local/node_modules/
+local/.next/
+local/test-results/
+local/playwright-report/
+local/e2e/.auth/
+local/tsconfig.tsbuildinfo
+extension/node_modules/
+
+# a headless Check email run writes mail text here; the manager deletes it, and a crash must not leave it for git add
+tracker/jobs/*/messages/inbox-*.txt
+tracker/jobs/*/messages/draft-*.txt
+
+# a headless find-jobs run writes web or mail text here (the names of SCRATCH_GLOBS in jobfinder/candidates_schema.py); the manager deletes it, and a crash must not leave it for git add. candidates.json stays tracked.
+tracker/candidates/*/posting-*.json
+tracker/candidates/*/mail-*.txt
+tracker/candidates/*/link.txt
+tracker/candidates/*/links.json
+tracker/candidates/*/request.json
+tracker/candidates/*/.candidates-*.tmp
+# temp files of an atomic write that a kill left behind (jobfinder/frontmatter.py write, jobfinder/index.py write_index)
+tracker/**/.*.tmp
+
+# public showcase site
+**/pages/node_modules/
+**/pages/dist/
+**/pages/film/out/
+**/pages/film/voice/*.wav
+**/pages/film-how/out/
+**/pages/film-how/voice/*.wav
+# impeccable hook cache and decision pages (pages/.impeccable/design.json is kept)
+/.impeccable/

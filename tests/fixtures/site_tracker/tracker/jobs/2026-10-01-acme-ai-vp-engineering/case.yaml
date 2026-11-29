@@ -1,0 +1,12 @@
+why: >-
+  Acme builds agents for enterprises. This page shows how one is run with guardrails.
+fit:
+  - need: Grow a platform team from a small core
+    evidence: Built a team from zero to 12
+    source: "started from nothing → built team to 12"
+  - need: Ship tools instead of buying them
+    evidence: Replaced bought software with in-house tools
+    source: "replacing bought software with in-house tools"
+  - need: Put AI tooling in front of many engineers
+    evidence: Harness used by 300+ people
+    source: "now used by 300+ people"

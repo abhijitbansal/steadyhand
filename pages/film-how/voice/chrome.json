@@ -1,0 +1,31 @@
+{
+  "sampleRate": 24000,
+  "voice": "af_bella",
+  "sentences": [
+    {
+      "text": "Then you apply.",
+      "start": 0,
+      "end": 1.825
+    },
+    {
+      "text": "The agent checks the page is live, opens the form in your own Chrome, fills it from your saved answers, and attaches the résumé.",
+      "start": 1.825,
+      "end": 10.825
+    },
+    {
+      "text": "It asks you about anything it can't answer.",
+      "start": 10.825,
+      "end": 13.85
+    },
+    {
+      "text": "Then it stops.",
+      "start": 13.85,
+      "end": 15.575
+    },
+    {
+      "text": "You read the form, and you press submit.",
+      "start": 15.575,
+      "end": 18.6
+    }
+  ]
+}

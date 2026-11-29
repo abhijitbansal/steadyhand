@@ -1,0 +1,1 @@
+This is Steadyhand. A working job search that runs on your own machine. It does the preparation, then stops where only you decide.

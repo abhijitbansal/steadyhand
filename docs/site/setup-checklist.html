@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Site setup checklist</title>
+<style>
+  :root { --paper:#fff; --ink:#0c0c0c; --muted:#555; --rule:#e3e3e3; --accent:#d93e19; --code:#f4f4f2; }
+  @media (prefers-color-scheme: dark) { :root { --paper:#0c0c0c; --ink:#f2f2f0; --muted:#a8a8a4; --rule:#2a2a2a; --accent:#e0401a; --code:#1a1a1a; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 0 16px 80px; }
+  header.bar { position: sticky; top: 0; background: var(--paper); border-bottom: 1px solid var(--ink); padding: 12px 0; z-index: 1; }
+  .bar-in { max-width: 760px; margin: 0 auto; padding: 0 16px; display: flex; gap: 12px; align-items: center; }
+  .meter { flex: 1; height: 4px; background: var(--rule); }
+  .meter i { display: block; height: 100%; width: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform .2s; }
+  .count { font: 13px ui-monospace, Menlo, monospace; white-space: nowrap; }
+  button { font: inherit; font-size: 13px; background: none; color: var(--ink); border: 1px solid var(--rule); padding: 4px 10px; cursor: pointer; }
+  h1 { font-size: 32px; letter-spacing: -.02em; margin: 32px 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  h2 { font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 40px 0 8px; display: flex; justify-content: space-between; border-bottom: 1px solid var(--ink); padding-bottom: 6px; }
+  h2 span { font: 12px ui-monospace, Menlo, monospace; letter-spacing: 0; }
+  ol { list-style: none; padding: 0; margin: 0; }
+  li { border-bottom: 1px solid var(--rule); padding: 12px 0; }
+  label { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 8px; cursor: pointer; }
+  code { overflow-wrap: anywhere; }
+  input[type=checkbox] { margin-top: 4px; accent-color: var(--accent); width: 16px; height: 16px; }
+  li.done .t { color: var(--muted); text-decoration: line-through; }
+  .t { font-weight: 600; }
+  .how { color: var(--muted); margin-top: 4px; }
+  code, pre { font: 13px/1.5 ui-monospace, Menlo, monospace; background: var(--code); }
+  code { padding: 1px 4px; }
+  pre { padding: 10px 12px; overflow-x: auto; margin: 8px 0 0; white-space: pre; }
+  .cost { border: 1px solid var(--ink); padding: 16px; margin: 0 0 8px; }
+  .cost table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .cost td { border-top: 1px solid var(--rule); padding: 6px 4px; vertical-align: top; }
+  .warn { margin: 8px 0 0; }
+  .warn::before { content: "Caution: "; color: var(--accent); font-weight: 600; }
+  a { color: inherit; }
+</style>
+</head>
+<body>
+<header class="bar"><div class="bar-in">
+  <div class="meter"><i id="meter"></i></div>
+  <span class="count" id="count">0 / 0</span>
+  <button type="button" id="reset">Reset</button>
+</div></header>
+<main>
+<h1>Site setup</h1>
+<p class="sub">Steps to get your site live (its address is <code>site_url</code> in <code>profile/owner.yaml</code>; <code>build.example.com</code> in this example). Run commands from your main checkout, <code>~/projects/steadyhand</code>. Full detail is in <code>docs/site/runbook.md</code>. Ticks are saved in this browser.</p>
+
+<div class="cost">
+  <strong>Do I need to pay?</strong> Not for this site's traffic: everything fits in Cloudflare's free tiers. The one catch is R2, which will probably ask you to add a card before you can create a bucket.
+  <table>
+    <tr><td>Cloudflare account and DNS</td><td>Free plan</td></tr>
+    <tr><td>Workers (the site)</td><td>Free plan: 100,000 requests a day</td></tr>
+    <tr><td>D1 (links and opens)</td><td>Free tier; queries pause until midnight UTC if a daily limit is hit</td></tr>
+    <tr><td>R2 (resume PDFs)</td><td>Free tier: 10 GB and 1M writes a month. <strong>Likely asks for a card</strong> to enable; this site uses well under 1 MB</td></tr>
+    <tr><td>Zero Trust Access (your login)</td><td>Free up to 50 users</td></tr>
+  </table>
+</div>
+
+<section data-sec="prep"><h2>0. Before you start <span></span></h2><ol>
+  <li><label><input type="checkbox" data-id="p1"><div><div class="t">Sync your checkout</div>
+    <div class="how">Pull the merged site code and the new links:</div>
+    <pre>cd ~/projects/steadyhand
+git switch main && git pull
+(cd site && npm ci)</pre></div></label></li>
+  <li><label><input type="checkbox" data-id="p2"><div><div class="t">Have these logins ready</div>
+    <div class="how">You'll need three: the registrar where <code>example.com</code> is registered (note its current nameservers; you may need to put them back), GitHub (<code>gh auth status</code>), and your email for one-time PIN codes.</div></div></label></li>
+</ol></section>
+
+<section data-sec="cf"><h2>1. Cloudflare account <span></span></h2><ol>
+  <li><label><input type="checkbox" data-id="c1"><div><div class="t">Create a free Cloudflare account</div>
+    <div class="how">Sign up at dash.cloudflare.com and pick the Free plan.</div></div></label></li>
+  <li><label><input type="checkbox" data-id="c2"><div><div class="t">Log the command line in</div>
+    <pre>(cd site && npx wrangler login)</pre>
+    <div class="how">A browser window opens. Approve it.</div></div></label></li>
+</ol></section>
+
+<section data-sec="dns"><h2>2. Move DNS to Cloudflare <span></span></h2><ol>
+  <li><label><input type="checkbox" data-id="d1"><div><div class="t">Add the domain on the Free plan</div>
+    <div class="how">In the dashboard: Add a site, then enter <code>example.com</code>.</div></div></label></li>
+  <li><label><input type="checkbox" data-id="d2"><div><div class="t">Check the imported records</div>
+    <div class="how">Compare them with the table in runbook "Records to recreate". Cloudflare imports the web rows as <strong>Proxied</strong> (orange cloud). Switch all of them to <strong>DNS only</strong> (grey cloud): the 4 A rows, the 4 AAAA rows, <code>www</code> and the <code>_domainconnect</code> CNAME it adds from the registrar. Otherwise GitHub cannot renew its certificate. Leave MX, SPF and DKIM alone; they are always DNS only and must match exactly, or your email breaks. Before you continue, prove the copy: <code>dig +short A example.com @&lt;your Cloudflare nameserver&gt;</code> should equal the same query against the registrar's current nameserver, for A, AAAA, MX and the DKIM TXT (compare its whole text). Ignore the "not fully protected" prompt: click "I'll do this later".</div></div></label></li>
+  <li><label><input type="checkbox" data-id="d3"><div><div class="t">Check whether DNSSEC is on</div>
+    <pre>dig +short DS example.com @a.gtld-servers.net   # empty = off</pre>
+    <div class="how">It was off for this domain (registrar: Squarespace Domains), so there is nothing to turn off and the "turn it back on" step below does not apply. If it ever prints a record, turn DNSSEC off at the registrar before changing nameservers.</div></div></label></li>
+  <li><label><input type="checkbox" data-id="d4"><div><div class="t">Switch the nameservers to Cloudflare's two names</div>
+    <div class="how">At the registrar, remove the registrar's current nameservers and add the two Cloudflare names shown on the activation page. Do not mix providers. The old names are in the runbook if you need to roll back. Then wait until the zone shows <strong>Active</strong>: the .com registry updates in minutes, public resolvers can lag for hours, and mail and the old site keep working meanwhile.</div></div></label></li>
+  <li><label><input type="checkbox" data-id="d5"><div><div class="t">Only if DNSSEC was on: turn it back on from Cloudflare</div>
+    <div class="how">Then add the DS record Cloudflare shows at the registrar. Skip this when it was off.</div></div></label></li>
+  <li><label><input type="checkbox" data-id="d6"><div><div class="t">Verify the site and email still work</div>
+    <pre>dig +short NS example.com          # *.ns.cloudflare.com
+curl -sI https://example.com | head -1   # HTTP/2 200</pre>
+    <div class="how">Then send a test email to <code>contact@example.com</code>.</div></div></label></li>
+</ol></section>
+
+<section data-sec="data"><h2>3. Database and file storage <span></span></h2><ol>
+  <li><label><input type="checkbox" data-id="s1"><div><div class="t">Create the D1 database</div>
+    <pre>(cd site && npx wrangler d1 create jf-site)</pre>
+    <div class="warn">Wrangler may offer to add the binding to <code>site/wrangler.jsonc</code>. Answer <strong>no</strong>: it reformats the file and adds a duplicate D1 entry with the wrong binding name. If it already did, <code>git checkout site/wrangler.jsonc</code> and do the next step by hand.</div></div></label></li>
+  <li><label><input type="checkbox" data-id="s2"><div><div class="t">Paste the printed <code>database_id</code> into <code>site/wrangler.jsonc</code></div>
+    <div class="how">Edit only the existing <code>DB</code> entry's <code>database_id</code>: it replaces <code>00000000-0000-0000-0000-000000000000</code>. Then commit on a session branch and open a PR to <code>main</code>:</div>
+    <pre>git add site/wrangler.jsonc
+git commit -m "chore(site): real D1 database id"
+git push -u origin HEAD</pre></div></label></li>
+  <li><label><input type="checkbox" data-id="s3"><div><div class="t">Enable R2 and create the bucket</div>
+    <div class="how">R2 is off by default and the command fails with <code>code: 10042</code> until you enable it. It is account-level: dashboard home, then Storage &amp; databases, then R2 object storage (or <code>dash.cloudflare.com/?to=/:account/r2/overview</code>), then enable. It will probably ask for a card; this site stays inside the free tier. Then run:</div>
+    <pre>(cd site && npx wrangler r2 bucket create jf-site-docs)</pre></div></label></li>
+</ol></section>
+
+<section data-sec="zt"><h2>4. Login for the private dashboard (Zero Trust) <span></span></h2><ol>
+  <li><label><input type="checkbox" data-id="z1"><div><div class="t">Open Cloudflare One (Zero Trust) and check the team name</div>
+    <div class="how">Zero Trust now sits under "Cloudflare One". Choose the Free plan. The team name is auto-generated (change it under Settings if you want a nicer one, before you set the Worker secrets). Your team domain is <code>&lt;team&gt;.cloudflareaccess.com</code>. Note it down.</div></div></label></li>
+  <li><label><input type="checkbox" data-id="z2"><div><div class="t">Turn on the One-time PIN login method</div>
+    <div class="how">It's under Settings, Authentication, and is usually already on.</div></div></label></li>
+  <li><label><input type="checkbox" data-id="z3"><div><div class="t">Create the two policies first</div>
+    <div class="how">Policies are reusable and are created before the apps: Access controls, Policies, Add a policy. <code>owner-only</code>: action Allow, Include Emails = <code>contact@example.com</code> (plus anyone you share <code>/mc</code> with). <code>everyone-bypass</code>: action Bypass, Include Everyone.</div></div></label></li>
+  <li><label><input type="checkbox" data-id="z3b"><div><div class="t">App 1, <code>jf-site</code>: <code>owner-only</code> on the whole host</div>
+    <div class="how">Access controls, Applications, Add an application, Self-hosted. Subdomain <code>build</code>, domain <code>example.com</code>, empty path. Attach <code>owner-only</code>. Session 24h. <strong>Copy its Application Audience (AUD) tag</strong> (the app, then Additional settings, then AUD tag).</div></div></label></li>
+  <li><label><input type="checkbox" data-id="z4"><div><div class="t">App 2, <code>jf-case</code>: Bypass on path <code>c</code></div>
+    <div class="how">Attach <code>everyone-bypass</code>. This is what lets recruiters open their links without logging in.</div></div></label></li>
+  <li><label><input type="checkbox" data-id="z5"><div><div class="t">App 3, <code>jf-static</code>: Bypass on <code>_next/static</code> and <code>favicon.ico</code></div>
+    <div class="how">Two destinations on one app, attach <code>everyone-bypass</code>. Without it, the page loads with no styling or icon.</div></div></label></li>
+</ol></section>
+
+<section data-sec="gh"><h2>5. Give GitHub permission to deploy <span></span></h2><ol>
+  <li><label><input type="checkbox" data-id="g1"><div><div class="t">Create a custom API token</div>
+    <div class="how">Go to My Profile, API Tokens, Create Custom Token, and give it these permissions:</div>
+    <pre>Account  Workers Scripts       Edit
+Account  D1                    Edit
+Account  Workers R2 Storage    Edit
+Zone     Workers Routes        Edit   (example.com)
+Zone     DNS                   Edit   (example.com)</pre></div></label></li>
+  <li><label><input type="checkbox" data-id="g2"><div><div class="t">Store the token and account id as GitHub secrets</div>
+    <pre>gh secret set CLOUDFLARE_API_TOKEN     # paste the token
+gh secret set CLOUDFLARE_ACCOUNT_ID    # the 32-character id in any dash.cloudflare.com/&lt;id&gt;/... address</pre>
+    <div class="how">Run these yourself so the token never leaves your terminal.</div></div></label></li>
+</ol></section>
+
+<section data-sec="go"><h2>6. Go live <span></span></h2><ol>
+  <li><label><input type="checkbox" data-id="l1"><div><div class="t">Turn deploys on and run the first one</div>
+    <pre>gh variable set SITE_DEPLOY_ENABLED --body true
+gh workflow run deploy-site.yml --ref main
+gh run watch</pre>
+    <div class="how">Every check runs before anything is written to Cloudflare, so a failure leaves nothing half-deployed.</div></div></label></li>
+  <li><label><input type="checkbox" data-id="l2"><div><div class="t">Set the Worker's three secrets</div>
+    <pre>(cd site && npx wrangler secret put ACCESS_TEAM_DOMAIN)  # &lt;team&gt;.cloudflareaccess.com (no https://)
+(cd site && npx wrangler secret put ACCESS_AUD)          # AUD tag from jf-site
+(cd site && npx wrangler secret put OWNER_EMAIL)         # contact@example.com</pre>
+    <div class="how">Until these are set, <code>/mc</code> answers 403. That's expected.</div></div></label></li>
+  <li><label><input type="checkbox" data-id="l3"><div><div class="t">Smoke test</div>
+    <pre>curl -sI https://build.example.com/mc | head -3                              # 302 to your team login
+curl -sI https://build.example.com/c/notARealToken_xxxxxxxxxxxx | head -1    # 404</pre>
+    <div class="how">If the name does not resolve yet, a resolver cached "no such domain" from before the deploy (the record is created by the deploy). Add <code>--resolve build.example.com:443:$(dig +short A build.example.com @8.8.8.8 | head -1)</code> to each curl, or point your Mac at 8.8.8.8 for a while (<code>networksetup -setdnsservers Wi-Fi 8.8.8.8 9.9.9.9</code>; undo with <code>empty</code>).</div></div></label></li>
+  <li><label><input type="checkbox" data-id="l4"><div><div class="t">Check both links: every line must say 200</div>
+    <pre>for t in &lt;company-link-token&gt; &lt;general-link-token&gt;; do   # from: uv run jf link list
+  curl -sI "https://build.example.com/c/$t?preview=1" | head -1
+  curl -sI "https://build.example.com/c/$t/resume.pdf?preview=1" | head -1
+done</pre>
+    <div class="how"><code>?preview=1</code> keeps your own checks out of the open counts.</div></div></label></li>
+  <li><label><input type="checkbox" data-id="l5"><div><div class="t">Log in to <code>/mc</code> once</div>
+    <div class="how">Open <code>https://build.example.com/mc</code> and enter the PIN emailed to you. You should see the dashboard. The Case-study links table has an Open page and a PDF link for each active link; they open with <code>?preview=1</code>, so your own checks are not counted.</div></div></label></li>
+</ol></section>
+
+<section data-sec="use"><h2>7. Use the links <span></span></h2><ol>
+  <li><label><input type="checkbox" data-id="u1"><div><div class="t">Acme AI: use it in follow-up outreach only</div>
+    <div class="how">The application is already submitted, so don't edit or re-upload the documents. Link: <code>https://build.example.com/c/&lt;token&gt;</code></div></div></label></li>
+  <li><label><input type="checkbox" data-id="u2"><div><div class="t">Generic: share with recruiters and referrers</div>
+    <div class="warn">Don't post it publicly where current colleagues could see it. The page describes the job-search system.</div>
+    <div class="how">Link: <code>https://build.example.com/c/&lt;general-token&gt;</code></div></div></label></li>
+  <li><label><input type="checkbox" data-id="u3"><div><div class="t">Run the full manual test checklist</div>
+    <div class="how">Open <code>docs/test-checklists/site-v2-test-checklist.html</code> and <code>docs/test-checklists/site-case-controls-test-checklist.html</code>.</div></div></label></li>
+</ol></section>
+
+<section data-sec="fail"><h2>If something fails <span></span></h2>
+<p class="how">Copy the failing step's name from <code>gh run watch</code>, or the curl output, into Claude Code. Every deploy check runs before any write, so nothing needs undoing. To pull a link immediately, follow runbook §10.</p>
+</section>
+</main>
+<script>
+(() => {
+  const KEY = "jf-site-setup-checklist";
+  let state = {};
+  try { state = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { state = {}; }
+  const boxes = [...document.querySelectorAll("input[type=checkbox]")];
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
+  const render = () => {
+    let done = 0;
+    boxes.forEach(b => { b.checked = !!state[b.dataset.id]; b.closest("li").classList.toggle("done", b.checked); if (b.checked) done++; });
+    document.getElementById("count").textContent = done + " / " + boxes.length;
+    document.getElementById("meter").style.transform = "scaleX(" + (done / boxes.length) + ")";
+    document.querySelectorAll("section[data-sec]").forEach(s => {
+      const bs = s.querySelectorAll("input[type=checkbox]"); const span = s.querySelector("h2 span");
+      if (span && bs.length) span.textContent = [...bs].filter(b => b.checked).length + " / " + bs.length;
+    });
+  };
+  boxes.forEach(b => b.addEventListener("change", () => { state[b.dataset.id] = b.checked; save(); render(); }));
+  document.getElementById("reset").addEventListener("click", () => { state = {}; save(); render(); });
+  render();
+})();
+</script>
+</body>
+</html>

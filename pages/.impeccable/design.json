@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-03T00:00:00Z",
+  "title": "Design System: Steadyhand public showcase",
+  "extensions": {
+    "colorMeta": {
+      "enamel": { "role": "primary", "displayName": "Hammered Enamel", "canonical": "#1c3a57", "tonalRamp": ["#030d22", "#0b1826", "#142a40", "#1c3a57", "#3a62b3", "#6d8bc8", "#a3b6dd", "#dbe3f2"] },
+      "tape-ochre": { "role": "primary", "displayName": "Tape Ochre", "canonical": "#c99a2e", "tonalRamp": ["#3d3004", "#6e5808", "#a08000", "#c9a010", "#c99a2e", "#f6d24f", "#f9e38f", "#fcf3cf"] },
+      "oxblood": { "role": "secondary", "displayName": "Oxblood", "canonical": "#7f2a1c", "tonalRamp": ["#2b0a06", "#5a140c", "#8b1f12", "#7f2a1c", "#d95a49", "#e68c80", "#f0b9b1", "#f9e3e0"] },
+      "enamel-deep": { "role": "neutral", "displayName": "Enamel Deep", "canonical": "#0b1826", "tonalRamp": ["#010510", "#030d22", "#0b1826", "#142a40", "#2a4a8c", "#5a77ad", "#98abcd", "#d4dcec"] },
+      "paint": { "role": "neutral", "displayName": "Outline Paint", "canonical": "#e6e8e2", "tonalRamp": ["#2c2d2a", "#575853", "#82837d", "#adaea8", "#c9ccc6", "#e4e6e1", "#e6e8e2", "#fbfcfa"] },
+      "zinc": { "role": "neutral", "displayName": "Galvanised Zinc", "canonical": "#c9ccc6", "tonalRamp": ["#2c2d2a", "#575853", "#82837d", "#adaea8", "#c9ccc6", "#e4e6e1", "#f0f2ee", "#fafbf9"] },
+      "ink": { "role": "neutral", "displayName": "Shop Ink", "canonical": "#12151a", "tonalRamp": ["#12151a", "#2a2e37", "#454a55", "#646a76", "#868b96", "#aaaeb7", "#cfd1d6", "#eceef0"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Hero headline only; uppercase." },
+      "headline": { "displayName": "Headline", "purpose": "Section titles; uppercase." },
+      "title": { "displayName": "Title", "purpose": "Tool name in the card; stop labels use 44px and rule names clamp(26px, 2.6vw, 38px), same face." },
+      "body": { "displayName": "Body", "purpose": "Running text, 36em measure for intros." },
+      "label": { "displayName": "Label", "purpose": "Tape, nav, card terms, ticks, table headers; uppercase." },
+      "code": { "displayName": "Code", "purpose": "File paths and commands." }
+    },
+    "shadows": [
+      { "name": "card-offset", "value": "6px 6px 0 #0b1826", "purpose": "Hard offset under the tool card." },
+      { "name": "tape-edge", "value": "0 1px 0 #0005", "purpose": "Hairline under tape labels." }
+    ],
+    "motion": [
+      { "name": "tape-press", "value": "transform .16s ease-out", "purpose": "Tape rises 2px on hover, presses 1px on active." },
+      { "name": "mini-fill", "value": "fill .22s ease-out, opacity .22s ease-out", "purpose": "Tools fill as parts are added on the slider." },
+      { "name": "board-lift", "value": "lerp factor .12 per frame (1 under reduced motion)", "purpose": "Selected tool lifts, tilts and swings aside; parallax follows pointer." },
+      { "name": "scroll", "value": "smooth; auto under prefers-reduced-motion", "purpose": "Anchor navigation." }
+    ],
+    "breakpoints": [
+      { "name": "mobile", "value": "max-width 899px: canvas off, flat board, one column" },
+      { "name": "mark-off", "value": "max-width 1180px: section marks hidden, content uncapped" },
+      { "name": "short", "value": "max-height 820px with min-width 900px: lede hidden" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Tape label",
+      "kind": "button",
+      "refersTo": "tape-label",
+      "description": "Yellow press target for selecting a tool; red when pressed.",
+      "html": "<button class=\"ds-tape\">Tailor</button> <button class=\"ds-tape\" aria-pressed=\"true\">Find</button>",
+      "css": ".ds-tape{font:700 18px/1 'Big Shoulders Display',Impact,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#12151a;background:#c99a2e;border:0;border-radius:0;padding:9px 12px 8px;cursor:pointer;box-shadow:0 1px 0 #0005;transition:transform .16s ease-out}.ds-tape:hover{transform:translateY(-2px)}.ds-tape:active{transform:translateY(1px)}.ds-tape[aria-pressed=true]{background:#7f2a1c;color:#fff}.ds-tape:focus-visible{outline:3px solid #c99a2e;outline-offset:2px}"
+    },
+    {
+      "name": "Tool card",
+      "kind": "card",
+      "refersTo": "tool-card",
+      "description": "Paint panel with hard offset shadow describing the selected tool.",
+      "html": "<aside class=\"ds-card\"><div class=\"ds-head\"><h3>Tailor</h3><span>Shears</span></div><p>Describes what the part does in one sentence.</p><dl><dt>Needs</dt><dd>What it requires.</dd><dt>Change it</dt><dd><code>path/to/file</code></dd></dl></aside>",
+      "css": ".ds-card{background:#e6e8e2;color:#12151a;padding:18px 20px;box-shadow:6px 6px 0 #0b1826;max-width:420px;font:16px/1.5 'Atkinson Hyperlegible',system-ui,sans-serif}.ds-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.ds-card h3{font:900 34px/1 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;margin:0}.ds-head span{font:700 15px 'Big Shoulders Display',Impact,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#555}.ds-card p{margin:8px 0 0}.ds-card dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:10px 0 0;font-size:15px}.ds-card dt{font:700 15px 'Big Shoulders Display',Impact,sans-serif;letter-spacing:.06em;text-transform:uppercase}.ds-card dd{margin:0}.ds-card code{font:.88em ui-monospace,Menlo,monospace}"
+    },
+    {
+      "name": "Range slider",
+      "kind": "input",
+      "refersTo": "range-thumb",
+      "description": "Ink track with square red thumb and uppercase ticks.",
+      "html": "<div class=\"ds-wrap\"><input class=\"ds-range\" type=\"range\" min=\"0\" max=\"3\" step=\"1\" value=\"1\" aria-label=\"Parts\"><div class=\"ds-ticks\"><span>Records</span><span>Bench</span><span>Drafting</span><span>Whole wall</span></div></div>",
+      "css": ".ds-wrap{width:320px;background:#c99a2e;padding:16px}.ds-range{-webkit-appearance:none;appearance:none;width:100%;background:none;height:36px;margin:0 0 4px;cursor:pointer}.ds-range::-webkit-slider-runnable-track{height:8px;background:#12151a}.ds-range::-moz-range-track{height:8px;background:#12151a}.ds-range::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:36px;margin-top:-14px;background:#7f2a1c;border:3px solid #12151a;border-radius:0}.ds-range::-moz-range-thumb{width:20px;height:30px;background:#7f2a1c;border:3px solid #12151a;border-radius:0}.ds-range:focus-visible{outline:3px solid #12151a;outline-offset:2px}.ds-ticks{display:flex;justify-content:space-between;gap:8px;font:700 15px 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:#12151a}"
+    },
+    {
+      "name": "Rule row",
+      "kind": "custom",
+      "refersTo": "section-status",
+      "description": "One refusal: display heading left, plain sentence right, ink rule above.",
+      "html": "<div class=\"ds-rule\"><b>Press Submit</b><span>The panel fills and attaches. You read the form and submit it yourself.</span></div>",
+      "css": ".ds-rule{display:grid;grid-template-columns:1.3fr 1fr;gap:6px 32px;padding:18px 0;border-top:3px solid #12151a;background:#c9ccc6;color:#12151a;font:18px/1.5 'Atkinson Hyperlegible',system-ui,sans-serif}.ds-rule b{font:900 32px/1.02 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase}"
+    },
+    {
+      "name": "Peg band",
+      "kind": "custom",
+      "refersTo": "enamel",
+      "description": "40px peg-hole strip that tops every section.",
+      "html": "<div class=\"ds-band\"></div>",
+      "css": ".ds-band{height:40px;background:#1c3a57 radial-gradient(circle,#0b1826 3.2px,transparent 3.6px) 0 0/40px 40px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Shadow Board",
+    "overview": "A workshop wall. A deep blue-grey hammered pegboard holds nine tools; each tool has a white painted outline, so a tool taken down leaves its shape behind. The page is that wall: the first screen is the board, and every lower section is another strip of the same board, with a peg-hole band along its top edge. Content is stated plainly, labelled in condensed industrial capitals, and handled rather than pitched. There is no score hero, no user count, no sign-up.",
+    "keyCharacteristics": [
+      "Pegboard grid is the structural motif: 40px pitch, dark peg holes on enamel.",
+      "One data source (src/tools.js) draws the 3D objects, the painted outlines, the flat fallback and the section marks. Shapes never diverge between them.",
+      "Uppercase condensed display for everything that is a label or heading; a hyperlegible humanist sans for reading.",
+      "Square corners everywhere in the UI. Rounded forms exist only inside tool silhouettes.",
+      "Rules are solid blocks in ink or translucent paint, never decorative gradients."
+    ],
+    "rules": [
+      { "name": "The Four Grounds Rule", "body": "Each content section takes one ground: enamel (hero), deep enamel, tape ochre, or oxblood. Text is Paint on blue and Ink on ochre; white on oxblood. Do not tint a ground to a fifth colour.", "section": "colors" },
+      { "name": "The Tape Is Interactive Rule", "body": "Ochre with ink caps means \"press this\" (tool selectors, the home label). Ochre as a section ground or focus ring is allowed; ochre as plain emphasis text is not.", "section": "colors" },
+      { "name": "The Stamped Caps Rule", "body": "Anything set in the display face is uppercase. Sentences, descriptions and notes are never display.", "section": "typography" },
+      { "name": "The Plain Sentence Rule", "body": "Body copy states what a part does and what it needs, in sentence case, without superlatives.", "section": "typography" },
+      { "name": "The Cast Shadow Rule", "body": "Shadows are either the 3D scene's own light or a hard, zero-blur offset in Enamel Deep. No soft box-shadow glows on interface elements.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do draw every new object from the same outline source as the tools, so outline, 3D form and fallback agree.",
+      "Do keep each section on one of the four grounds and set text to match it.",
+      "Do keep the focus ring 3px with a 2px offset; on ochre grounds confirm it still reads.",
+      "Do keep a peg-hole band along the top of any new section.",
+      "Do keep body at 18px or above (small notes 15px) and intro measure near 36em.",
+      "Do honour prefers-reduced-motion for smooth scroll and board parallax."
+    ],
+    "donts": [
+      "Don't add a score hero, user counts, testimonials, pricing or a sign-up button; the stance is show, not sell.",
+      "Don't use rounded corners on interface boxes, buttons or thumbs.",
+      "Don't put soft blurred shadows or gradients on interface elements; hard offset or the 3D light only.",
+      "Don't set sentences in the display face, or display text in lowercase.",
+      "Don't import tokens from site/, local/ or extension/, or describe this system as shared with them.",
+      "Don't put any real name, employer or personal detail in copy or film; the example workspace is fictional."
+    ]
+  }
+}

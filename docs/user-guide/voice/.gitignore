@@ -1,0 +1,4 @@
+# Generated narration audio: regenerate from <scene>.txt with make-motion's voice.mjs
+# (--text-file voice/<scene>.txt --out voice/<scene>.wav --voice af_heart).
+*.wav
+*.json

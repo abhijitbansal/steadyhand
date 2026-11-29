@@ -1,0 +1,33 @@
+ats: ashby
+form_url: https://jobs.example.com/brightline/7/apply
+requisition_id: '7'
+cover_letter: file
+fields:
+- label: Full name
+  type: text
+  canonical_key: full-name
+  value: Jordan Example
+  source: bank
+  read_back: true
+  guarded: false
+- label: Email
+  type: text
+  canonical_key: email
+  value: jordan@example.com
+  source: bank
+  read_back: true
+  guarded: false
+- label: Phone
+  type: text
+  canonical_key: phone
+  value: 555-0100
+  source: bank
+  read_back: true
+  guarded: false
+- label: I acknowledge the privacy notice
+  type: checkbox
+  canonical_key: privacy-notice-ack
+  value: true
+  source: bank
+  read_back: true
+  guarded: false

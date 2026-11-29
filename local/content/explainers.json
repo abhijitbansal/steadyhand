@@ -1,0 +1,534 @@
+{
+  "needs-action": {
+    "title": "Needs action now",
+    "what": "Follow-ups that are overdue or due today, earliest due date first. Each row shows the company, the role, how late the reminder is, and the next step with its date. A job that is skipped or closed never appears here. When nothing is due, the section says so.",
+    "from": "The next-step date on each job in the tracker on this machine, read when the page loads and compared with today's date on this machine. A change you make here shows once the page refreshes.",
+    "actions": [
+      {
+        "name": "Company name",
+        "does": "Opens that job's own page."
+      },
+      {
+        "name": "Dismiss",
+        "does": "Opens a short form. Standard reasons (No response, Got a rejection, I withdrew) fill the Reason box for you; you can edit the text or type your own (required, up to 300 characters). A standard reason you press also offers \"Also mark as ...\" (no reply, rejected or withdrawn), ticked, but only when the job's status allows that move; Save then reads \"Dismiss and mark ...\". A chip fills the Reason only while it is empty, so text you typed stays. Then choose Dismiss for good, which clears the reminder, or Snooze to a date, which moves the due date and keeps the reminder text. The quick picks are +3 days, +1 week and +2 weeks. Save writes a dismissed or snoozed entry, with your reason, to the job's history, and the row leaves this list. A dismissal or snooze can be undone from Dismissed and snoozed, or from the job's History, until the reminder changes or the stage moves; a dismissal that also marked the job has no Undo. Rejected and withdrawn are final: the status cannot be changed back afterwards, and the form says so.",
+        "never": "Never changes the job's status unless you leave Also mark as ticked, never does so for a snooze, and never deletes the job."
+      },
+      {
+        "name": "Check email",
+        "does": "The same button as on the job's page: after you confirm, Claude reads your Gmail for messages about that company and files them, and the result shows on the row. Claude can set only screen and interview. When it reports a rejection, and this page has stayed open for the whole run, the Dismiss form opens with Got a rejection picked and \"Also mark as rejected\" left unticked, with a note that the report came from an email: a mail may be forged, so you read it and tick the box yourself. On a row the result points to Dismiss instead of the Advanced form.",
+        "never": "Never sends anything and never sets rejected, withdrawn or no reply by itself. It uses your Claude usage, and a job with no company website or known contact is refused with a one-line message on the row."
+      },
+      {
+        "name": "Add to calendar",
+        "does": "Saves the reminder as an all-day calendar file (.ics) on its due date, for your calendar app to open. It adds no alarm of its own.",
+        "never": "Never sends anything: the file is made in your browser and no request leaves it."
+      },
+      {
+        "name": "Turn on reminders in this browser",
+        "does": "Shown at the top of a page until the browser has been asked. Pressing it asks the browser for permission to show notices. When allowed, a page of the manager that stays open shows one notice per due reminder per day, with the company and the reminder text, and looks again every 15 minutes.",
+        "never": "Never asks for permission on its own, and shows nothing while no page of the manager is open."
+      }
+    ]
+  },
+  "in-progress": {
+    "title": "In progress",
+    "what": "Jobs at the screen, interview or offer status, one card each. A card shows the company, the role, a chip with the follow-up state or the stage and status, the day applied, how the job was found, and the next step with its date. The most overdue cards come first, then the newest applications. A card that is also due now says so.",
+    "from": "The tracker on this machine, read when the page loads.",
+    "actions": [
+      {
+        "name": "Company name",
+        "does": "Opens that job's own page, where you can move its stage, change its reminder and read its messages."
+      },
+      {
+        "name": "Case-study page",
+        "does": "When the job has a case-study link and the site address is set, a link on the card opens the company's case-study page in a new tab. The link carries a preview marker.",
+        "never": "Never counts as a visit in the link counts."
+      }
+    ]
+  },
+  "applied": {
+    "title": "Applied",
+    "what": "Jobs whose status is applied and that are waiting to hear back. The first six cards are always shown; the rest sit behind Show all. A card has the company, the role, a chip with the follow-up state, the day applied, how the job was found, and the next step with its date. When you record an application, a follow-up reminder is set for seven days later.",
+    "from": "The tracker on this machine, read when the page loads. A job reaches Applied when you confirm a submission in the browser panel, set the status on the job's page, or set it with jf on the command line.",
+    "actions": [
+      {
+        "name": "Company name",
+        "does": "Opens that job's own page."
+      },
+      {
+        "name": "Show all",
+        "does": "Opens the cards beyond the first six, when there are more than six."
+      },
+      {
+        "name": "Case-study page",
+        "does": "When the job has a case-study link and the site address is set, a link on the card opens the company's case-study page in a new tab. The link carries a preview marker.",
+        "never": "Never counts as a visit in the link counts."
+      }
+    ]
+  },
+  "tailor-batch": {
+    "title": "Generate documents",
+    "what": "The jobs you are pursuing or have already tailored (and not applied to), best score first, each with a checkbox and its status. Tick the jobs you want drafts for and press the button: Claude drafts a resume, a cover letter and a case study for each one. A tailored job is redrafted: its current drafts are replaced and you approve the documents again. Three jobs are drafted at once and the rest wait in a queue. The run panel shows each job's progress and cost.",
+    "from": "The tracker on this machine, read when the page loads. The block is absent when no job has the status pursue or tailored without an application date.",
+    "actions": [
+      {
+        "name": "Checkbox",
+        "does": "Picks a job for this batch, up to 20 at a time. Nothing starts until you press the button."
+      },
+      {
+        "name": "Generate documents for N selected",
+        "does": "Asks you to confirm, naming each job and the most the batch can cost, then starts or queues one run per job. It uses your Claude usage, and it is disabled while the runner is unavailable, with the reason beside it.",
+        "never": "Never sends anything, publishes anything or changes a job's status. You still review the drafts and press Approve documents on each job."
+      }
+    ]
+  },
+  "pipeline": {
+    "title": "Pipeline",
+    "what": "Jobs that are found, scored, pursued or tailored but not applied for yet, best score first. Skipped jobs are not listed; a line under the list says how many are hidden. Ten rows show at first. Each row shows the company, the role, the stage and status, the score, how the job was found and the next step.",
+    "from": "The tracker on this machine, read when the page loads. The score is the one saved in each job's file.",
+    "actions": [
+      {
+        "name": "Company name",
+        "does": "Opens that job's own page."
+      },
+      {
+        "name": "Filter",
+        "does": "Appears when the list is longer than ten rows. Narrows the rows to those whose company, title or status contains every word you type."
+      },
+      {
+        "name": "Show 10 more / Show all",
+        "does": "Shows the next ten rows, or every remaining row."
+      }
+    ]
+  },
+  "all-jobs": {
+    "title": "All jobs",
+    "what": "Every job that is not skipped, best score first, in a section that starts closed. Ten rows show at first. A row opens to show the quick actions for that job.",
+    "from": "The tracker on this machine, read when the page loads.",
+    "actions": [
+      {
+        "name": "Filter",
+        "does": "Narrows the rows to those whose company, title or status contains every word you type."
+      },
+      {
+        "name": "Open job page",
+        "does": "Inside an opened row: goes to that job's own page."
+      },
+      {
+        "name": "Stage",
+        "does": "Inside an opened row: the stage control, with an optional comment kept in the job's history, a Move to the next stage button and a collapsed Change stage menu. It offers only moves the tracker allows from the job's current status."
+      },
+      {
+        "name": "Follow-up reminder",
+        "does": "Inside an opened row: Save reminder changes the reminder text and its due date. Mark followed up records that you followed up and sets the next reminder to the date on the form, which starts at seven days from today."
+      },
+      {
+        "name": "Advanced",
+        "does": "Inside an opened row: sets the raw status or the apply method by hand. The tracker still checks the move, and a note says what a move by hand skips."
+      },
+      {
+        "name": "Show 10 more / Show all",
+        "does": "Shows the next ten rows, or every remaining row."
+      }
+    ]
+  },
+  "past": {
+    "title": "Past",
+    "what": "Jobs that are closed: accepted, declined, rejected, withdrawn or gone quiet. The most recently applied or found come first. The section starts closed and is left out when there are none. A row opens to show the same quick actions as All jobs.",
+    "from": "The tracker on this machine, read when the page loads.",
+    "actions": [
+      {
+        "name": "Filter",
+        "does": "Appears when the list is longer than ten rows. Narrows the rows to those whose company, title or status contains every word you type."
+      },
+      {
+        "name": "Open job page and the forms in a row",
+        "does": "Work as they do under All jobs."
+      },
+      {
+        "name": "Show 10 more / Show all",
+        "does": "Shows the next ten rows, or every remaining row."
+      }
+    ]
+  },
+  "data": {
+    "title": "Status and data",
+    "what": "Four bar lists that sum up the search: the funnel (found, scored, pursued and applied), jobs by score band, jobs by status, and jobs by how they were found (a job with several sources counts under each). The numbers are real text, so a screen reader or a copy picks them up.",
+    "from": "Counted from the tracker on this machine each time the page loads. There is no export step here.",
+    "actions": []
+  },
+  "dismissed": {
+    "title": "Dismissed and snoozed",
+    "what": "Reminders you put away, newest first, so none disappears without a record. A row shows the company, whether it was dismissed or snoozed (and to which day), the day it happened, the reminder text and the reason you gave. An undone entry says so. The section starts closed.",
+    "from": "The history kept in each job's file in the tracker on this machine. An amount of money in a reason is hidden when it is shown.",
+    "actions": [
+      {
+        "name": "Undo",
+        "does": "Restores the reminder as it was before: a dismissal brings back the reminder text and its due date, a snooze brings back the earlier due date. It writes an undone entry to the job's history. It is offered only while the reminder is still as that entry left it and the entry is not undone already; after that, edit the reminder on the job's page."
+      },
+      {
+        "name": "Company name",
+        "does": "Opens that job's own page."
+      }
+    ]
+  },
+  "contacts": {
+    "title": "Contacts",
+    "what": "The people on file, with their kind, company, channel, email, the date of the last touch and the next step. The count under the title is the number of contacts. On a phone each contact becomes a small card.",
+    "from": "The contact files in the tracker on this machine, read when the page loads. A contact is added by hand with the command line, or by a Check email run, which adds new contacts only.",
+    "actions": []
+  },
+  "timeline": {
+    "title": "Timeline",
+    "what": "Six steps from first look to follow-up: Reviewed, Documents generated, Form filled, Submitted, Responses and Follow-up. Each is marked Done, Current, Not yet or Skipped, with its date and a short line saying what is known. Exactly one step is Current while the job is open. Document dates come from file modification times, so they are marked approximate.",
+    "from": "The job's own fields and a summary the manager builds from the job folder: which draft and output files exist, how many answers the application record holds, and how many messages came and went. It reads counts and dates only, never an answer.",
+    "actions": [
+      {
+        "name": "Generate resume and cover letter",
+        "does": "Shown in the Documents step while the job is Pursuing. After a confirmation, Claude drafts the resume, cover letter, case study, claims and link intro in the job's folder. It takes a few minutes, you can leave the page, and it uses your Claude usage. Draft files then appear as links you can open and read.",
+        "never": "Never sends, publishes or commits anything."
+      },
+      {
+        "name": "Cancel",
+        "does": "Stops the draft that is running."
+      },
+      {
+        "name": "Approve documents",
+        "does": "Shown when every draft file is in the folder. After a confirmation it checks the draft against the leak guard, creates the company's case-study link, renders the resume PDF and the plain-text cover letter, and sets the job to tailored. The link goes live only after you merge this branch and it deploys.",
+        "never": "Never commits or pushes."
+      },
+      {
+        "name": "Check again",
+        "does": "Shown once the job is tailored and has a link that is not live yet. It looks again whether the link answers. Until it does, the resume is not attached to applications."
+      }
+    ]
+  },
+  "stage": {
+    "title": "Stage",
+    "what": "Where the job stands among five stages: Found, Pursuing, Applied, Interviewing and Closed. The current one is marked, the status is written beside it, and one primary button moves the job forward. Every move listed is one the tracker allows from the job's current status.",
+    "from": "The job's status in its file in the tracker on this machine. A move is written back with the tracker's own command, which checks it.",
+    "actions": [
+      {
+        "name": "Comment (optional)",
+        "does": "Up to 300 characters, kept in the job's History with the move. The box clears only after the move is saved."
+      },
+      {
+        "name": "Move to the next stage",
+        "does": "Sets the next status for the stage. For a found job that is not scored yet it stays off, with a note to score it first. From Interviewing it becomes Close this job, a menu where you choose how it ended. From Pursuing it stays off, because the application is recorded from the browser panel after you submit it."
+      },
+      {
+        "name": "Change stage",
+        "does": "A collapsed menu of the other statuses the tracker allows from here. A stage that would skip scoring, tailoring or the application record lists only the safe moves; the rest are in Other actions under Advanced, with a note first."
+      }
+    ]
+  },
+  "comments": {
+    "title": "Comments",
+    "what": "Your own notes on this job, newest first, saved on their own without moving the stage. A comment can run to several lines, up to 2000 characters, and works on any job, closed ones included.",
+    "from": "Comment entries in the history kept in the job's file in the tracker on this machine. An amount of money in a comment is hidden when it is shown. After you commit, push and the change is merged and deployed, the hosted dashboard lists the same comments in the job's details.",
+    "actions": [
+      {
+        "name": "Save comment",
+        "does": "Adds the comment to the job's history. Nothing else on the job changes. A save that fails keeps what you typed."
+      },
+      {
+        "name": "Delete",
+        "does": "Hides the comment here and on the hosted dashboard, and adds an undone entry. The text stays in the job's file in git, but it is left out of what the hosted site receives."
+      }
+    ]
+  },
+  "history": {
+    "title": "History",
+    "what": "Every recorded change to this job, newest first: moves between statuses, dismissed and snoozed reminders, follow-ups, undos and reconstructed entries. A line says what happened and when, then how it was done (the manager, the browser panel, a Check email run, the command line, a find run or reconstructed from older files), then your note if there is one.",
+    "from": "The history kept in the job's file in the tracker on this machine. An amount of money in a note is hidden when it is shown.",
+    "actions": [
+      {
+        "name": "Undo",
+        "does": "Shown on a dismissal or snooze only. Restores the reminder as it was and adds an undone entry. It is not offered for a status move or a follow-up, for an entry already undone, or once the reminder has changed since that entry."
+      }
+    ]
+  },
+  "application": {
+    "title": "Application",
+    "what": "How to open this job's application, and the link it opens. Apply shows for jobs that are found, scored, pursued or tailored. Under it, the link Apply opens is written out with where it came from: the posting, recorded at submission, set by you, saved by the browser panel, or found by search and confirmed by you. A form link is used for the Ashby and Lever boards; any other site opens the posting itself.",
+    "from": "The job's application link and posting links in its file in the tracker on this machine. A link that Claude found by search is stored as a suggestion until you confirm it.",
+    "actions": [
+      {
+        "name": "Apply",
+        "does": "Opens the application link in a new tab. If the browser extension is paired and answers, it is asked to open the job so its panel can scan the form; you then check the scan and press Fill there. Without the extension, the link opens as a plain tab. When it picks a link from the posting links it skips LinkedIn addresses, and for Ashby and Lever postings it opens the form page. It is off when no usable link is on file, and a note says if the job has only a LinkedIn link.",
+        "never": "Never submits the application and never clicks anything on the company's page."
+      },
+      {
+        "name": "Confirm / Change (suggested link)",
+        "does": "When a search found a link, the page shows it for checking. Confirm stores it as the application link; Change opens the form with it filled in so you can correct it."
+      },
+      {
+        "name": "Change link",
+        "does": "A collapsed form that saves the application link you type (a web address, up to 2048 characters). It opens by itself when no usable link is on file."
+      },
+      {
+        "name": "Find application link",
+        "does": "Shown when every posting link is on LinkedIn. After a confirmation, Claude searches the web for the role's own page on the company's site and is told to open at most ten pages. It uses your Claude usage and only suggests a link, which you confirm here.",
+        "never": "Never opens LinkedIn."
+      }
+    ]
+  },
+  "overview": {
+    "title": "Overview",
+    "what": "The job's facts in one list: status, score and band, how it was found and the day found, the day applied, the follow-up reminder and its due date, location, apply method, the applicant tracking system, the pay as the posting states it, and the application link.",
+    "from": "The job's file in the tracker on this machine, read when the page loads.",
+    "actions": []
+  },
+  "messages": {
+    "title": "Messages",
+    "what": "The correspondence filed for this job: for each message the date, whether it came from or went to someone, who it was with, the channel, the subject and the text. Above it, Check email can look for new mail about this company.",
+    "from": "The message files in the job's folder in the tracker on this machine. A message is filed by Check email, or by you with Add a message by hand under Other actions.",
+    "actions": [
+      {
+        "name": "Check email",
+        "does": "After a confirmation, Claude searches your Gmail for messages about this company, files what it finds here, and may add new contacts. It moves the status only to screen or interview; for an offer, rejection or similar it only reports and shows you the exact command. It may leave reply drafts in Gmail Drafts. You can cancel it, and it uses your Claude usage.",
+        "never": "Never sends, replies to or forwards an email, and never commits."
+      }
+    ]
+  },
+  "other-actions": {
+    "title": "Other actions",
+    "what": "A collapsed More line with the forms that are not the everyday path: the follow-up reminder, setting the status by hand, and adding a message by hand.",
+    "from": "Each form writes to the job's file in the tracker on this machine, with the tracker's own command, and the result line says what was saved.",
+    "actions": [
+      {
+        "name": "Save reminder",
+        "does": "Changes the reminder text and its due date only."
+      },
+      {
+        "name": "Mark followed up",
+        "does": "Records that you followed up, with an optional note, and sets the next reminder to the date on the form. That date starts at seven days from today and cannot be before today. The quick picks are +3 days, +1 week and +2 weeks."
+      },
+      {
+        "name": "Add to calendar",
+        "does": "Saves the saved reminder as an all-day calendar file on its due date.",
+        "never": "Never sends anything: the file is made in your browser."
+      },
+      {
+        "name": "Set status",
+        "does": "Under Advanced: sets any status the tracker accepts, and the apply method if you pick one. The tracker still checks the move, and a note says which steps a move by hand skips."
+      },
+      {
+        "name": "Add message",
+        "does": "Files an email, call or note that you handled yourself, with direction, channel, date, who it was with, subject and text. To have Claude look in Gmail, use Check email under Messages.",
+        "never": "Never looks in Gmail and never sends anything."
+      }
+    ]
+  },
+  "score": {
+    "title": "Why this score",
+    "what": "The lines saved with the job's score that say why it came out as it did. When the job has no score reasons, the section says none are recorded.",
+    "from": "The job's file in the tracker on this machine, where the scoring step saved them.",
+    "actions": []
+  },
+  "record": {
+    "title": "Application record",
+    "what": "What was recorded when the application was submitted. Before that, the section lists which files the record still lacks. Afterwards it shows a table of every answer: the field, the value, its source (bank, user, generated or assumed) and whether it was read back from the form.",
+    "from": "The application record in the job's folder, read by the manager when the page loads. Pay figures and answers the answer bank holds back (always-ask and never-fill) show as withheld.",
+    "actions": []
+  },
+  "files": {
+    "title": "Files",
+    "what": "The documents in this job's folder, such as the drafts, the resume and cover letter, the claims and the posting text. The job's own data file and the application record are not listed.",
+    "from": "The job's folder in the tracker on this machine.",
+    "actions": [
+      {
+        "name": "File name",
+        "does": "Opens that file in a new tab, read-only, as plain content through the manager's own file route.",
+        "never": "Never runs or executes a file, and never serves the application record."
+      }
+    ]
+  },
+  "posting-links": {
+    "title": "Posting links",
+    "what": "The web addresses of the job posting that are on file for this job, one per line. They can include LinkedIn addresses.",
+    "from": "The job's file in the tracker on this machine.",
+    "actions": [
+      {
+        "name": "Link",
+        "does": "Opens the address in a new tab when it is a web address; anything else is shown as text."
+      }
+    ]
+  },
+  "queue": {
+    "title": "Queue",
+    "what": "Jobs that are Pursuing or tailored, best score first, each one ready for an application. A card shows the company, the role, the stage and status, the score and how the job was found. The whole card opens the job's page.",
+    "from": "The tracker on this machine, read when the page loads. The link on a card is worked out from the job's application link or its posting links, the same way as the Apply button on the job page.",
+    "actions": [
+      {
+        "name": "Open application",
+        "does": "Opens the application link in a new tab, as a plain link."
+      },
+      {
+        "name": "Find application link",
+        "does": "Shown on a card whose posting links are all on LinkedIn. After a confirmation, Claude searches the web for the role's own page, is told to open at most ten pages, and only suggests a link, which you confirm on the job's page. It uses your Claude usage.",
+        "never": "Never opens LinkedIn."
+      }
+    ]
+  },
+  "bank": {
+    "title": "Answer bank",
+    "what": "The standing answers used for application forms, one row per entry: key, question, policy, a comp badge for the compensation entry, and whether a value is stored. The policy says how an answer may be used: fill, fill-if-preauthorised, always-ask or never-fill. The browser extension types an answer only on an exact match of a fill entry, when you press Fill.",
+    "from": "profile/answer-bank.yaml in this checkout, read by the manager. The page holds keys, questions and label texts; a value reaches it only when you press Show on that row.",
+    "actions": [
+      {
+        "name": "Search",
+        "does": "Filters the rows by key, question or label text. A value is not part of a row, so it cannot match."
+      },
+      {
+        "name": "Show / Hide",
+        "does": "Show fetches that one answer from the manager and displays it. Hide, a save, or leaving the page drops it again.",
+        "never": "Never works on the compensation entry, which has no Show, Edit or Remove here, and never puts a value in the address, in browser storage or in a log."
+      },
+      {
+        "name": "Add an answer",
+        "does": "Adds an entry with a key, a question, an optional value, a policy and one to ten label texts. Each label is plain text, matched whole and in any case against a form field's label."
+      },
+      {
+        "name": "Edit",
+        "does": "Changes the question, policy and label texts. The value can be changed only after you press Show on that row. Typing label texts replaces all the old ones."
+      },
+      {
+        "name": "Remove",
+        "does": "After a confirmation, removes the entry. Add, Edit and Remove rewrite only that entry in profile/answer-bank.yaml and re-render profile/application-answers.md. The changes appear on the Commit and push page, where the bank files are never ticked for you.",
+        "never": "Never commits."
+      }
+    ]
+  },
+  "pair": {
+    "title": "Pair the extension",
+    "what": "The page that connects the browser extension to this manager. It shows the server address and the pairing token (hidden until Show, with a Copy button). The extension uses them to read your jobs, scan a form and fill it when you press Fill.",
+    "from": "The server address is this manager's own. The pairing token is kept in a file on this machine; it appears only here and in what uv run jf local prints, never in another page, a log or an error message.",
+    "actions": [
+      {
+        "name": "Pair the extension",
+        "does": "Sends the address and token to the extension and nothing else. The extension's panel then asks you, and checks the token against this manager, before it saves anything. It works when this page is open in Chrome at the manager's own address with the extension installed; otherwise paste the values by hand.",
+        "never": "Never saves anything until you confirm in the panel. The extension never sends the token back, never submits an application and never clicks anything on a company's page."
+      },
+      {
+        "name": "Show / Hide and Copy",
+        "does": "Reveal or hide the token on this page, or copy it, for pasting into the panel's Connection section by hand."
+      }
+    ]
+  },
+  "find": {
+    "title": "Find jobs",
+    "what": "Starts a search for postings, and then you decide on each result. A search adds nothing to your tracker by itself: every result waits under Results until you choose Add or Ignore. The three searches are job alert emails, company job boards, and the web.",
+    "from": "A search is a Claude run that this manager starts. The results are stored under tracker/candidates in this checkout. A result can also come from Add this page as a job in the browser panel, which is not offered on LinkedIn pages.",
+    "actions": [
+      {
+        "name": "Check job alert emails",
+        "does": "After a confirmation, Claude searches your Gmail for LinkedIn job-alert emails, saves at most ten of them, and lists the postings they name. It uses your Claude usage.",
+        "never": "Never opens LinkedIn, and never sends, labels, trashes or drafts an email."
+      },
+      {
+        "name": "Search company job boards",
+        "does": "After a confirmation, Claude runs jf to fetch the configured company job boards and keep the postings whose titles fit what you search for. It uses your Claude usage."
+      },
+      {
+        "name": "Search the web for…",
+        "does": "After a confirmation that warns it may search and open web pages, Claude searches the web for the request you type, is told to open at most 20 pages, such as job boards and company career pages, and lists the open roles that fit your public search criteria.",
+        "never": "Never opens a LinkedIn address."
+      },
+      {
+        "name": "Cancel",
+        "does": "Stops the search that is running. What it already stored stays in Results."
+      }
+    ]
+  },
+  "candidates": {
+    "title": "Results",
+    "what": "The postings that searches found and that wait for your decision, grouped by search and day. A row shows the company, the title, the location, the pay as the posting states it (or that none is posted), how it was found, the score and band (or that it is not scored yet), a reason line and an Open posting link. Results whose titles did not match sit under Filtered by title.",
+    "from": "The result files under tracker/candidates in this checkout. Postings already tracked, on the ignore list, or repeated are dropped before they reach this list.",
+    "actions": [
+      {
+        "name": "Add",
+        "does": "Adds the posting to your tracker as a job: scored, with its band, when the result carries scores, otherwise found. It leaves the list.",
+        "never": "Never applies, contacts anyone or sends anything."
+      },
+      {
+        "name": "Ignore posting / Ignore company",
+        "does": "Puts that posting, or every posting of that company, on the ignore list, with an optional reason of up to 300 characters, so later searches skip it. The result leaves the list."
+      },
+      {
+        "name": "Score",
+        "does": "Shown when some results have no score. After a confirmation, Claude scores them against your public search criteria and the scores appear here.",
+        "never": "Never changes your tracked jobs or opens a web page."
+      },
+      {
+        "name": "Ignore all",
+        "does": "Inside Filtered by title: ignores the posting of every row listed there, with the reason title filter. It stops at the first failure."
+      }
+    ]
+  },
+  "ignored": {
+    "title": "Ignored",
+    "what": "The postings and companies that later searches skip. A row says whether it is a company or a posting, the company, the title or All postings, the reason you gave (or that none was given), the day it was ignored and how it was found.",
+    "from": "tracker/ignored.yaml in this checkout, which Ignore on the Results list writes to. If the file cannot be read, the page says so.",
+    "actions": [
+      {
+        "name": "Undo",
+        "does": "Takes that entry off the list, so later searches no longer skip it."
+      }
+    ]
+  },
+  "help": {
+    "title": "Help",
+    "what": "What this machine is missing, how to get going, and what every command does, in that order. /jf-help opens this page.",
+    "from": "What is missing comes from the Doctor's free checks, kept for 60 seconds, showing only the rows that need something. The commands come from each skill's own description in the repository. This page exists only in the local manager.",
+    "actions": []
+  },
+  "doctor": {
+    "title": "Doctor",
+    "what": "A readiness check for this machine and workspace. The free checks cover the tools (uv, Node, git, Python, Chrome, Claude Code), whether the workspace is the repository and which branch it is on, the GitHub login, the pull request and the last deploy, the Cloudflare deploy switch and secrets, whether the browser extension is installed, current and paired, the case-study links, tracker validation, the answer bank and its entries, the profile files, and today's use of panel runs. Each row has a status (OK, Warning, Failing or Not checked), a detail, what it is used for and what to do. A second part tests Claude and Gmail.",
+    "from": "The free checks run on this machine when the page loads and again on Check again. A check that throws or takes longer than its limit shows as Not checked. The Claude and Gmail result is the last saved one.",
+    "actions": [
+      {
+        "name": "Check again",
+        "does": "Runs the free checks once more.",
+        "never": "Never uses Claude or writes anything."
+      },
+      {
+        "name": "Check Gmail and Claude",
+        "does": "After a confirmation, runs a short Claude check: Claude answers and makes one harmless Gmail search for the last day, with one result. The page then shows when it last ran, that Claude signed in and whether Gmail answered; when it did not, it says: Unavailable: the Gmail connector did not answer, or a headless run could not reach it (see the manual checklist). It uses your Claude usage.",
+        "never": "Never keeps message content or sends anything."
+      },
+      {
+        "name": "Daily check",
+        "does": "While the manager runs (built, not under next dev) on a session branch and Claude can run, a timer looks every 15 minutes and starts the short Claude check once the last result or start is more than 24 hours old, if nothing else is running and no write is in progress. It uses your Claude usage. JF_DOCTOR_SCHEDULE=0 (or off, or any value other than 1 or on) turns it off."
+      }
+    ]
+  },
+  "commit": {
+    "title": "Commit and push",
+    "what": "Saves the changes made on this branch. The page lists the files that changed since the last commit, with their state. Files in the tracker, the answer bank and its rendering, and research/learnings.md can be ticked; any other changed file is listed and left alone. It shows file names only, never what is in a file.",
+    "from": "git in this checkout. The same counts (uncommitted files, commits not pushed, commits you are behind) sit in the chip in the header, which links here and refreshes every 30 seconds.",
+    "actions": [
+      {
+        "name": "Commit and push",
+        "does": "Commits only the ticked files, with the message you edit (one line of 5 to 120 characters), and then pushes the branch to origin. Files in the tracker are ticked for you; the answer bank files and a find run's scratch files are not. It refuses on main, on master and on a detached head, and takes at most 200 files at a time.",
+        "never": "Never merges or opens a pull request."
+      },
+      {
+        "name": "Push commits",
+        "does": "Shown when commits are waiting to be pushed and nothing is ticked. Pushes them without making a new commit."
+      }
+    ]
+  },
+  "search-scope": {
+    "title": "What searches look for",
+    "what": "The criteria every search and score uses, and the companies whose job boards are watched. Pay rules are not shown here. Hover a company to see why it is on the list. A company marked no board has no job board to poll.",
+    "from": "profile/search-criteria.public.md, the copy with the pay sections removed, and research/companies.yaml, read when the page loads.",
+    "actions": [
+      {
+        "name": "Companies watched",
+        "does": "Opens the list of companies, grouped by tier."
+      }
+    ]
+  }
+}

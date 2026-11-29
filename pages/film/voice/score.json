@@ -1,0 +1,16 @@
+{
+  "sampleRate": 24000,
+  "voice": "af_bella",
+  "sentences": [
+    {
+      "text": "Every job gets a score and the reasons behind it.",
+      "start": 0,
+      "end": 4.025
+    },
+    {
+      "text": "You choose to pursue it or skip it.",
+      "start": 4.025,
+      "end": 6.625
+    }
+  ]
+}

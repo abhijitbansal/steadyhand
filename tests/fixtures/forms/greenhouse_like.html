@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Example Co - Application (fixture)</title></head>
+<body>
+<!-- Neutral fixture shaped like a single-page board application. Fake content only. -->
+<h1>Senior Widget Engineer</h1>
+<form id="application-form">
+  <div class="text-input-wrapper">
+    <label for="first_name">First Name <span class="required">*</span></label>
+    <input id="first_name" name="first_name" type="text" required aria-required="true">
+  </div>
+  <div class="text-input-wrapper">
+    <label for="last_name">Last Name *</label>
+    <input id="last_name" name="last_name" type="text" required>
+  </div>
+  <div class="text-input-wrapper">
+    <label for="email">Email *</label>
+    <input id="email" name="email" type="email" required>
+  </div>
+
+  <div class="phone-field">
+    <label for="phone">Phone</label>
+    <div class="iti">
+      <button type="button" id="phone-country" class="iti__selected-flag" aria-haspopup="listbox"
+              aria-label="Phone country flyout">+1</button>
+      <ul class="iti__country-list" role="listbox" hidden>
+        <li role="option">Exampleland (+999)</li>
+      </ul>
+      <input id="phone" name="phone" type="tel">
+    </div>
+  </div>
+
+  <!-- react-select style: wrapper carries role=combobox, an inner input holds the id -->
+  <div class="select">
+    <label id="country-label" for="country">Country *</label>
+    <div class="select__control" role="combobox" aria-haspopup="listbox" aria-expanded="false">
+      <div class="select__value-container">
+        <div class="select__placeholder">Select...</div>
+        <input id="country" class="select__input" type="text" autocomplete="off" aria-autocomplete="list">
+      </div>
+      <input tabindex="-1" aria-hidden="true" required value="" class="select__required-shim">
+    </div>
+  </div>
+
+  <!-- react-select style: role on the input itself, aria-labelledby points at a div -->
+  <div class="select">
+    <div id="auth-label">Are you legally authorized to work in this country? *</div>
+    <div class="select__control">
+      <input id="work_auth" type="text" role="combobox" aria-labelledby="auth-label" aria-autocomplete="list">
+    </div>
+  </div>
+
+  <div class="select">
+    <label for="source">How did you hear about this role?</label>
+    <select id="source" name="source">
+      <option value="">Select...</option>
+      <option value="board">Job board</option>
+    </select>
+  </div>
+
+  <fieldset class="resume-field">
+    <legend>Resume/CV *</legend>
+    <div role="group" aria-labelledby="resume-legend-fallback">
+      <span id="resume-legend-fallback" hidden>Resume/CV</span>
+      <button type="button" class="attach" data-source="attach">Attach</button>
+      <input id="resume" name="resume" type="file" class="visually-hidden" aria-labelledby="resume-legend-fallback" required>
+    </div>
+  </fieldset>
+
+  <div class="text-input-wrapper">
+    <label for="cover_letter_text">Cover letter</label>
+    <textarea id="cover_letter_text" name="cover_letter_text" rows="4"></textarea>
+  </div>
+
+  <fieldset>
+    <legend>Will you now or in the future require sponsorship?</legend>
+    <label><input type="radio" name="sponsorship" value="yes"> Yes</label>
+    <label><input type="radio" name="sponsorship" value="no"> No</label>
+  </fieldset>
+
+  <label class="checkbox"><input type="checkbox" name="sms_opt_in" value="1"> Send me text updates about this application</label>
+
+  <!-- consent dropdown: combobox, never selected by an agent -->
+  <div class="select">
+    <label for="privacy_ack">I acknowledge the Privacy Notice *</label>
+    <div class="select__control" role="combobox" aria-haspopup="listbox">
+      <input id="privacy_ack" type="text" aria-autocomplete="list">
+    </div>
+  </div>
+
+  <button type="submit" id="submit_app" class="btn btn--pill">Submit application</button>
+</form>
+</body>
+</html>

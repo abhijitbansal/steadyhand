@@ -1,0 +1,9 @@
+{
+  "name": "jf-pages",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "vite --host 127.0.0.1", "build": "vite build", "preview": "vite preview --host 127.0.0.1" },
+  "dependencies": { "@fontsource/atkinson-hyperlegible": "5.3.0", "@fontsource/big-shoulders-display": "5.3.0", "three": "0.186.1" },
+  "devDependencies": { "vite": "8.3.5" }
+}

@@ -1,0 +1,118 @@
+# Example answer bank (fictional). profile/application-answers.md is generated from this file:
+# edit here, then `uv run jf bank render`; `uv run jf bank check` fails when the two differ.
+version: 1
+entries:
+  - key: full-name
+    question: Full name
+    labels: ['(?:full |legal |your )?name']
+    value: Jordan Example
+    policy: fill
+  - key: email
+    question: Email
+    labels: ['(?:your )?e-?mail(?: address)?']
+    value: jordan@example.com
+    policy: fill
+  - key: phone
+    question: Phone
+    labels: ['(?:your )?(?:mobile |cell )?phone(?: number)?']
+    value: 555-0100
+    policy: fill
+  - key: salary-expectation
+    question: Salary expectations
+    labels: ['(?:expected |desired )?salary(?: expectations?)?']
+    value: null
+    policy: always-ask
+    comp: true
+    note: Applicant-authored comp entry (example). Never copied into outbound text, the tracker or the export.
+  - key: privacy-notice-ack
+    question: Privacy notice acknowledgment
+    labels: ['.*privacy.*']
+    value: 'Yes'
+    policy: fill-if-preauthorised
+    preauthorised: true
+    note: Plain acknowledgment only.
+  - key: first-name
+    question: First name
+    labels: ['(?:your |legal )?(?:first|given) name']
+    value: Jordan
+    policy: fill
+  - key: last-name
+    question: Last name
+    labels: ['(?:your |legal )?(?:last|family) name', 'surname']
+    value: Example
+    policy: fill
+  - key: country
+    question: Country
+    labels: ['(?:your |current )?country(?: of (?:current )?residence)?', '(?:what|which) country (?:do you|are you) (?:currently )?(?:live|reside|located|based)(?: in)?']
+    value: United States
+    policy: fill
+  - key: location
+    question: Location
+    labels: ['(?:current |home )?location(?: \(city\))?', 'city, state', 'where are you (?:currently )?(?:located|based)', '(?:what is )?the address from which you .*work.*']
+    value: Springfield, IL
+    policy: fill
+  - key: linkedin
+    question: LinkedIn
+    labels: ['linkedin.*']
+    value: https://www.linkedin.com/in/jordan-example
+    policy: fill
+  - key: website
+    question: Website / portfolio
+    labels: ['(?:personal )?website(?: / portfolio| or portfolio)?', 'portfolio(?: url| link| website)?', '(?:personal )?(?:website|site) url']
+    value: https://jordan.example.com
+    policy: fill
+  - key: visa-sponsorship
+    question: Require visa sponsorship now or in future?
+    labels: ['(?!.*(?:canada|\bu\.?k\b|united kingdom|england|ireland|india|germany|france|netherlands|mexico|australia|europe|\beu\b|emea|apac|singapore|japan|brazil|israel|poland|spain|italy|china|philippines|other countr|any countr|countries)).*sponsorship.*']
+    value: 'No'
+    policy: fill
+  - key: relocate
+    question: Willing to relocate?
+    labels: ['(?!.*(?:assistance|package|reimburs|support|require|stipend|benefit|address from which|type \W?relocating)).*relocat.*']
+    value: 'No'
+    policy: fill
+  - key: notice-period
+    question: Notice period / earliest start
+    labels: ['.*(?:notice period|earliest start\b|(?:earliest|available|possible|desired|preferred) start date|available to start|when can you start).*', '.*earliest.*\bstart\b.*']
+    value: Two weeks
+    policy: fill
+  - key: timeline-considerations
+    question: Deadlines or timeline considerations
+    labels: ['.*(?:timeline|timing) considerations?.*', '(?:do you have|are there|is there) (?:any )?(?:other )?(?:deadlines?|timelines?|timing).*', '.*(?:deadlines?|timelines?).*(?:aware of|know about).*']
+    value: I'm in conversations with a few other companies and will flag any deadlines as soon as they firm up.
+    policy: fill
+  - key: onsite-days
+    question: Comfortable with on-site days per week?
+    labels: ['.*(?:on-?site|in-?office|in the office).*(?:days|week|comfortable).*', '.*(?:in-?person|on-?site|hybrid).*(?:offices?|% of (?:the|your) time|days?).*', '.*(?:days?|week).*(?:on-?site|in-?person|in the office|in-?office).*']
+    value: null
+    policy: always-ask
+  - key: why-company
+    question: Why this company?
+    labels: ['why (?:do you want to work (?:at|for) .*|are you interested in .*|this company)', 'why (?!(?:do|does|did|are|is|am|would|should|can|could|will|have|has|not|this|that|the|now|you|me|leaving|remote|ai|product|here|then|so|what)\b)[\w&.''-]+']
+    value: null
+    policy: always-ask
+  - key: eeo-gender
+    question: 'EEO: gender'
+    labels: ['gender(?: identity)?', 'what is your gender']
+    value: Decline to self-identify
+    policy: fill
+  - key: eeo-hispanic-latino
+    question: 'EEO: Hispanic or Latino'
+    labels: ['hispanic(?: or latino)?', 'are you hispanic or latino', '(?:are you )?hispanic ?/ ?latin[oax]']
+    value: Decline to self-identify
+    policy: fill
+  - key: eeo-veteran
+    question: 'EEO: veteran status'
+    labels: ['(?:protected )?veteran(?: status)?']
+    value: Decline to self-identify
+    policy: fill
+  - key: ai-use-acknowledgment
+    question: AI-use acknowledgment
+    labels: ['.*(?:\bai\b|artificial intelligence).*(?:acknowledg|agree|consent|interview|policy|assist|tool).*']
+    value: null
+    policy: never-fill
+  - key: employment-agreement
+    question: Employment agreement / post-employment restrictions
+    labels: ['.*(?:non-?compete|non-?solicit|post-?employment|restrictive covenant|employment agreement|confidentiality agreement|restrictions? on your ability).*', '.*arbitrat(?:ion|e).*']
+    value: null
+    policy: never-fill

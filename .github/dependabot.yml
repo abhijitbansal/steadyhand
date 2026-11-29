@@ -1,0 +1,89 @@
+# Dependabot: weekly version updates with a cooldown, clubbed so a week's updates
+# arrive together rather than one PR each. Within an ecosystem there is one PR
+# for minor and patch updates and one for majors, whichever packages they touch;
+# the auto-merge workflow never queues a major, so the two stay apart. All npm
+# packages share one entry, so their updates land in the same PR. Same-version
+# siblings (react and react-dom, vitest and @vitest/*) share a kind of update, so
+# they move together. Security updates skip the cooldown and the schedule (GitHub
+# opens them when an alert opens) and arrive grouped. Ecosystems stay separate
+# PRs: GitHub's docs do not say how multi-ecosystem groups treat a cooldown, an
+# ignore rule or security updates. tests/test_ci_config.py pins these rules.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Etc/UTC
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: ci
+    # github-actions supports only default-days (no semver-specific cooldown).
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Etc/UTC
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+      include: scope
+    cooldown:
+      default-days: 5
+      semver-major-days: 30
+      semver-minor-days: 7
+      semver-patch-days: 3
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+      majors:
+        update-types: ["major"]
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directories:
+      - /site
+      - /local
+      - /extension
+      - /pages
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Etc/UTC
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+      include: scope
+    # Let a release age before proposing it: a bad or hijacked release is
+    # usually pulled within days. Security updates are not delayed.
+    cooldown:
+      default-days: 5
+      semver-major-days: 30
+      semver-minor-days: 7
+      semver-patch-days: 3
+    ignore:
+      # CI and the manager run Node 24; types for a newer Node describe APIs
+      # the runtime does not have.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+      majors:
+        update-types: ["major"]
+      security:
+        applies-to: security-updates
+        patterns: ["*"]

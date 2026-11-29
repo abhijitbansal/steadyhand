@@ -1,0 +1,212 @@
+/* /c/[token] only. Every rule is scoped under .case so mission control is untouched. */
+/* The canvas and body behind the column take the paper colour. :has(main.case) matches case pages only, never /mc. */
+/* Theme: follows the system unless the viewer picks one (ThemeToggle sets data-theme on <html>). */
+html:has(main.case), html:has(main.case) body { background: #ffffff; color-scheme: light; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):has(main.case), :root:not([data-theme="light"]):has(main.case) body { background: #0c0c0c; color-scheme: dark; }
+}
+:root[data-theme="dark"]:has(main.case), :root[data-theme="dark"]:has(main.case) body { background: #0c0c0c; color-scheme: dark; }
+.case {
+  --paper: #ffffff;
+  --ink: #0c0c0c;
+  --muted: #555555;
+  --rule: #e3e3e3;
+  --accent: #e0401a; /* marks: rules, underlines, borders */
+  --accent-text: #d93e19; /* accent as text: same hue, 4.51:1 on #ffffff (WCAG AA); #e0401a is only 4.27:1 */
+  --sans: var(--case-sans), "Helvetica Neue", Arial, sans-serif;
+  --mono: var(--case-mono), ui-monospace, Menlo, monospace;
+  --label: 110px;
+  --content: 760px;
+  --gutter: 16px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  max-width: calc(var(--label) + 24px + var(--content) + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: 0 var(--gutter) 64px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .case { --paper: #0c0c0c; --ink: #ffffff; --muted: #a3a3a3; --rule: #2a2a2a; --accent-text: #e0401a; /* 4.58:1 on #0c0c0c */ }
+}
+:root[data-theme="dark"] .case { --paper: #0c0c0c; --ink: #ffffff; --muted: #a3a3a3; --rule: #2a2a2a; --accent-text: #e0401a; }
+
+/* small controls: theme choice, document expand */
+.case .ctl { font: inherit; font-size: 13px; font-weight: 500; min-height: 32px; padding: 4px 12px; border: 1px solid var(--rule); background: transparent; color: var(--muted); cursor: pointer; transition: color 200ms ease, border-color 200ms ease; }
+.case .ctl:hover { color: var(--ink); border-color: var(--ink); }
+.case .ctl[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); }
+.case .icon-btn { display: inline-grid; place-items: center; width: 32px; padding: 0; position: relative; }
+.case .icon-btn .ico { grid-area: 1 / 1; transition: opacity 180ms ease, transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+/* theme: a sliding thumb under three icon options */
+.case .theme { --cell: 28px; position: relative; display: inline-flex; padding: 2px; border: 1px solid var(--rule); }
+.case .theme .thumb { position: absolute; top: 2px; left: 2px; width: var(--cell); height: var(--cell); background: var(--ink); transform: translateX(calc(var(--idx, 0) * var(--cell))); transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.case .theme .opt { position: relative; z-index: 1; display: grid; place-items: center; width: var(--cell); height: var(--cell); padding: 0; border: 0; background: transparent; color: var(--muted); cursor: pointer; transition: color 200ms ease; }
+.case .theme .opt:hover { color: var(--ink); }
+.case .theme .opt[aria-checked="true"] { color: var(--paper); }
+.case .theme .opt .ico { transition: transform 360ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.case .theme .opt[aria-checked="true"] .ico-sun { transform: rotate(90deg); }
+.case .theme .opt[aria-checked="true"] .ico-moon { transform: rotate(-20deg); }
+.case .theme .opt[aria-checked="true"] .ico-system { transform: scale(1.08); }
+@media (prefers-reduced-motion: reduce) { .case .theme .thumb, .case .theme .opt .ico, .case .icon-btn .ico { transition: none; } }
+.case a { color: inherit; text-decoration: underline; text-underline-offset: 2px; transition: color 200ms ease; }
+.case a:hover { color: var(--accent-text); }
+.case :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.case h1, .case h2, .case h3, .case h4, .case h5, .case p { overflow-wrap: anywhere; }
+
+/* top bar, title */
+.case .bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 0; border-bottom: 1px solid var(--ink); font-size: 14px; font-weight: 600; }
+.case .bar .for { color: var(--muted); font-weight: 400; text-align: right; margin-left: auto; }
+/* contact banner: one quiet line under the bar; wraps on phones */
+.case .contact { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; padding: 10px 0; border-bottom: 1px solid var(--rule); font-size: 14px; }
+.case .contact .contact-label { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.case .contact a { min-height: 24px; }
+.case .title { padding: 56px 0 32px; }
+.case .title h1 { font-size: clamp(2.2rem, 6vw, 3.5rem); font-weight: 600; letter-spacing: -0.02em; line-height: 1.05; margin: 0 0 10px; text-wrap: balance; }
+.case .subtitle { font-size: 1.15rem; margin: 0; }
+.case .intro { color: var(--muted); margin: 16px 0 0; max-width: 60ch; }
+
+/* label / content grid */
+.case .grid { margin: 0; border-top: 1px solid var(--ink); }
+.case .row { --row-pad: 24px; display: grid; grid-template-columns: var(--label) minmax(0, var(--content)); column-gap: 24px; padding: var(--row-pad) 0; border-bottom: 1px solid var(--rule); }
+.case .row:last-child { border-bottom: 0; }
+.case dt, .case .label, .case .system h2 { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0; padding-top: 4px; }
+.case dd { margin: 0; min-width: 0; }
+.case dd > p { margin: 0; max-width: 60ch; }
+.case .fit { list-style: none; margin: 0; padding: 0; }
+.case .fit li { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 8px 0; border-top: 1px solid var(--rule); }
+.case .fit li:first-child { border-top: 0; padding-top: 0; }
+.case .fit .need { color: var(--muted); }
+.case .timeline { list-style: none; margin: 0; padding: 0; font-family: var(--mono); font-size: 14px; }
+.case .timeline li { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 16px; padding: 6px 0; }
+/* generic How: a two-digit step number, a hairline, then the line */
+.case .timeline.steps li { grid-template-columns: 2ch minmax(0, 1fr); gap: 14px; }
+.case .timeline.steps li > span:last-child { border-left: 1px solid var(--rule); padding-left: 14px; }
+.case .timeline .date { color: var(--muted); }
+.case .timeline strong { font-weight: 500; }
+/* highlights: the resume's own lead bullets, each marked on the left like a rule of the system */
+.case .highlights { list-style: none; margin: 0; padding: 0; max-width: 66ch; }
+.case .highlights li { padding: 4px 0 4px 12px; border-left: 2px solid var(--accent); }
+.case .highlights li + li { margin-top: 10px; }
+
+/* closed rows at the end: the dated timeline and the system; the browser's own disclosure, no script */
+.case .fold { margin-top: 48px; border-top: 1px solid var(--ink); }
+.case .fold + .fold { margin-top: 0; border-top-color: var(--rule); }
+.case .fold > summary { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 10px 0; list-style: none; cursor: pointer; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); transition: color 200ms ease; }
+.case .fold > summary::-webkit-details-marker { display: none; }
+.case .fold > summary:hover { color: var(--ink); }
+.case .fold > summary::after { content: ""; flex: none; margin-left: auto; width: 7px; height: 7px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform 200ms ease; }
+.case .fold[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
+.case .fold-body { padding: 8px 0 28px; }
+.case .fold .system { margin-top: 0; border-top: 0; padding-top: 0; }
+@media (prefers-reduced-motion: reduce) { .case .fold > summary, .case .fold > summary::after { transition: none; } }
+
+/* documents */
+.case .documents { margin-top: 48px; border-top: 1px solid var(--ink); padding-top: 20px; }
+.case .doc-bar { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 16px 0 0; border-bottom: 1px solid var(--ink); }
+.case [role="tablist"] { display: flex; gap: 24px; }
+.case [role="tab"] { font: inherit; font-size: 14px; font-weight: 500; min-height: 40px; padding: 8px 0; margin-bottom: -1px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--muted); cursor: pointer; transition: color 200ms ease, border-color 200ms ease; }
+.case [role="tab"]:hover { color: var(--ink); }
+.case [role="tab"][aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.case .download { font-size: 14px; font-weight: 600; text-decoration: none; color: var(--accent-text); min-height: 40px; display: inline-flex; align-items: center; }
+.case .download:hover { color: var(--ink); }
+.case .download[hidden] { display: none; } /* one download per tab: the other tab's link stays hidden */
+.case .doc { border: 1px solid var(--rule); border-top: 0; padding: 32px 40px; }
+.case .doc.collapsed { max-height: 22rem; overflow: hidden; position: relative; }
+.case .doc.collapsed::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 7rem; background: linear-gradient(to bottom, transparent, var(--paper)); pointer-events: none; }
+.case .doc-toggle { display: block; width: 100%; margin-top: -1px; color: var(--ink); }
+.case .doc p, .case .doc li { max-width: 72ch; }
+.case .doc h3 { font-size: 1.4rem; font-weight: 600; letter-spacing: -0.01em; margin: 0 0 8px; }
+.case .doc h4 { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 28px 0 8px; }
+.case .doc h5 { font-size: 1rem; font-weight: 600; margin: 16px 0 2px; }
+.case .doc p { margin: 8px 0; }
+.case .doc ul { margin: 8px 0; padding-left: 18px; }
+.case .doc li { margin: 4px 0; }
+
+/* the system: the diagram is a framed make-diagram page; its own player has play, pause, zoom and full screen */
+.case .system { margin-top: 48px; border-top: 1px solid var(--ink); padding-top: 20px; }
+.case .system h2 { margin-bottom: 20px; }
+.case .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.case .diagram-frame { display: block; width: 100%; height: 720px; border: 1px solid var(--rule); background: #f7f6f2; margin: 0 0 32px; }
+.case .numbers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; list-style: none; margin: 24px 0; padding: 0; }
+.case .numbers strong { display: block; font-size: 2rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1; }
+.case .numbers span { display: block; font-size: 13px; color: var(--muted); margin-top: 6px; }
+.case .rules { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.case .rules li { font-size: 14px; padding-left: 12px; border-left: 2px solid var(--accent); }
+
+
+/* footer */
+.case .footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--ink); font-size: 14px; display: flex; gap: 20px; flex-wrap: wrap; }
+.case .footer .built { flex-basis: 100%; margin: 0; font-size: 13px; color: var(--muted); }
+
+@media (max-width: 640px) {
+  .case .row { grid-template-columns: 1fr; row-gap: 8px; }
+  .case .fit li { grid-template-columns: 1fr; gap: 2px; }
+  .case .timeline li { grid-template-columns: 6.5em minmax(0, 1fr); gap: 12px; }
+  .case .numbers { grid-template-columns: repeat(2, 1fr); }
+  .case .rules { grid-template-columns: 1fr; gap: 12px; }
+  .case .doc { padding: 20px 16px; }
+  .case .diagram-frame { height: 640px; }
+}
+
+/*
+ * Survey grid (W9, direction B): a faint 24 px dot field (the diagram's own canvas) behind the top of the page, fading out by
+ * the first row, a route mark beside the title, a three-node glyph on the System heading and a ruler tick on each label row.
+ * The drawings are site/art/*.svg used as masks in the case tokens (--muted, --accent), so they follow the theme; the files
+ * bundle to /_next/static/media/, which Access already bypasses. No motion.
+ */
+/* The field is a layer of the column that spans the viewport width; the body clips the overhang so nothing scrolls sideways.
+   The column keeps its paper background, and the dots are the page ink, so the theme switch needs no rule of its own. */
+html:has(main.case) body { overflow-x: clip; }
+.case { position: relative; }
+.case::before {
+  content: ""; position: absolute; top: 0; left: calc(50% - 50vw); width: 100vw; height: 640px; z-index: 0; pointer-events: none;
+  /* the fade is a paper gradient over the dots, not a mask: one plain layer to paint */
+  background-image: linear-gradient(to bottom, transparent 45%, var(--paper)), radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--ink) 16%, transparent) 1px, transparent 1.4px);
+  background-size: 100% 100%, 24px 24px; background-position: 0 0, center top;
+}
+.case > * { position: relative; z-index: 1; }
+/* Text in the top band sits on paper: the bar, the contact line and small chips behind the title lines. */
+.case .bar, .case .contact { background: var(--paper); }
+.case .title > :is(h1, p) { width: fit-content; background: var(--paper); box-shadow: 0 0 0 6px var(--paper); }
+/* The route mark: muted lines and squares, the end node in the accent. Wide screens only. */
+.case .title::before, .case .title::after {
+  content: ""; position: absolute; right: 0; top: 52px; width: 240px; height: 120px; pointer-events: none;
+  -webkit-mask: url("../../../art/route.svg") no-repeat center / contain; mask: url("../../../art/route.svg") no-repeat center / contain;
+  background-color: var(--muted);
+}
+.case .title::after { -webkit-mask-image: url("../../../art/route-node.svg"); mask-image: url("../../../art/route-node.svg"); background-color: var(--accent); }
+.case .title:has(> h1) { padding-right: 264px; }
+/* The System heading gets a three-node glyph in the accent. */
+.case .system > h2 { display: flex; align-items: center; gap: 10px; }
+.case .system > h2::before {
+  content: ""; flex: none; width: 22px; height: 14px;
+  -webkit-mask: url("../../../art/glyph.svg") no-repeat center / contain; mask: url("../../../art/glyph.svg") no-repeat center / contain;
+  background-color: var(--accent);
+}
+.case .fold.system-row > summary::before {
+  content: ""; flex: none; width: 22px; height: 14px;
+  -webkit-mask: url("../../../art/glyph.svg") no-repeat center / contain; mask: url("../../../art/glyph.svg") no-repeat center / contain;
+  background-color: var(--accent);
+}
+/* A ruler tick where each label row starts, so the grid reads as a measured sheet. */
+.case .grid dt { position: relative; }
+/* It sits on the rule above the row: up by the row's own padding and the 1 px rule. */
+.case .grid dt::before { content: ""; position: absolute; left: 0; top: calc(-1 * var(--row-pad, 24px) - 1px); width: 1px; height: 7px; background: var(--ink); }
+@media (max-width: 760px) {
+  .case .title:has(> h1) { padding-right: 0; }
+  .case .title::before, .case .title::after { display: none; }
+}
+
+@media print {
+  .case::before, .case .title::before, .case .title::after, .case .grid dt::before { display: none; }
+  :root:root:root:has(main.case), :root:root:root:has(main.case) body { background: #ffffff; color-scheme: light; }
+  :root:root:root .case { --paper: #ffffff; --ink: #000000; --muted: #333333; --rule: #cccccc; max-width: none; padding: 0; color: #000; background: #fff; }
+  .case .bar, .case .contact, .case .title, .case .grid, .case .documents > .label, .case .doc-bar, .case .system, .case .fold, .case .footer { display: none; }
+  .case .documents { margin: 0; border: 0; padding: 0; }
+  .case .doc { border: 0; padding: 0; max-width: none; }
+  .case .doc.collapsed { max-height: none; overflow: visible; }
+  .case .doc.collapsed::after, .case .doc-toggle { display: none; }
+  .case [hidden] { display: none; }
+}

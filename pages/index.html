@@ -1,0 +1,112 @@
+<!doctype html>
+<!--
+THESIS: A tool wall, not a pitch; refuses the category's score-hero, user counts and sign-up button.
+OWN-WORLD: Deep blue-grey hammered pegboard, painted tool outlines, brushed steel, brass, wood and black rubber tools, ochre label tape, condensed industrial caps.
+STORY: Visitor sees the parts, watches one run, works out how much they would use, reads the rules, learns the status. Decides alone.
+FIRST VIEWPORT: 3D board full-bleed. Headline and tool card in the left column; nine tools right; tape labels along the base. The action is taking a tool down; its painted outline stays.
+FORM: Workshop shadow board, grounded list position 6, staging a physical wall you handle; seed d2404ea1.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Steadyhand: A Working Job Search You Can Take Apart</title>
+<meta name="description" content="A local-first job search system with human gates. See how it works, change what you like, use as much or as little as you want.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Steadyhand">
+<meta property="og:title" content="Steadyhand: A Working Job Search You Can Take Apart">
+<meta property="og:description" content="A local-first job search system with human gates. See how it works, change what you like, use as much or as little as you want.">
+<meta property="og:url" content="https://abhijitbansal.github.io/steadyhand/">
+<meta property="og:image" content="https://abhijitbansal.github.io/steadyhand/og-image.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Steadyhand label on a blue workshop pegboard hung with tools, beside the headline A Working Job Search. Take What You Need.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%231c3a57'/><path d='M13 4h6v24h-6z' fill='%23c99a2e'/></svg>">
+</head>
+<body>
+<p class="beta"><b>Beta testing</b> <span>The repository is private today and going public soon.</span></p>
+<nav class="topnav" aria-label="Sections">
+  <a class="tape" href="#top">steadyhand</a>
+  <a href="#run">A run</a><a href="#built">How it's built</a><a href="#howmuch">How much</a><a href="#bench">Open it up</a><a href="#rules">Rules</a><a href="#status">Status</a><a href="./guide/">Guide</a>
+</nav>
+<header class="hero" id="top">
+  <div id="flat-wrap"><svg id="flat" viewBox="0 0 1600 900" preserveAspectRatio="xMaxYMid meet" aria-hidden="true"></svg></div>
+  <canvas id="board" aria-hidden="true"></canvas>
+  <div class="left">
+    <h1>A working job search. Take what you need.</h1>
+    <p class="lede">Every part of the system hangs in plain view. Lift one to see what it does, what it needs and where to change it.</p>
+    <aside id="card" aria-live="polite">
+      <div class="c-head"><h2 class="c-name"></h2><span class="c-object"></span></div>
+      <p class="c-does"></p>
+      <dl><dt>Needs</dt><dd class="c-needs"></dd><dt>Change it</dt><dd><code class="c-change"></code></dd></dl>
+    </aside>
+  </div>
+  <div id="tape" role="group" aria-label="Choose a tool"></div>
+</header>
+<main>
+<section id="run">
+  <h2>One search, start to finish</h2>
+  <p class="intro">Real screens from the manager, running on the fictional demo workspace. Listen for where it stops and waits for a person.</p>
+  <video controls preload="none" playsinline poster="./film-poster.jpg" src="./film.mp4" aria-label="Narrated film of one fictional job search, from find to follow up"></video>
+  <p class="credit"><a class="tape" href="https://abhijitbansal.github.io/claude-skills/features/portable-artifacts.html#showcase-motion">Made with make-motion</a> <span>A Portable Artifacts skill: this film is a spec file, rendered to video offline.</span></p>
+  <p class="note">Narrated, with captions. Acme AI and the other companies in the film are invented.</p>
+</section>
+<section id="built">
+  <h2>How it's built</h2>
+  <p class="intro">The command line and Chrome take you to Submit: an agent fills the form through the Claude in Chrome tool and stops, and you press it. Cloudflare serves a page per company, with that company's résumé and cover letter. The manager and side panel are optional.</p>
+  <video controls preload="none" playsinline poster="./how-it-works-poster.jpg" src="./how-it-works.mp4" aria-label="Narrated film of how the system is built: the command line and Chrome, company pages on Cloudflare, and the optional manager and side panel"></video>
+  <p class="credit"><a class="tape" href="https://abhijitbansal.github.io/claude-skills/features/portable-artifacts.html#showcase-motion">Made with make-motion</a> <span>A Portable Artifacts skill: this film is a spec file, rendered to video offline.</span></p>
+  <p class="note">Narrated, with captions. Only the manager screen is real; the form, company page and side panel are drawn. Acme AI and Jordan Example are invented.</p>
+</section>
+<section class="howmuch" id="howmuch">
+  <h2>Use a little or all of it</h2>
+  <div class="grid">
+    <div>
+      <label for="range" class="ticks" style="margin-bottom:6px">Slide to add parts</label>
+      <input id="range" type="range" min="0" max="3" step="1" value="0">
+      <div class="ticks" aria-hidden="true"><span>Records</span><span>Bench</span><span>Drafting</span><span>Whole wall</span></div>
+      <div aria-live="polite"><p id="stop-label"></p><p id="stop-text"></p><p id="stop-needs"></p></div>
+    </div>
+    <svg id="mini" viewBox="560 40 1040 820" aria-hidden="true"></svg>
+  </div>
+</section>
+<section class="bench" id="bench" data-mark="cli">
+  <h2>Open it up</h2>
+  <p class="intro">It was built to be read. The repository goes public soon, so treat these as a map for when it opens: where to change it, and what to borrow.</p>
+  <table>
+    <thead><tr><th scope="col">If you want to</th><th scope="col">Read</th></tr></thead>
+    <tbody>
+      <tr><td>Point it at your own record and targets</td><td><code>profile/fact-sheet.md</code>, <code>research/companies.yaml</code></td></tr>
+      <tr><td>Change what it may type into a form</td><td><code>profile/answer-bank.yaml</code></td></tr>
+      <tr><td>See how an agent is stopped from clicking Submit</td><td><code>scripts/hooks/apply_guard.py</code></td></tr>
+      <tr><td>Learn how to contain a headless agent run</td><td><code>scripts/hooks/runner_bash_guard.py</code>, <code>docs/local/README.md</code></td></tr>
+      <tr><td>See how outbound text is checked</td><td><code>jobfinder/guard.py</code></td></tr>
+      <tr><td>Write a recipe for another applicant tracking system</td><td><code>.agents/skills/jf-ats-new-or-custom/</code></td></tr>
+      <tr><td>Try the manager on fictional data, without Claude runs</td><td><code>uv run jf init ~/jf-demo</code></td></tr>
+    </tbody>
+  </table>
+</section>
+<section class="rules" id="rules" data-mark="guard">
+  <h2>What it will not do</h2>
+  <ol>
+    <li><b>Press Submit</b><span>The panel fills and attaches. You read the form and submit it yourself.</span></li>
+    <li><b>Send an email</b><span>It creates drafts in Gmail. You read and send each one.</span></li>
+    <li><b>Add a job by itself</b><span>Find runs land candidates, and a candidate becomes a job when you add it. The interactive command follows this by instruction.</span></li>
+    <li><b>Put your private number in a document</b><span>It lives outside the repository, and finalizing scans drafts for it.</span></li>
+    <li><b>Hide where a claim came from</b><span>Tailoring writes a claims file tracing each claim to your fact sheet, for you to check before approving. The term guard does not check facts.</span></li>
+  </ol>
+  <p class="note">Hooks and deny rules are a strong backstop, not a security boundary. The docs list what they can miss.</p>
+</section>
+<section class="status" id="status" data-mark="tracker">
+  <h2>Where it stands</h2>
+  <p>This is in beta testing. The repository is private today and going public soon, so there is nothing to install yet.</p>
+  <p>It is one person's working system: the extension loads unpacked, and setup expects a terminal. The <a href="./guide/">user guide</a> shows what setup involves.</p>
+</section>
+</main>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

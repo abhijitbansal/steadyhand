@@ -1,0 +1,16 @@
+{
+  "sampleRate": 24000,
+  "voice": "af_bella",
+  "sentences": [
+    {
+      "text": "Use a little of it, or all of it.",
+      "start": 0,
+      "end": 2.55
+    },
+    {
+      "text": "Take what you need.",
+      "start": 2.55,
+      "end": 4.375
+    }
+  ]
+}

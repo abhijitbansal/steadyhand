@@ -1,0 +1,26 @@
+{
+  "sampleRate": 24000,
+  "voice": "af_bella",
+  "sentences": [
+    {
+      "text": "The local manager and the Chrome side panel are extras, not requirements.",
+      "start": 0,
+      "end": 5.4
+    },
+    {
+      "text": "They put the daily steps behind buttons.",
+      "start": 5.4,
+      "end": 8.25
+    },
+    {
+      "text": "The panel fills exact answers and attaches the files in one click, with no model run.",
+      "start": 8.25,
+      "end": 15
+    },
+    {
+      "text": "It never presses submit either.",
+      "start": 15,
+      "end": 17.575
+    }
+  ]
+}

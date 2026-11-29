@@ -1,0 +1,36 @@
+{
+  "title": "Replay: one application through the system",
+  "subtitle": "The sanitised example run behind the stage picker on the case pages.",
+  "type": "sequence",
+  "participants": [
+    { "id": "board", "label": "Job board", "kind": "external" },
+    { "id": "agent", "label": "Search agent" },
+    { "id": "facts", "label": "Fact sheet", "kind": "database" },
+    { "id": "checks", "label": "Guard and reviewer" },
+    { "id": "person", "label": "Jordan", "kind": "actor" }
+  ],
+  "messages": [
+    { "id": "m1", "from": "board", "to": "agent", "label": "posts a role" },
+    { "id": "m2", "from": "agent", "to": "agent", "label": "scores it with reasons", "kind": "self" },
+    { "id": "m3", "from": "person", "to": "agent", "label": "chooses to pursue" },
+    { "id": "m4", "from": "agent", "to": "facts", "label": "reads traced claims" },
+    { "id": "m5", "from": "agent", "to": "checks", "label": "sends drafts" },
+    { "id": "m6", "from": "checks", "to": "person", "label": "returns clean text", "kind": "reply" },
+    { "id": "m7", "from": "person", "to": "board", "label": "reviews and submits" }
+  ],
+  "stories": [
+    {
+      "id": "run",
+      "title": "Example run",
+      "beats": [
+        { "title": "A role is found", "edge": "m1", "caption": "Found on a public job board." },
+        { "title": "It is scored", "edge": "m2", "caption": "Scored against the rubric, with written reasons." },
+        { "title": "A person chooses", "edge": "m3", "caption": "Only roles Jordan picks move on." },
+        { "title": "Claims come from one place", "edge": "m4", "caption": "Drafted from the fact sheet, every claim traced." },
+        { "title": "Checks run", "edge": "m5", "caption": "Guard and second reviewer passed." },
+        { "title": "Clean text comes back", "edge": "m6" },
+        { "title": "A human submits", "edge": "m7", "caption": "Reviewed and submitted by a human; the agent never presses Submit." }
+      ]
+    }
+  ]
+}

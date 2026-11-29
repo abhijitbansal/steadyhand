@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Example Co Careers - My Experience (fixture)</title></head>
+<body>
+<!-- Neutral fixture shaped like one step of a six-step multi-page wizard. Fake content only. -->
+<nav aria-label="Application progress">
+  <span class="visually-hidden">current step 2 of 6</span>
+  <ol class="progress">
+    <li>My Information</li>
+    <li aria-current="step"><strong>My Experience</strong></li>
+    <li>Application Questions</li>
+    <li>Voluntary Disclosures</li>
+    <li>Self Identify</li>
+    <li>Review</li>
+  </ol>
+</nav>
+
+<form id="step-form">
+  <h2>Work Experience</h2>
+
+  <div data-automation-id="formField-jobTitle">
+    <label for="job-title">Job Title<span aria-hidden="true">*</span></label>
+    <input id="job-title" type="text" required aria-required="true">
+  </div>
+
+  <div data-automation-id="formField-company">
+    <label for="company">Company *</label>
+    <input id="company" type="text" required>
+  </div>
+
+  <!-- button-type dropdown: a button that opens a listbox, label points at it -->
+  <div data-automation-id="formField-country">
+    <label id="country-lbl" for="country-btn">Country *</label>
+    <button type="button" id="country-btn" aria-haspopup="listbox" aria-labelledby="country-lbl" aria-required="true"
+            value="">Select One</button>
+  </div>
+
+  <div data-automation-id="formField-state">
+    <label id="state-lbl" for="state-btn">State</label>
+    <button type="button" id="state-btn" aria-haspopup="listbox" aria-labelledby="state-lbl" value="">Select One</button>
+  </div>
+
+  <!-- custom checkbox: a div with role=checkbox -->
+  <div class="custom-check">
+    <div id="current-job" role="checkbox" aria-checked="false" tabindex="0"
+         aria-labelledby="current-job-lbl"></div>
+    <span id="current-job-lbl">I currently work here</span>
+  </div>
+
+  <!-- date group: two segments, MM and YYYY, typed without slashes -->
+  <fieldset data-automation-id="formField-startDate">
+    <legend>From *</legend>
+    <input id="start-month" type="text" placeholder="MM" aria-label="Month" required inputmode="numeric">
+    <input id="start-year" type="text" placeholder="YYYY" aria-label="Year" required inputmode="numeric">
+  </fieldset>
+
+  <fieldset data-automation-id="formField-endDate">
+    <legend>To</legend>
+    <input id="end-month" type="text" placeholder="MM" aria-label="Month" inputmode="numeric">
+    <input id="end-year" type="text" placeholder="YYYY" aria-label="Year" inputmode="numeric">
+  </fieldset>
+
+  <div data-automation-id="formField-description">
+    <label for="role-description">Role Description</label>
+    <textarea id="role-description" rows="3"></textarea>
+  </div>
+
+  <!-- decoy button next to the hidden real file input -->
+  <div class="resume-upload">
+    <div id="resume-heading">Resume/CV</div>
+    <button type="button" data-automation-id="select-files">Select files</button>
+    <input type="file" id="resume-upload" hidden aria-labelledby="resume-heading" style="display:none">
+  </div>
+
+  <div class="footer">
+    <button type="button" id="cancel-btn" class="secondary">Cancel</button>
+    <!-- the same id on every step: refs to it go stale after each navigation -->
+    <button type="button" id="pageFooter-next" data-automation-id="bottom-navigation-next-button">Save and Continue</button>
+  </div>
+</form>
+</body>
+</html>

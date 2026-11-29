@@ -1,0 +1,104 @@
+name: deploy-site
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tracker/**"
+      - "site/**"
+      - "jobfinder/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - "profile/fact-sheet.md"
+      - "profile/confidential-terms.txt"
+      - "profile/resumes/**"
+      - "profile/owner.yaml"
+      - ".github/workflows/deploy-site.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-site
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # Off until the owner sets repo variable SITE_DEPLOY_ENABLED=true (after Cloudflare setup, see runbook); only main may deploy, even via workflow_dispatch.
+    if: vars.SITE_DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.13"
+      - run: uv sync --locked
+      - run: uv run pytest -q
+      - run: uv run jf validate
+      - run: uv run jf guard site/content/story.json site/content/replay.json site/content/diagram/diagram.json site/content/diagram/how-it-works.diagram.json site/content/chrome.json site/content/explainers.json
+      - name: Refuse the fixture replay
+        run: |
+          test -f site/content/replay.json || { echo "site/content/replay.json missing" >&2; exit 1; }
+          if grep -qi fixture site/content/replay.json; then
+            echo "site/content/replay.json is still the fixture; run jf export-replay on a real job" >&2
+            exit 1
+          fi
+      - run: uv run jf export --out site/data
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci
+        working-directory: site
+      - run: npm test
+        working-directory: site
+      - run: npm run typecheck
+        working-directory: site
+      - run: npm run build:worker
+        working-directory: site
+      - run: |
+          dirs=(--dir site/.open-next/assets)
+          if [ -d site/.open-next/cache ]; then dirs+=(--dir site/.open-next/cache); fi
+          uv run jf leak-check --data site/data "${dirs[@]}"
+      - name: List PDFs for R2 (backstop before any remote write; jf validate fails first on a missing or duplicated PDF)
+        # A missing or duplicated PDF already fails `jf validate` above; this is the backstop before any remote write.
+        # The error names the link's alias, never the token, so it is safe in this log.
+        run: uv run jf link pdfs > "$RUNNER_TEMP/pdfs.tsv"
+      - name: Build the D1 sync SQL
+        # Runs before any remote write and needs no Cloudflare token. `jf link sql` is where every dossier is built: the guard on
+        # the resume and cover blocks, the city backstop and the lost-twin check. It exits 2 when links.yaml is missing or empty
+        # (it would prune all of D1) or when a linked job folder lacks case.yaml, resume.md, cover.md or claims.md, failing the
+        # deploy loudly here, as the backstop behind `jf validate` (which dry-runs the dossiers but allows an empty links.yaml).
+        # It emits links and dossiers; the output stays in $RUNNER_TEMP, never in this log.
+        run: uv run jf link sql > "$RUNNER_TEMP/links.sql"
+      - run: npx wrangler d1 migrations apply jf-site --remote
+        working-directory: site
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Sync links to D1
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        # Executes the SQL that "Build the D1 sync SQL" generated and checked above; PDFs were checked by "List PDFs for R2".
+        run: (cd site && npx wrangler d1 execute jf-site --remote --file "$RUNNER_TEMP/links.sql")
+      - name: Upload PDFs to R2
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        # One object per active link, keyed by sha256(token); the file is uploaded byte for byte.
+        run: |
+          while IFS=$'\t' read -r key path; do
+            [ -n "$key" ] || continue
+            (cd site && npx wrangler r2 object put "jf-site-docs/$key" --file "$path" --remote --content-type application/pdf </dev/null)
+          done < "$RUNNER_TEMP/pdfs.tsv"
+      - run: npm run deploy
+        working-directory: site
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

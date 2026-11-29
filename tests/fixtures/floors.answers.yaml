@@ -1,0 +1,4 @@
+# Fictional pay floors in the shape `jf floors set` writes them (tests/conftest.py TEST_FLOORS). Never a real figure.
+salary-expectation: 100000
+_floor_pass: 180000
+_floor_review: 160000

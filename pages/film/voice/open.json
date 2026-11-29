@@ -1,0 +1,21 @@
+{
+  "sampleRate": 24000,
+  "voice": "af_bella",
+  "sentences": [
+    {
+      "text": "This is Steadyhand.",
+      "start": 0,
+      "end": 1.925
+    },
+    {
+      "text": "A working job search that runs on your own machine.",
+      "start": 1.925,
+      "end": 5.725
+    },
+    {
+      "text": "It does the preparation, then stops where only you decide.",
+      "start": 5.725,
+      "end": 10.075
+    }
+  ]
+}

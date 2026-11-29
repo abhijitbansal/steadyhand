@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Example Co - Application (fixture)</title></head>
+<body>
+<!-- Neutral fixture shaped like a hosted single-page application with autofill. Fake content only. -->
+<main>
+  <section class="autofill">
+    <h2>Autofill from resume</h2>
+    <p>Upload your resume here to fill in the rest of the form.</p>
+    <button type="button" class="upload">Upload file</button>
+    <input type="file" id="autofill-resume" hidden aria-label="Autofill from resume">
+  </section>
+
+  <form id="application">
+    <!-- unlabeled boxes: the placeholder is the only name -->
+    <input id="field-name" name="name" type="text" placeholder="Full name" required>
+    <input id="field-email" name="email" type="email" placeholder="Email address" required>
+
+    <div>
+      <label for="field-resume">Resume <span>*</span></label>
+      <button type="button" class="upload">Upload File</button>
+      <input type="file" id="field-resume" hidden required>
+    </div>
+
+    <div class="question">Why this role?</div>
+    <textarea id="field-why" placeholder="Type here..."></textarea>
+
+    <!-- option group rendered as plain buttons -->
+    <div role="group" id="auth-group" aria-labelledby="auth-q" aria-required="true">
+      <div id="auth-q">Are you legally authorized to work in the United States? *</div>
+      <div>
+        <button type="button" class="option">Yes</button>
+        <button type="button" class="option">No</button>
+      </div>
+    </div>
+
+    <div role="group" aria-labelledby="remote-q">
+      <div id="remote-q">Are you open to working onsite two days a week?</div>
+      <button type="button" class="option">Yes</button>
+      <button type="button" class="option">No</button>
+    </div>
+
+    <div>
+      <label for="field-location">Location *</label>
+      <input id="field-location" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" required>
+    </div>
+
+    <button type="submit" class="submit">Submit Application</button>
+  </form>
+</main>
+</body>
+</html>

@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Steadyhand User Guide</title>
+<meta name="description" content="Setup, every command, Cloudflare requirements and how a company page gets published.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Steadyhand">
+<meta property="og:title" content="Steadyhand User Guide">
+<meta property="og:description" content="Setup, every command, Cloudflare requirements and how a company page gets published.">
+<meta property="og:url" content="https://abhijitbansal.github.io/steadyhand/guide/">
+<meta property="og:image" content="https://abhijitbansal.github.io/steadyhand/og-image.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Steadyhand label on a blue workshop pegboard hung with tools, beside the headline A Working Job Search. Take What You Need.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%231c3a57'/><path d='M13 4h6v24h-6z' fill='%23c99a2e'/></svg>">
+</head>
+<body class="guide">
+<p class="beta"><b>Beta testing</b> <span>The repository is private today and going public soon. Commands below work once it opens.</span></p>
+<nav class="topnav" aria-label="Pages">
+  <a class="tape" href="../">steadyhand</a>
+  <a href="../#run">A run</a><a href="../#built">How it's built</a><a href="../#howmuch">How much</a><a href="../#rules">Rules</a><a href="./" aria-current="page">Guide</a>
+</nav>
+<header class="guide-head">
+  <h1>The user guide</h1>
+  <p class="lede">Setup, every command, what Cloudflare needs, and how a company page gets published. Examples use invented names.</p>
+</header>
+<div class="guide-body">
+<nav class="toc" aria-label="On this page">
+  <a href="#start">Before you start</a>
+  <a href="#setup">Setup</a>
+  <a href="#doors">Three doors</a>
+  <a href="#loop">The daily loop</a>
+  <a href="#commands">jf commands</a>
+  <a href="#slash">Slash commands</a>
+  <a href="#limits">Settings and limits</a>
+  <a href="#cloudflare">Cloudflare</a>
+  <a href="#publish">Publishing a company page</a>
+</nav>
+<main>
+
+<section id="start">
+  <h2>Before you start</h2>
+  <table>
+    <thead><tr><th scope="col">You need</th><th scope="col">For</th></tr></thead>
+    <tbody>
+      <tr><td><code>uv</code></td><td>The <code>jf</code> CLI. Run <code>uv sync</code> in the repo.</td></tr>
+      <tr><td>Node 24 with npm, <code>git</code>, <code>python3</code></td><td>The local manager and the tracker. Use Node 24.15 or newer to run the extension tests.</td></tr>
+      <tr><td>Google Chrome 123 or newer</td><td>The side panel, and rendering PDFs. <code>JF_CHROME</code> names another binary.</td></tr>
+      <tr><td>The <code>claude</code> CLI</td><td>Only for AI runs: Generate, Check email, Find searches and the billed Doctor check.</td></tr>
+      <tr><td>A Gmail connector</td><td>Only for alert mail, Check email and reply drafts.</td></tr>
+      <tr><td>A Cloudflare account and a domain</td><td>Only for company pages. See <a href="#cloudflare">Cloudflare</a>.</td></tr>
+    </tbody>
+  </table>
+  <p><code>uv run jf setup check</code> lists what is missing and how to fix it. It changes nothing.</p>
+</section>
+
+<section id="setup">
+  <h2>Setup</h2>
+  <ol class="steps">
+    <li><span>Install dependencies.</span><pre><code>uv sync
+npm --prefix local ci</code></pre></li>
+    <li><span>Try the fictional workspace first. It runs no Claude.</span><pre><code>uv run jf init ~/jf-demo
+JF_ROOT=~/jf-demo uv run jf local</code></pre></li>
+    <li><span>Start the manager on your own workspace. The first launch builds the app. Open the exact <code>http://127.0.0.1:4827/?t=...</code> link it prints; any other address answers 403.</span><pre><code>uv run jf local</code></pre></li>
+    <li><span>Load the extension. In <code>chrome://extensions</code>, turn on Developer mode, press Load unpacked and choose <code>extension/</code>. There is no build step. Set Site access to On click or On specific sites.</span></li>
+    <li><span>Pair it. Open <code>http://127.0.0.1:4827/pair</code>, press Pair the extension, then Pair in the panel. The panel should read Connected. Keep the pairing token out of notes, chats and commits.</span></li>
+    <li><span>Fill in your own record: <code>profile/fact-sheet.md</code>, <code>profile/answer-bank.yaml</code>, <code>profile/confidential-terms.txt</code>, <code>profile/search-criteria.md</code> and <code>research/companies.yaml</code>.</span></li>
+  </ol>
+  <h3><code>jf local</code> flags</h3>
+  <table>
+    <tbody>
+      <tr><td><code>--port N</code></td><td>Port. Default 4827. Set the same server in the panel.</td></tr>
+      <tr><td><code>--no-open</code></td><td>Do not open the browser.</td></tr>
+      <tr><td><code>--rebuild</code></td><td>Rebuild the app, after changing its code.</td></tr>
+      <tr><td><code>--rotate-token</code></td><td>Replace the pairing token, then pair again.</td></tr>
+      <tr><td><code>--ui-token T</code></td><td>Set your own UI token of 24 characters or more.</td></tr>
+      <tr><td><code>--no-branch</code></td><td>Skip the switch to a session branch.</td></tr>
+      <tr><td><code>--agent</code></td><td>For a coding agent: prints neither the sign-in link nor the token.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="doors">
+  <h2>Three doors</h2>
+  <p>You can work from the first door alone. The other two are optional and put the daily steps behind buttons.</p>
+  <table>
+    <thead><tr><th scope="col">Door</th><th scope="col">Use it for</th></tr></thead>
+    <tbody>
+      <tr><td>CLI and slash commands</td><td>The whole search, with an agent in Claude Code. <code>/jf-apply</code> fills the form in your Chrome through the Claude in Chrome tool and stops before Submit.</td></tr>
+      <tr><td>Local manager, <code>uv run jf local</code> (optional)</td><td>Daily review, stages, reminders, Find jobs, Generate and Approve documents, the answer bank, Commit and push.</td></tr>
+      <tr><td>Chrome side panel, <code>extension/</code> (optional)</td><td>On an application page: match the job, Fill and attach with no model run, review, record after you submit.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="loop">
+  <h2>The daily loop</h2>
+  <table>
+    <thead><tr><th scope="col">Step</th><th scope="col">What runs</th><th scope="col">You decide</th></tr></thead>
+    <tbody>
+      <tr><td>Find</td><td>Board fetch or a Find run. Results land as candidates.</td><td>Add or Ignore</td></tr>
+      <tr><td>Score</td><td><code>/jf-score</code>: five subscores, a band and a posted-range check.</td><td>Pursue or skip</td></tr>
+      <tr><td>Tailor</td><td>Generate drafts six files. Approve runs <code>jf tailor-finalize</code>.</td><td>Read the drafts, press Approve documents</td></tr>
+      <tr><td>Publish</td><td>The deploy workflow, after a merge.</td><td>Merge the PR</td></tr>
+      <tr><td>Apply</td><td><code>/jf-apply</code> in Chrome, or the panel, fills exact bank matches and attaches files.</td><td>Press Submit</td></tr>
+      <tr><td>Record</td><td><code>jf apply-record</code>: every field, the message and the status.</td><td>Confirm it was submitted</td></tr>
+      <tr><td>Follow up</td><td>Check email files replies and creates Gmail drafts.</td><td>Read and send</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="commands">
+  <h2>jf commands</h2>
+  <p>Run as <code>uv run jf [--root ROOT] &lt;command&gt;</code>. <code>--root</code> defaults to <code>$JF_ROOT</code>, then the current folder. Commands run on your machine and cost nothing; <code>fetch-ats</code>, <code>git push</code> and <code>session start</code> use the network. <code>jf local</code> starts a small daily Doctor check that uses Claude, unless you turn it off below. After any tracker change, run <code>uv run jf validate; uv run jf index</code>.</p>
+  <p>Exit codes: <code>0</code> ok, <code>1</code> findings or no match, <code>2</code> error with a message on stderr. <code>JF_DEBUG=1</code> prints a traceback.</p>
+
+  <h3>Setup and health</h3>
+  <table><tbody>
+    <tr><td><code>jf init &lt;dir&gt;</code></td><td>Scaffold a fictional workspace.</td></tr>
+    <tr><td><code>jf local [flags]</code></td><td>Run the manager on 127.0.0.1.</td></tr>
+    <tr><td><code>jf setup check [--json]</code></td><td>Probe uv, Node, npm, git, python3, Chrome, <code>claude</code>, dependencies and the port.</td></tr>
+    <tr><td><code>jf setup install [--with-tests]</code></td><td><code>uv sync</code> and <code>npm ci</code>.</td></tr>
+    <tr><td><code>jf extension info [--json]</code></td><td>Extension folder, id and install steps.</td></tr>
+    <tr><td><code>jf extension open</code></td><td>Open Chrome's extensions page on macOS.</td></tr>
+    <tr><td><code>jf session start --prefix jobs|feat|docs [--topic T]</code></td><td>Fetches origin, refuses on a dirty tree, branches off <code>origin/main</code>.</td></tr>
+    <tr><td><code>jf skills list [--markdown]</code></td><td>Every skill and command.</td></tr>
+    <tr><td><code>jf validate</code></td><td>Check the tracker. <code>warning:</code> lines leave the exit code alone.</td></tr>
+    <tr><td><code>jf index</code></td><td>Regenerate <code>tracker/INDEX.md</code>.</td></tr>
+    <tr><td><code>jf status</code></td><td>Overdue, due-soon and waiting-on-you items.</td></tr>
+  </tbody></table>
+
+  <h3>Jobs and tracker</h3>
+  <table><tbody>
+    <tr><td><code>jf upsert --json J</code></td><td>Add or merge one posting. Interactive sessions only.</td></tr>
+    <tr><td><code>jf update &lt;job&gt; [--next-action X] [--due D] [--field k=v]</code></td><td>Edit fields.</td></tr>
+    <tr><td><code>jf set-status &lt;job&gt; &lt;status&gt; [--note N] [--via V] [--field k=v]</code></td><td>Move a job along the allowed transitions.</td></tr>
+    <tr><td><code>jf score &lt;job&gt; --function F --company C --title T --location L --team M</code></td><td>Record subscores; <code>jf</code> computes the score and band.</td></tr>
+    <tr><td><code>jf match "&lt;text&gt;"</code></td><td>Find jobs by free text. Exit 1 when none match.</td></tr>
+    <tr><td><code>jf contacts &lt;company&gt;</code></td><td>List contacts at a company.</td></tr>
+    <tr><td><code>jf add-contact --name N --kind K [--company C] [--email E] [--job J] [--new-only]</code></td><td>Add or merge a contact.</td></tr>
+    <tr><td><code>jf add-message &lt;job&gt; --direction D --channel CH --date D --counterpart C [--subject S] [--body-file F]</code></td><td>Log a message.</td></tr>
+  </tbody></table>
+
+  <h3>Reminders and history</h3>
+  <table><tbody>
+    <tr><td><code>jf dismiss &lt;job&gt; --reason R</code></td><td>Clear a reminder and log it.</td></tr>
+    <tr><td><code>jf snooze &lt;job&gt; --to D [--reason R]</code></td><td>Move a reminder to a later date.</td></tr>
+    <tr><td><code>jf followed-up &lt;job&gt; [--note N] [--next-due D]</code></td><td>Log a follow-up. Next due defaults to 7 days.</td></tr>
+    <tr><td><code>jf undo &lt;job&gt; &lt;entry&gt;</code></td><td>Reverse a dismissal or snooze.</td></tr>
+    <tr><td><code>jf history backfill</code></td><td>Add reconstructed history to jobs with none.</td></tr>
+  </tbody></table>
+
+  <h3>Finding jobs</h3>
+  <table><tbody>
+    <tr><td><code>jf candidates new-run --mode M</code></td><td>Start a run: alerts, boards, free, score or link.</td></tr>
+    <tr><td><code>jf candidates list [--run R] [--json]</code></td><td>Undecided results.</td></tr>
+    <tr><td><code>jf candidates accept [--note N] &lt;run&gt; &lt;item&gt;</code></td><td>Land a candidate as a job.</td></tr>
+    <tr><td><code>jf candidates ignore --scope posting|company [--reason R] &lt;run&gt; &lt;item&gt;</code></td><td>Put it on the ignore list.</td></tr>
+    <tr><td><code>jf candidates add|score|suggest-link|finish</code></td><td>Plumbing used by Find runs. <code>finish</code> removes a run's scratch files.</td></tr>
+    <tr><td><code>jf ignore list|add|undo</code></td><td>Manage the ignore list.</td></tr>
+    <tr><td><code>jf fetch-ats [--company SLUG] [--candidates RUN]</code></td><td>Pull Greenhouse, Lever and Ashby boards. No model.</td></tr>
+    <tr><td><code>jf criteria render</code></td><td>Write the public copy of your search criteria.</td></tr>
+  </tbody></table>
+  <p>A free board pull from the CLI:</p>
+  <pre><code>run=$(uv run jf candidates new-run --mode boards)
+uv run jf fetch-ats --candidates "$run"
+uv run jf candidates finish "$run"</code></pre>
+
+  <h3>Tailoring, links and rendering</h3>
+  <table><tbody>
+    <tr><td><code>jf tailor-finalize &lt;job&gt; --alias "&lt;Company&gt;"</code></td><td>Guard, mint the link, render PDF and cover text, set <code>tailored</code>. Never commits.</td></tr>
+    <tr><td><code>jf tailor-guard &lt;job&gt;</code></td><td>Guard one job's draft files, for headless runs.</td></tr>
+    <tr><td><code>jf guard [--quiet-terms] &lt;files&gt;</code></td><td>Term and currency check on outbound text.</td></tr>
+    <tr><td><code>jf render &lt;html&gt; [--pdf OUT] [--max-pages N] [--trusted]</code></td><td>Render HTML to PDF in locked-down Chrome.</td></tr>
+    <tr><td><code>jf cover-pdf &lt;job&gt;</code></td><td>Render the cover letter to PDF.</td></tr>
+    <tr><td><code>jf link create [&lt;job&gt;] --alias A [--intro-file F] [--general]</code></td><td>Mint a company or general link.</td></tr>
+    <tr><td><code>jf link list</code></td><td>List links.</td></tr>
+    <tr><td><code>jf link revoke &lt;token&gt;</code></td><td>Revoke a link, permanently.</td></tr>
+    <tr><td><code>jf link pdfs</code>, <code>jf link sql</code></td><td>Deploy helpers: check the PDFs, write the sync SQL.</td></tr>
+  </tbody></table>
+
+  <h3>Applying</h3>
+  <table><tbody>
+    <tr><td><code>jf ats-detect &lt;job&gt;</code></td><td>Detect and store the ATS vendor.</td></tr>
+    <tr><td><code>jf form-inventory &lt;file.html&gt; [--labels-only]</code></td><td>Fields of a saved form as JSON.</td></tr>
+    <tr><td><code>jf fill-plan --fields F [--ats V]</code></td><td>Fill, copy, suggest or manual, per field.</td></tr>
+    <tr><td><code>jf apply-record &lt;job&gt; --fields-file F --method M [--date D]</code></td><td>Record a confirmed submission. Does not commit.</td></tr>
+    <tr><td><code>jf bank show|resolve|add|set|remove|render|check</code></td><td>The answer bank.</td></tr>
+  </tbody></table>
+
+  <h3>Git</h3>
+  <table><tbody>
+    <tr><td><code>jf git status [--json]</code></td><td>Branch, upstream, ahead and behind, changed file names.</td></tr>
+    <tr><td><code>jf git commit --paths-file F --message-file F</code></td><td>Commit listed, allowlisted paths only.</td></tr>
+    <tr><td><code>jf git push</code></td><td>Push to <code>origin</code>, never forced. Refuses on <code>main</code>.</td></tr>
+  </tbody></table>
+
+  <h3>Site and internals</h3>
+  <table><tbody>
+    <tr><td><code>jf export --out site/data</code></td><td>The only path for tracker bundles to reach the site. Fail-closed.</td></tr>
+    <tr><td><code>jf export-replay &lt;job&gt; --alias A --out FILE</code></td><td>Regenerate the site's replay rows. Remove rows only, then review.</td></tr>
+    <tr><td><code>jf leak-check --data DIR --dir DIR</code></td><td>Scan built site output for leaks. Runs in CI.</td></tr>
+    <tr><td><code>jf local-data</code></td><td>Masked owner data for the manager.</td></tr>
+    <tr><td><code>jf email-seeds &lt;job&gt; [--json]</code></td><td>The Gmail search for one job.</td></tr>
+    <tr><td><code>jf gmail-query alerts|recruiters|replies</code></td><td>Gmail queries for the interactive sweeps.</td></tr>
+    <tr><td><code>jf state get|set &lt;key&gt; [value]</code></td><td>Cutoff times for the sweeps.</td></tr>
+    <tr><td><code>jf linkedin-ids [source]</code></td><td>Read posting ids from alert mail.</td></tr>
+  </tbody></table>
+  <p class="note">Two helpers for your private figure are left off this public page. <code>uv run jf bank --help</code> and <code>uv run jf --help</code> list them.</p>
+</section>
+
+<section id="slash">
+  <h2>Slash commands</h2>
+  <p>Type these in a Claude Code session in the repo, or ask another agent for the skill by name. Interactive commands use your Claude usage. <code>uv run jf skills list</code> prints the full list.</p>
+  <table>
+    <thead><tr><th scope="col">Command</th><th scope="col">What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>/jf-help</code></td><td>List every skill and command.</td></tr>
+      <tr><td><code>/jf-setup</code>, <code>/jf-local</code>, <code>/jf-extension</code>, <code>/jf-session</code></td><td>Get a machine or a session going.</td></tr>
+      <tr><td><code>/jf-status</code></td><td>Validate, index and show what is due.</td></tr>
+      <tr><td><code>/jf-add-job &lt;url or "paste"&gt;</code></td><td>Add one job.</td></tr>
+      <tr><td><code>/jf-score &lt;job-id|new&gt;</code></td><td>Judge five subscores, then ask pursue or skip.</td></tr>
+      <tr><td><code>/jf-find-jobs [all|ats|gmail|linkedin]</code></td><td>Search. Lands candidates, never jobs.</td></tr>
+      <tr><td><code>/jf-tailor &lt;job-id&gt;</code></td><td>Draft, guard and review, then mint the link after approval.</td></tr>
+      <tr><td><code>/jf-apply &lt;job-id&gt;</code></td><td>Walk an application and hand over before Submit.</td></tr>
+      <tr><td><code>/jf-outreach &lt;contact|new&gt; [job-id]</code></td><td>Draft outreach as a Gmail draft or LinkedIn text.</td></tr>
+      <tr><td><code>/jf-log-response &lt;job-id&gt; &lt;description&gt;</code></td><td>Log a call or LinkedIn reply.</td></tr>
+      <tr><td><code>/jf-check-email</code></td><td>Sweep Gmail, file replies and draft answers.</td></tr>
+    </tbody>
+  </table>
+  <p>The manager runs four contained headless commands by itself: <code>/jf-tailor-headless</code>, <code>/jf-find-jobs-headless</code>, <code>/jf-check-email-job</code> and <code>/jf-doctor</code>. They never commit, push or send.</p>
+</section>
+
+<section id="limits">
+  <h2>Settings and limits</h2>
+  <table>
+    <thead><tr><th scope="col">Variable</th><th scope="col">Default</th><th scope="col">Effect</th></tr></thead>
+    <tbody>
+      <tr><td><code>JF_ROOT</code></td><td>Current folder</td><td>Workspace folder.</td></tr>
+      <tr><td><code>JF_CHROME</code></td><td>Detected</td><td>Chrome binary for rendering.</td></tr>
+      <tr><td><code>JF_CONFIG_DIR</code></td><td><code>~/.config</code></td><td>Holds the pairing token and run logs.</td></tr>
+      <tr><td><code>JF_RUN_BUDGET_USD</code></td><td>Per kind</td><td>Budget per run, up to 50. It can only lower the Doctor's.</td></tr>
+      <tr><td><code>JF_RUN_MAX_TURNS</code></td><td>Per kind</td><td>Turns per run, 1 to 200.</td></tr>
+      <tr><td><code>JF_EXT_RUNS_PER_DAY</code></td><td>8</td><td>Runs the panel may start a day. <code>0</code> turns them off.</td></tr>
+      <tr><td><code>JF_EXT_PAGES_PER_DAY</code></td><td>50</td><td>Add this page as a job, per day.</td></tr>
+      <tr><td><code>JF_DOCTOR_SCHEDULE</code></td><td>On</td><td>The daily Doctor check. <code>0</code> or <code>off</code> stops it.</td></tr>
+    </tbody>
+  </table>
+  <h3>Configured caps per run</h3>
+  <p>Each run also has a budget cap, in <code>local/lib/runner-config.ts</code>. These are defaults set in the code, not measured spend, and whether the CLI enforces them is unverified.</p>
+  <table>
+    <thead><tr><th scope="col">Run</th><th scope="col">Turns</th><th scope="col">Timeout</th></tr></thead>
+    <tbody>
+      <tr><td>Generate</td><td>40</td><td>20 min</td></tr>
+      <tr><td>Check email, per job</td><td>30</td><td>20 min</td></tr>
+      <tr><td>Find</td><td>60</td><td>20 min</td></tr>
+      <tr><td>Doctor</td><td>8</td><td>3 min</td></tr>
+    </tbody>
+  </table>
+  <p><strong>Uses Claude:</strong> Generate, Check email, Find application link, the Find jobs buttons, the Doctor's Gmail check and every interactive slash command.</p>
+  <p><strong>Free:</strong> Approve documents, Add and Ignore, tracker edits, the answer bank, Commit and push, Fill and attach, and Record.</p>
+  <p>One headless run at a time. LinkedIn browsing is read-only, at most 25 detail pages per run, and stops at any login wall or captcha.</p>
+</section>
+
+<section id="cloudflare">
+  <h2>Cloudflare</h2>
+  <p>It serves the company pages. Everything else runs on your machine. Approving documents always mints a link, and both <code>/jf-apply</code> and the panel's attach stop until that link is live, so sending tailored documents through the tool needs it. The panel's plain Fill does not. The site address and the file names come from <code>profile/owner.yaml</code>. The steps below are one-time; no Cloudflare cost has been measured. R2's free tier is expected to cover this use, though enabling R2 may ask for a card.</p>
+  <table>
+    <thead><tr><th scope="col">Product</th><th scope="col">What it does</th></tr></thead>
+    <tbody>
+      <tr><td>Workers</td><td>Runs the Next.js site, built with OpenNext, on your own hostname.</td></tr>
+      <tr><td>D1</td><td>Links, page content and the log of opens and downloads.</td></tr>
+      <tr><td>R2</td><td>One resume PDF per active link, stored under <code>sha256(token)</code>.</td></tr>
+      <tr><td>Access (Zero Trust)</td><td>Keeps everything private except <code>/c/*</code> and static files. <code>/mc</code> is owner-only.</td></tr>
+      <tr><td>DNS</td><td>Your domain on the Free plan, so the Worker can own a hostname.</td></tr>
+    </tbody>
+  </table>
+  <ol class="steps">
+    <li><span><b>Account.</b> Create a free account and log in.</span><pre><code>(cd site &amp;&amp; npx wrangler login)</code></pre></li>
+    <li><span><b>DNS.</b> Add your domain, check the imported records, then swap name servers at your registrar. Send a test email afterwards.</span></li>
+    <li><span><b>D1.</b> Put the printed database id in the <code>DB</code> entry of <code>site/wrangler.jsonc</code>.</span><pre><code>(cd site &amp;&amp; npx wrangler d1 create jf-site)</code></pre></li>
+    <li><span><b>R2.</b> Enable it in the dashboard first.</span><pre><code>(cd site &amp;&amp; npx wrangler r2 bucket create jf-site-docs)</code></pre></li>
+    <li><span><b>Access.</b> Set a team name, turn on One-time PIN, and create two policies, <code>owner-only</code> and <code>everyone-bypass</code>. Then create three apps: <code>jf-site</code> (whole host, owner-only; copy its AUD tag), <code>jf-case</code> (path <code>c</code>, bypass) and <code>jf-static</code> (<code>_next/static</code> and <code>favicon.ico</code>, bypass).</span></li>
+    <li><span><b>API token.</b> Create a custom token with Workers Scripts Edit, D1 Edit, Workers R2 Storage Edit, Zone Workers Routes Edit and Zone DNS Edit. Type the values yourself.</span><pre><code>gh secret set CLOUDFLARE_API_TOKEN
+gh secret set CLOUDFLARE_ACCOUNT_ID</code></pre></li>
+    <li><span><b>First deploy.</b> Mint at least one link and export a real replay first, or the deploy fails.</span><pre><code>gh variable set SITE_DEPLOY_ENABLED --body true
+gh workflow run deploy-site.yml --ref main
+gh run watch</code></pre></li>
+    <li><span><b>Worker secrets.</b> Run this for <code>ACCESS_TEAM_DOMAIN</code> (bare host), <code>ACCESS_AUD</code> and <code>OWNER_EMAIL</code>.</span><pre><code>(cd site &amp;&amp; npx wrangler secret put &lt;NAME&gt;)</code></pre></li>
+    <li><span><b>Smoke test.</b> <code>/mc</code> redirects to Access, a made-up token under <code>/c/</code> returns 404, and the workers.dev address serves nothing.</span></li>
+  </ol>
+  <p><code>gh variable set SITE_DEPLOY_ENABLED --body false</code> stops all deploys.</p>
+</section>
+
+<section id="publish">
+  <h2>Publishing a company page</h2>
+  <p>Each application can get its own private page and resume PDF, at an unguessable address. It runs across four places, and it does not go live until you merge. <a href="../#built">The film on the home page</a> walks through it.</p>
+  <figure class="flow" aria-labelledby="flow-caption">
+    <div class="lane">
+      <h3>Your machine</h3>
+      <ol start="1">
+        <li><b>Approve documents</b>Runs <code>jf tailor-finalize</code>.</li>
+        <li><b>Guard the drafts</b>Terms, currency and your private figure. A hit stops everything.</li>
+        <li><b>Mint the link</b>A 128-bit token, written to <code>tracker/links.yaml</code>.</li>
+        <li><b>Render once</b>The URL goes in the resume and cover, then the PDF renders.</li>
+        <li><b>Commit and push</b>The job folder and link, on a session branch.</li>
+      </ol>
+    </div>
+    <div class="lane">
+      <h3>GitHub</h3>
+      <ol start="6">
+        <li><b>Open a PR</b>CI runs. <code>jf validate</code> builds each page in memory.</li>
+        <li><b>You merge</b>Nothing goes live before this.</li>
+        <li><b>Deploy checks</b>Tests, guard, <code>jf export</code>, <code>jf leak-check</code>, <code>jf link pdfs</code>, <code>jf link sql</code>.</li>
+      </ol>
+    </div>
+    <div class="lane">
+      <h3>Cloudflare</h3>
+      <ol start="9">
+        <li><b>D1</b>Link and page content sync.</li>
+        <li><b>R2</b>The PDF uploads, one per active link.</li>
+        <li><b>Worker</b>Serves <code>/c/&lt;token&gt;</code>. Access keeps <code>/mc</code> owner-only.</li>
+      </ol>
+    </div>
+    <div class="lane">
+      <h3>Out in the world</h3>
+      <ol start="12">
+        <li><b>Gate</b>Both preview addresses must return 200 before you upload.</li>
+        <li><b>You apply</b><code>/jf-apply</code> or Fill and attach fills it. You read it and press Submit.</li>
+        <li><b>They open it</b>Opens and downloads log to <code>/mc</code>.</li>
+      </ol>
+    </div>
+    <figcaption id="flow-caption">The path of one company page, in order. Steps 7 and 13 are yours.</figcaption>
+  </figure>
+  <h3>The gate</h3>
+  <p>Run both before any upload or submit. A non-200 usually means the PR is not merged or the deploy has not run. Stop and fix it first.</p>
+  <pre><code>curl -sI "https://&lt;your-host&gt;/c/&lt;token&gt;?preview=1"
+curl -sI "https://&lt;your-host&gt;/c/&lt;token&gt;/resume.pdf?preview=1"</code></pre>
+  <h3>What to know about a link</h3>
+  <ul class="plain">
+    <li>It is not one-time. It has no view limit and no expiry, and it stays valid until you revoke it.</li>
+    <li>There is no login. Anyone holding the URL sees that application's resume and cover letter.</li>
+    <li>Pages are <code>noindex</code>, <code>no-referrer</code> and <code>no-store</code>.</li>
+    <li><code>?preview=1</code> skips the open log, so your own checks stay out of it.</li>
+    <li>Link-preview bots are logged apart from people. Some people on corporate networks get counted as scanners.</li>
+  </ul>
+  <h3>Revoking</h3>
+  <pre><code>uv run jf link revoke &lt;token&gt;</code></pre>
+  <p>Commit and push; the next deploy syncs it. Revocation is permanent, so a new link means a new token. Revoked and unknown tokens return the same 404. The PDF stays in R2 but cannot be reached.</p>
+  <h3>A general link</h3>
+  <p>For recruiters and referrers, with no job attached. It serves your master resume.</p>
+  <pre><code>uv run jf link create --general --alias "&lt;where shared&gt;"</code></pre>
+</section>
+
+</main>
+</div>
+<script type="module" src="/src/guide.js"></script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+{
+  "title": "Where the case-study site runs",
+  "subtitle": "Your Mac holds the data, GitHub gates the merge, Cloudflare serves each link to a recruiter",
+  "type": "architecture",
+  "direction": "down",
+  "generatedBy": { "model": "claude-opus-5-5", "agent": "Claude Code" },
+  "groups": [
+    { "id": "mac", "label": "Your Mac (never deployed)" },
+    { "id": "github", "label": "GitHub (private repo)" },
+    { "id": "cf", "label": "Cloudflare (your site, e.g. build.example.com)" }
+  ],
+  "nodes": [
+    { "id": "manager", "label": "Manager and side panel", "kind": "client", "group": "mac", "detail": "local/ and extension/ run only on 127.0.0.1. Tests fail if the hosted site ever imports them." },
+    { "id": "jf", "label": "jf CLI", "group": "mac", "detail": "Every tracker write, link minting (jf link create), revocation, export and the leak check." },
+    { "id": "tracker", "label": "Tracker and links.yaml", "kind": "storage", "group": "mac", "detail": "Job folders, case.yaml, resumes, PDFs and tracker/links.yaml. The private comp file is never read or deployed." },
+    { "id": "wrangler", "label": "wrangler", "kind": "function", "group": "mac", "detail": "One-time setup (D1 database, R2 bucket, Worker secrets) and the emergency revoke that skips CI." },
+    { "id": "pr", "label": "PR and CI", "group": "github", "detail": "ci.yml runs test, site (with leak-check), local and extension. CI has no Cloudflare secrets." },
+    { "id": "main", "label": "main branch", "kind": "storage", "group": "github", "detail": "Changes only through a PR you merge with gh pr merge <N> --squash --admin." },
+    { "id": "deploy", "label": "deploy-site workflow", "kind": "function", "group": "github", "detail": "Runs on a push to main that touches tracker, site, jobfinder or the other deploy paths, only when SITE_DEPLOY_ENABLED is true. Uses the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets." },
+    { "id": "access", "label": "Cloudflare Access", "kind": "gateway", "group": "cf", "detail": "/c/* is public (bypass). Everything else, /mc included, needs your one-time-PIN login." },
+    { "id": "worker", "label": "Worker jf-site", "group": "cf", "detail": "Next.js via OpenNext. Serves /c/<token>, /c/<token>/resume.pdf and the /mc dashboard. Every failure is one identical 404." },
+    { "id": "d1", "label": "D1 jf-site", "kind": "database", "group": "cf", "detail": "Tables links, dossiers and opens. Revocation is sticky: a revoked link never comes back." },
+    { "id": "r2", "label": "R2 jf-site-docs", "kind": "storage", "group": "cf", "detail": "One resume PDF per active link, keyed by a hash of the token, never the token itself." },
+    { "id": "recruiter", "label": "Recruiter's browser", "kind": "user", "detail": "Opens the link from your resume or cover letter. No login. The link is reusable and does not expire until you revoke it." },
+    { "id": "owner", "label": "You, on /mc", "kind": "user", "detail": "Per-link human, scanner and unfurl opens and PDF downloads. ?preview=1 visits are never counted." }
+  ],
+  "edges": [
+    { "from": "manager", "to": "jf", "label": "runs" },
+    { "from": "jf", "to": "tracker", "label": "validates and writes" },
+    { "from": "jf", "to": "pr", "label": "commits, pushes" },
+    { "from": "pr", "to": "main", "label": "you merge" },
+    { "from": "main", "to": "deploy", "label": "triggers" },
+    { "from": "deploy", "to": "d1", "label": "syncs links" },
+    { "from": "deploy", "to": "r2", "label": "uploads PDFs" },
+    { "from": "deploy", "to": "worker", "label": "deploys" },
+    { "from": "recruiter", "to": "access", "label": "opens /c/<token>" },
+    { "from": "owner", "to": "access", "label": "PIN login" },
+    { "from": "access", "to": "worker", "label": "routes" },
+    { "from": "worker", "to": "d1", "label": "checks link, logs open" },
+    { "from": "worker", "to": "r2", "label": "fetches PDF" },
+    { "from": "wrangler", "to": "d1", "label": "emergency revoke", "style": "dashed" }
+  ],
+  "stories": [
+    {
+      "id": "ship",
+      "title": "Ship a new link",
+      "beats": [
+        { "title": "jf mints and validates", "from": "jf", "to": "tracker", "caption": "Approve documents appends the token to links.yaml." },
+        { "title": "The work goes up as a PR", "from": "jf", "to": "pr", "caption": "Commit and push from the manager; CI must pass." },
+        { "title": "You merge", "from": "pr", "to": "main" },
+        { "title": "The deploy starts", "from": "main", "to": "deploy", "caption": "Only for deploy paths, and only when enabled." },
+        { "title": "Links reach D1", "from": "deploy", "to": "d1" },
+        { "title": "The PDF reaches R2", "from": "deploy", "to": "r2" },
+        { "title": "The Worker goes live", "from": "deploy", "to": "worker" }
+      ]
+    },
+    {
+      "id": "open",
+      "title": "A recruiter opens it",
+      "beats": [
+        { "title": "The recruiter clicks the link", "from": "recruiter", "to": "access", "caption": "/c/* needs no login." },
+        { "title": "Access routes to the Worker", "from": "access", "to": "worker" },
+        { "title": "The Worker checks the link", "from": "worker", "to": "d1", "caption": "Active links only; the open is logged and classified." },
+        { "title": "The PDF comes from R2", "from": "worker", "to": "r2", "caption": "Revoked or unknown tokens get the same 404." }
+      ]
+    },
+    {
+      "id": "watch",
+      "title": "You check who opened",
+      "beats": [
+        { "title": "You log in with a PIN", "from": "owner", "to": "access", "caption": "/mc is owner-only." },
+        { "title": "Access routes to the Worker", "from": "access", "to": "worker" },
+        { "title": "Stats come from D1", "from": "worker", "to": "d1", "caption": "Human, scanner and unfurl opens, PDF downloads." }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "sampleRate": 24000,
+  "voice": "af_bella",
+  "sentences": [
+    {
+      "text": "The command line and Chrome take you all the way to submit.",
+      "start": 0,
+      "end": 4.125
+    },
+    {
+      "text": "Cloudflare serves the company pages.",
+      "start": 4.125,
+      "end": 7
+    },
+    {
+      "text": "The manager and the panel are extras.",
+      "start": 7,
+      "end": 10.1
+    },
+    {
+      "text": "Take what you need.",
+      "start": 10.1,
+      "end": 11.925
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "sampleRate": 24000,
+  "voice": "af_bella",
+  "sentences": [
+    {
+      "text": "Searches land as candidates, never as jobs.",
+      "start": 0,
+      "end": 3.85
+    },
+    {
+      "text": "Each one waits until you add it.",
+      "start": 3.85,
+      "end": 6.4
+    }
+  ]
+}

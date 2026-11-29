@@ -1,0 +1,1 @@
+Searches check alert emails, company job boards, and the web. Results wait as candidates. Nothing becomes a job until you press Add.

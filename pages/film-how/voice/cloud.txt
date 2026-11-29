@@ -1,0 +1,1 @@
+Cloudflare gives each application its own company page. When you approve the documents, a link is made for that company. You merge the change, and the deploy publishes the page.

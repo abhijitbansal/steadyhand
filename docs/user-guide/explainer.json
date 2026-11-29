@@ -1,0 +1,420 @@
+{
+  "title": "Steadyhand: one workspace, three ways in",
+  "subtitle": "How to run the job search day to day: the local manager, the Chrome side panel, and the jf CLI",
+  "preset": "concept",
+  "mode": "page",
+  "theme": "press",
+  "meta": {
+    "date": "2026-10-31",
+    "status": "User guide",
+    "author": "Steadyhand"
+  },
+  "generatedBy": {
+    "model": "claude-opus-5-5",
+    "agent": "Claude Code"
+  },
+  "sections": [
+    {
+      "type": "tldr",
+      "title": "You decide and submit; tools do paperwork",
+      "label": "The short version",
+      "text": "Searches land candidates, tailoring drafts documents, the panel fills forms. Nothing becomes a job, goes live or gets submitted without you.",
+      "points": [
+        "Start everything with `uv run jf local`, then open the exact link it prints.",
+        "Every tracker write goes through `jf`, which validates it.",
+        "The full reference is `docs/user-guide.md`."
+      ],
+      "tone": "good"
+    },
+    {
+      "type": "motion",
+      "title": "A narrated tour of the whole loop",
+      "label": "Video tour",
+      "video": "steadyhand-tour.mp4",
+      "caption": "About 110 seconds, with a voiceover: three doors, six steps, the guardrails, and where to start."
+    },
+    {
+      "type": "cards",
+      "title": "Pick the door that fits the moment",
+      "label": "Three doors",
+      "columns": 3,
+      "items": [
+        {
+          "title": "Local manager",
+          "text": "Browser app on `127.0.0.1:4827`. Daily review, stages, reminders, Find jobs, Generate and Approve, the answer bank, Commit and push. The default door.",
+          "icon": "lucide:layout-dashboard",
+          "tag": "uv run jf local"
+        },
+        {
+          "title": "Chrome side panel",
+          "text": "Use it on an application page: match the job, Fill and attach, review, then Record after you submit. Also quick searches and Add this page as a job.",
+          "icon": "lucide:globe",
+          "tag": "paired extension"
+        },
+        {
+          "title": "CLI and slash commands",
+          "text": "`uv run jf ...` in a terminal for scripting and one-off fixes; `/jf-tailor`, `/jf-apply`, `/jf-check-email` and the rest in a Claude Code session.",
+          "icon": "lucide:terminal",
+          "tag": "uv run jf --help"
+        }
+      ]
+    },
+    {
+      "type": "steps",
+      "title": "Set up once, in this order",
+      "label": "One-time setup",
+      "items": [
+        {
+          "title": "Install",
+          "text": "Run `uv sync`, then `npm --prefix local ci`. You need Node 24, Chrome and the `claude` CLI."
+        },
+        {
+          "title": "Start the manager",
+          "text": "Run `uv run jf local`. On `main` it first switches to a new `jobs/<date>-local` branch."
+        },
+        {
+          "title": "Sign in",
+          "text": "Open the exact `?t=` link it prints. Any other address answers a bare 403."
+        },
+        {
+          "title": "Load the extension",
+          "text": "In `chrome://extensions`, turn on Developer mode, press Load unpacked and pick `extension/`. There is no build step."
+        },
+        {
+          "title": "Pair",
+          "text": "Open `http://127.0.0.1:4827/pair`, press **Pair the extension**, then **Pair** in the panel within 10 minutes. Never paste the token anywhere."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Every daily task has at least one door",
+      "label": "Task map",
+      "columns": [
+        "Task",
+        "Manager",
+        "Side panel",
+        "CLI"
+      ],
+      "rows": [
+        [
+          "Find jobs",
+          "Find jobs page (billed)",
+          "More, Find jobs (billed)",
+          "`/jf-find-jobs`"
+        ],
+        [
+          "Add or ignore a result",
+          "Add, Ignore posting, Ignore company",
+          "Same three buttons",
+          "`jf candidates accept|ignore`"
+        ],
+        [
+          "Pursue or skip",
+          "Job page, Stage",
+          "not available",
+          "`jf set-status <job> pursue`"
+        ],
+        [
+          "Draft documents",
+          "Generate (billed)",
+          "Generate (billed)",
+          "`/jf-tailor <job>`"
+        ],
+        [
+          "Finalize documents",
+          "Approve documents (free)",
+          "Approve documents (free)",
+          "`jf tailor-finalize <job> --alias`"
+        ],
+        [
+          "Fill a form",
+          "Apply opens the tab",
+          "Fill and attach",
+          "`/jf-apply <job>`"
+        ],
+        [
+          "Record a submission",
+          "not available",
+          "Record application",
+          "`jf apply-record`"
+        ],
+        [
+          "Check email",
+          "Check email (billed)",
+          "never",
+          "`/jf-check-email`"
+        ],
+        [
+          "Dismiss or snooze",
+          "Dismiss form",
+          "not available",
+          "`jf dismiss`, `jf snooze`"
+        ],
+        [
+          "Commit and push",
+          "Commit page",
+          "not available",
+          "`jf git commit`, `jf git push`"
+        ]
+      ]
+    },
+    {
+      "type": "diagram",
+      "title": "Tailoring is billed drafting, then free finalizing",
+      "label": "How tailor works",
+      "diagram": "tailor-pipeline.json",
+      "caption": "Play story walks the three chapters: Draft (billed), Approve (free), Go live. Click any box for detail."
+    },
+    {
+      "type": "cards",
+      "title": "Each tailor stage has one guard",
+      "label": "Tailor stages",
+      "columns": 2,
+      "items": [
+        {
+          "title": "Draft (Claude, billed)",
+          "text": "Reads only the fact sheet, archetype resumes and this job's files. Writes six drafts with a `{{CASE_LINK}}` placeholder. $5, 40 turns, 20 minutes at most.",
+          "tag": "Generate"
+        },
+        {
+          "title": "Check (jf and a reviewer)",
+          "text": "`jf tailor-guard` checks terms and sources; a fresh reviewer agent checks tracing, tone and comp. Findings loop back until clean.",
+          "tag": "inside the run"
+        },
+        {
+          "title": "Approve (jf, free)",
+          "text": "`jf tailor-finalize` scans every draft for the comp value, mints the link, places the URL and renders a two-page PDF.",
+          "tag": "Approve documents"
+        },
+        {
+          "title": "Go live (you, then CI)",
+          "text": "Commit, PR, you merge, the deploy pushes links to D1 and the PDF to R2. Check again must see 200 on page and PDF.",
+          "tag": "merge and deploy"
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "title": "Cloudflare serves links; your Mac keeps data",
+      "label": "Hosted site",
+      "diagram": "site-architecture.json",
+      "caption": "Stories: ship a new link, a recruiter opens it, you check who opened. local/ and extension/ never deploy."
+    },
+    {
+      "type": "callout",
+      "tone": "info",
+      "title": "A case-study link is reusable, not one-time",
+      "text": "- One unguessable 128-bit token per company (or a general link for recruiters).\n- No expiry, no view limit: it works until `jf link revoke` and the next deploy.\n- Revocation is permanent; revoked and unknown tokens get the same 404.\n- Add `?preview=1` to open it without counting a view. `/mc` shows human, scanner and unfurl opens."
+    },
+    {
+      "type": "steps",
+      "title": "Cloudflare needs one-time setup before links work",
+      "label": "Cloudflare setup",
+      "items": [
+        {
+          "title": "Account and DNS",
+          "text": "Free Cloudflare account, `wrangler login`, move the DNS of your site's domain (the address in `profile/owner.yaml`, for example `build.example.com`) (runbook 1 and 2)."
+        },
+        {
+          "title": "D1 and R2",
+          "text": "`wrangler d1 create jf-site`, enable R2, `wrangler r2 bucket create jf-site-docs` (runbook 3 and 3b)."
+        },
+        {
+          "title": "Access",
+          "text": "Owner-only for the whole host, bypass for `/c` and static files, One-time PIN (runbook 4)."
+        },
+        {
+          "title": "Token and secrets",
+          "text": "Scoped API token; `gh secret set CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (runbook 5). Never paste values anywhere."
+        },
+        {
+          "title": "First deploy",
+          "text": "Mint and push one link, then `gh variable set SITE_DEPLOY_ENABLED --body true` and run the deploy (runbook 6)."
+        },
+        {
+          "title": "Worker secrets and smoke test",
+          "text": "`ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, `OWNER_EMAIL`; then `/mc` redirects to Access and a fake `/c/` token gives 404 (runbook 7 and 8)."
+        }
+      ]
+    },
+    {
+      "type": "steps",
+      "title": "Applying takes eight steps, and you press Submit",
+      "label": "Apply flow",
+      "items": [
+        {
+          "title": "Get the link",
+          "text": "Save the company application link on the job page, or press **Find application link** (billed). It never opens LinkedIn."
+        },
+        {
+          "title": "Open it",
+          "text": "Press **Apply** on the job page, or open the company page yourself."
+        },
+        {
+          "title": "Check the match",
+          "text": "Step 1 of the panel shows the matched job. Pick and Confirm if it is wrong."
+        },
+        {
+          "title": "Confirm readiness",
+          "text": "The job must be `tailored` and its case-study link live, or no file is attached."
+        },
+        {
+          "title": "Fill and attach",
+          "text": "Attaches the resume and cover letter, fills exact answer-bank matches, then stops. Press again on each form page."
+        },
+        {
+          "title": "Review",
+          "text": "Use **Copy** for copy-only answers. For a free-text question, **Draft answer** writes one you read and edit. Consents and pay stay with you."
+        },
+        {
+          "title": "Submit by hand",
+          "text": "On the employer's page. The panel never clicks anything."
+        },
+        {
+          "title": "Record",
+          "text": "Tick the already-submitted box, then **Record application**, or tap **Record as applied** on the banner. Then commit and push."
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "Twelve commands cover most terminal work",
+      "label": "CLI essentials",
+      "columns": [
+        "Command",
+        "What it does"
+      ],
+      "rows": [
+        [
+          "`uv run jf local`",
+          "Start the manager; prints the sign-in link and the pairing token"
+        ],
+        [
+          "`uv run jf validate; uv run jf index`",
+          "Run after every tracker change"
+        ],
+        [
+          "`uv run jf status`",
+          "What is overdue, due soon or waiting on you"
+        ],
+        [
+          "`uv run jf match \"<text>\"`",
+          "Find a job id; exit 1 when nothing matches"
+        ],
+        [
+          "`uv run jf set-status <job> <status>`",
+          "Move a job along the allowed stages"
+        ],
+        [
+          "`uv run jf dismiss <job> --reason R`",
+          "Clear a reminder and log why"
+        ],
+        [
+          "`uv run jf snooze <job> --to YYYY-MM-DD`",
+          "Push a reminder out"
+        ],
+        [
+          "`uv run jf candidates list`",
+          "Undecided search results"
+        ],
+        [
+          "`uv run jf tailor-finalize <job> --alias A`",
+          "Guard, mint the link, render the PDF, set tailored"
+        ],
+        [
+          "`uv run jf apply-record <job> --fields-file F --method M`",
+          "Record a confirmed submission"
+        ],
+        [
+          "`uv run jf bank check`",
+          "Answer-bank drift check (exit 1 on drift)"
+        ],
+        [
+          "`uv run jf git status`",
+          "Branch, ahead and behind, changed file names"
+        ]
+      ]
+    },
+    {
+      "type": "compare",
+      "title": "Only Claude runs cost money",
+      "label": "Billed vs free",
+      "columns": [
+        {
+          "title": "Billed (Claude usage)",
+          "tone": "warn",
+          "points": [
+            "Generate resume and cover letter: $5, 40 turns",
+            "Check email per job: $3, 30 turns",
+            "Find jobs searches and Find application link: $4, 60 turns",
+            "Doctor's Check Gmail and Claude: $0.50, also daily",
+            "Every interactive slash command"
+          ]
+        },
+        {
+          "title": "Free",
+          "tone": "good",
+          "points": [
+            "Every `jf` command",
+            "Approve documents and Check again",
+            "Fill and attach, Copy, Record",
+            "Add this page as a job, Add, Ignore",
+            "Stage changes, reminders, the answer bank, Commit and push"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "warn",
+      "title": "Five things the system never does",
+      "text": "- Sends email: Gmail drafts only.\n- Clicks Submit, LinkedIn Easy Apply, Connect, Message or Follow.\n- Reads `profile/private-comp.md` or puts the salary answer anywhere but an exact bank match.\n- Ticks certifications, SMS opt-ins or legal questions.\n- Merges to `main`: you run `gh pr merge <N> --squash --admin`."
+    },
+    {
+      "type": "table",
+      "title": "Most problems have a one-line fix",
+      "label": "Troubleshooting",
+      "columns": [
+        "Symptom",
+        "Fix"
+      ],
+      "rows": [
+        [
+          "Pages answer a bare 403",
+          "Open the exact `?t=` link from the latest launch, on `127.0.0.1`."
+        ],
+        [
+          "Panel says Not paired or Token rejected",
+          "Pair again from `/pair`, or paste the current token in More, Connection."
+        ],
+        [
+          "Extension acts like old code after a pull",
+          "Press the reload arrow on its card in `chrome://extensions`."
+        ],
+        [
+          "Fill and attach attaches nothing",
+          "The job must be `tailored` and the link live: merge, wait for the deploy, Check again."
+        ],
+        [
+          "Buttons refuse on LinkedIn",
+          "Use the company's own application page."
+        ],
+        [
+          "Manager answers 409",
+          "A Claude run is active. Wait or press Cancel."
+        ],
+        [
+          "`jf` exits 2",
+          "A real error. Rerun with `JF_DEBUG=1` for a traceback."
+        ]
+      ]
+    },
+    {
+      "type": "text",
+      "title": "The markdown guide has every command and button",
+      "label": "Go deeper",
+      "text": "`docs/user-guide.md` has a How it works part (every step in depth, the hosted site, links, Cloudflare setup), the full CLI reference, every slash command, every panel button with when it refuses, the environment variables and caps, and the full troubleshooting table.\n\nFor the systems themselves: `docs/local/README.md` (manager), `extension/README.md` (panel), `docs/site/runbook.md` (site and links) and `AGENTS.md` (the rules)."
+    }
+  ]
+}

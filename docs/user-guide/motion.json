@@ -1,0 +1,1630 @@
+{
+  "size": [
+    1920,
+    1080
+  ],
+  "fps": 30,
+  "theme": "press",
+  "generatedBy": {
+    "model": "claude-opus-5-5",
+    "agent": "Claude Code"
+  },
+  "scenes": [
+    {
+      "id": "intro",
+      "duration": 8.0,
+      "elements": [
+        {
+          "id": "intro-t",
+          "type": "text",
+          "text": "Steadyhand",
+          "x": 960,
+          "y": 460,
+          "fontSize": 120,
+          "fontWeight": 800,
+          "color": "text"
+        },
+        {
+          "id": "intro-s",
+          "type": "text",
+          "text": "One workspace. Three doors. You press Submit.",
+          "x": 960,
+          "y": 610,
+          "fontSize": 48,
+          "fontWeight": 400,
+          "color": "text2",
+          "keyframes": [
+            {
+              "t": 0.7,
+              "opacity": 0,
+              "y": 646
+            },
+            {
+              "t": 1.4,
+              "opacity": 1,
+              "y": 610,
+              "ease": "enter"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "doors",
+      "duration": 12.5,
+      "transition": "fade",
+      "elements": [
+        {
+          "id": "doors-h",
+          "type": "text",
+          "text": "Three ways in",
+          "x": 960,
+          "y": 200,
+          "fontSize": 72,
+          "fontWeight": 700,
+          "color": "text",
+          "keyframes": [
+            {
+              "t": 0.0,
+              "opacity": 0,
+              "y": 236
+            },
+            {
+              "t": 0.7,
+              "opacity": 1,
+              "y": 200,
+              "ease": "enter"
+            }
+          ]
+        },
+        {
+          "id": "doors-c0",
+          "type": "shape",
+          "shape": "rect",
+          "x": 400,
+          "y": 560,
+          "width": 500,
+          "height": 420,
+          "radius": 24,
+          "fill": "surface",
+          "stroke": "line",
+          "strokeWidth": 2,
+          "elevated": true,
+          "keyframes": [
+            {
+              "t": 0.5,
+              "opacity": 0,
+              "scale": 0.94
+            },
+            {
+              "t": 1.2,
+              "opacity": 1,
+              "scale": 1,
+              "ease": "enter"
+            }
+          ]
+        },
+        {
+          "id": "doors-n0",
+          "type": "text",
+          "text": "Local manager",
+          "x": 400,
+          "y": 460,
+          "fontSize": 44,
+          "fontWeight": 700,
+          "color": "text",
+          "keyframes": [
+            {
+              "t": 0.65,
+              "opacity": 0,
+              "y": 496
+            },
+            {
+              "t": 1.35,
+              "opacity": 1,
+              "y": 460,
+              "ease": "enter"
+            }
+          ],
+          "maxWidth": 440
+        },
+        {
+          "id": "doors-d0",
+          "type": "text",
+          "text": "Daily review, stages, runs and commits",
+          "x": 400,
+          "y": 570,
+          "fontSize": 32,
+          "fontWeight": 400,
+          "color": "text2",
+          "keyframes": [
+            {
+              "t": 0.8,
+              "opacity": 0,
+              "y": 606
+            },
+            {
+              "t": 1.5,
+              "opacity": 1,
+              "y": 570,
+              "ease": "enter"
+            }
+          ],
+          "maxWidth": 420
+        },
+        {
+          "id": "doors-f0",
+          "type": "text",
+          "text": "127.0.0.1:4827",
+          "x": 400,
+          "y": 690,
+          "fontSize": 26,
+          "fontWeight": 500,
+          "color": "accent",
+          "keyframes": [
+            {
+              "t": 0.95,
+              "opacity": 0,
+              "y": 726
+            },
+            {
+              "t": 1.65,
+              "opacity": 1,
+              "y": 690,
+              "ease": "enter"
+            }
+          ],
+          "font": "mono",
+          "maxWidth": 420
+        },
+        {
+          "id": "doors-c1",
+          "type": "shape",
+          "shape": "rect",
+          "x": 960,
+          "y": 560,
+          "width": 500,
+          "height": 420,
+          "radius": 24,
+          "fill": "surface",
+          "stroke": "line",
+          "strokeWidth": 2,
+          "elevated": true,
+          "keyframes": [
+            {
+              "t": 0.9,
+              "opacity": 0,
+              "scale": 0.94
+            },
+            {
+              "t": 1.6,
+              "opacity": 1,
+              "scale": 1,
+              "ease": "enter"
+            }
+          ]
+        },
+        {
+          "id": "doors-n1",
+          "type": "text",
+          "text": "Chrome side panel",
+          "x": 960,
+          "y": 460,
+          "fontSize": 44,
+          "fontWeight": 700,
+          "color": "text",
+          "keyframes": [
+            {
+              "t": 1.05,
+              "opacity": 0,
+              "y": 496
+            },
+            {
+              "t": 1.75,
+              "opacity": 1,
+              "y": 460,
+              "ease": "enter"
+            }
+          ],
+          "maxWidth": 440
+        },
+        {
+          "id": "doors-d1",
+          "type": "text",
+          "text": "Match, fill, attach and record on the form",
+          "x": 960,
+          "y": 570,
+          "fontSize": 32,
+          "fontWeight": 400,
+          "color": "text2",
+          "keyframes": [
+            {
+              "t": 1.2,
+              "opacity": 0,
+              "y": 606
+            },
+            {
+              "t": 1.9,
+              "opacity": 1,
+              "y": 570,
+              "ease": "enter"
+            }
+          ],
+          "maxWidth": 420
+        },
+        {
+          "id": "doors-f1",
+          "type": "text",
+          "text": "paired to the manager",
+          "x": 960,
+          "y": 690,
+          "fontSize": 26,
+          "fontWeight": 500,
+          "color": "accent",
+          "keyframes": [
+            {
+              "t": 1.35,
+              "opacity": 0,
+              "y": 726
+            },
+            {
+              "t": 2.05,
+              "opacity": 1,
+              "y": 690,
+              "ease": "enter"
+            }
+          ],
+          "font": "mono",
+          "maxWidth": 420
+        },
+        {
+          "id": "doors-c2",
+          "type": "shape",
+          "shape": "rect",
+          "x": 1520,
+          "y": 560,
+          "width": 500,
+          "height": 420,
+          "radius": 24,
+          "fill": "surface",
+          "stroke": "line",
+          "strokeWidth": 2,
+          "elevated": true,
+          "keyframes": [
+            {
+              "t": 1.3,
+              "opacity": 0,
+              "scale": 0.94
+            },
+            {
+              "t": 2.0,
+              "opacity": 1,
+              "scale": 1,
+              "ease": "enter"
+            }
+          ]
+        },
+        {
+          "id": "doors-n2",
+          "type": "text",
+          "text": "CLI and slash commands",
+          "x": 1520,
+          "y": 460,
+          "fontSize": 44,
+          "fontWeight": 700,
+          "color": "text",
+          "keyframes": [
+            {
+              "t": 1.45,
+              "opacity": 0,
+              "y": 496
+            },
+            {
+              "t": 2.15,
+              "opacity": 1,
+              "y": 460,
+              "ease": "enter"
+            }
+          ],
+          "maxWidth": 440
+        },
+        {
+          "id": "doors-d2",
+          "type": "text",
+          "text": "uv run jf, plus /jf-tailor and /jf-apply",
+          "x": 1520,
+          "y": 570,
+          "fontSize": 32,
+          "fontWeight": 400,
+          "color": "text2",
+          "keyframes": [
+            {
+              "t": 1.6,
+              "opacity": 0,
+              "y": 606
+            },
+            {
+              "t": 2.3,
+              "opacity": 1,
+              "y": 570,
+              "ease": "enter"
+            }
+          ],
+          "maxWidth": 420
+        },
+        {
+          "id": "doors-f2",
+          "type": "text",
+          "text": "in a terminal or Claude",
+          "x": 1520,
+          "y": 690,
+          "fontSize": 26,
+          "fontWeight": 500,
+          "color": "accent",
+          "keyframes": [
+            {
+              "t": 1.75,
+              "opacity": 0,
+              "y": 726
+            },
+            {
+              "t": 2.45,
+              "opacity": 1,
+              "y": 690,
+              "ease": "enter"
+            }
+          ],
+          "font": "mono",
+          "maxWidth": 420
+        }
+      ]
+    },
+    {
+      "id": "flow",
+      "duration": 11.5,
+      "transition": "fade",
+      "elements": [
+        {
+          "id": "flow-h",
+          "type": "text",
+          "text": "One job, six steps",
+          "x": 960,
+          "y": 300,
+          "fontSize": 72,
+          "fontWeight": 700,
+          "color": "text",
+          "keyframes": [
+            {
+              "t": 0.0,
+              "opacity": 0,
+              "y": 336
+            },
+            {
+              "t": 0.7,
+              "opacity": 1,
+              "y": 300,
+              "ease": "enter"
+            }
+          ]
+        },
+        {
+          "id": "flow-c0",
+          "type": "shape",
+          "shape": "rect",
+          "x": 210,
+          "y": 560,
+          "width": 230,
+          "height": 130,
+          "radius": 24,
+          "fill": "surface",
+          "stroke": "line",
+          "strokeWidth": 2,
+          "elevated": true,
+          "keyframes": [
+            {
+              "t": 0.5,
+              "opacity": 0,
+              "scale": 0.94
+            },
+            {
+              "t": 1.2,
+              "opacity": 1,
+              "scale": 1,
+              "ease": "enter"
+            }
+          ]
+        },
+        {
+          "id": "flow-t0",
+          "type": "text",
+          "text": "Find",
+          "x": 210,
+          "y": 560,
+          "fontSize": 38,
+          "fontWeight": 600,
+          "color": "text",
+          "keyframes": [
+            {
+              "t": 0.6,
+              "opacity": 0,
+              "y": 596
+            },
+            {
+              "t": 1.3,
+              "opacity": 1,
+              "y": 560,
+              "ease": "enter"
+            }
+          ]
+        },
+        {
+          "id": "flow-l0",
+          "type": "shape",
+          "shape": "line",
+          "x": 360,
+          "y": 560,
+          "width": 60,
+          "strokeWidth": 4,
+          "stroke": "accent",
+          "arrow": "end",
+          "cap": "round",
+          "keyframes": [
+            {
+              "t": 0.8,
+              "draw": 0
+            },
+            {
+              "t": 1.3,
+              "draw": 1,
+              "ease": "inOutQuad"
+            }
+          ]
+        },
+        {
+          "id": "flow-c1",
+          "type": "shape",
+          "shape": "rect",
+          "x": 510,
+          "y": 560,
+          "width": 230,
+          "height": 130,
+          "radius": 24,
+          "fill": "surface",
+          "stroke": "line",
+          "strokeWidth": 2,
+          "elevated": true,
+          "keyframes": [
+            {
+              "t": 0.85,
+              "opacity": 0,
+              "scale": 0.94
+            },
+            {
+              "t": 1.55,
+              "opacity": 1,
+              "scale": 1,
+              "ease": "enter"
+            }
+          ]
+        },
+        {
+          "id": "flow-t1",
+          "type": "text",
+          "text": "Score",
+          "x": 510,
+          "y": 560,
+          "fontSize": 38,
+          "fontWeight": 600,
+          "color": "text",
+          "keyframes": [
+            {
+              "t": 0.95,
+              "opacity": 0,
+              "y": 596
+            },
+            {
+              "t": 1.65,
+              "opacity": 1,
+              "y": 560,
+              "ease": "enter"
+            }
+          ]
+        },
+        {
+          "id": "flow-l1",
+          "type": "shape",
+          "shape": "line",
+          "x": 660,
+          "y": 560,
+          "width": 60,
+          "strokeWidth": 4,
+          "stroke": "accent",
+          "arrow": "end",
+          "cap": "round",
+          "keyframes": [
+            {
+              "t": 1.15,
+              "draw": 0
+            },
+            {
+              "t": 1.65,
+              "draw": 1,
+              "ease": "inOutQuad"
+            }
+          ]
+        },
+        {
+          "id": "flow-c2",
+          "type": "shape",
+          "shape": "rect",
+          "x": 810,
+          "y": 560,
+          "width": 230,
+          "height": 130,
+          "radius": 24,
+          "fill": "surface",
+          "stroke": "line",
+          "strokeWidth": 2,
+          "elevated": true,
+          "keyframes": [
+            {
+              "t": 1.2,
+              "opacity": 0,
+              "scale": 0.94
+            },
+            {
+              "t": 1.9,
+              "opacity": 1,
+              "scale": 1,
+              "ease": "enter"
+            }
+          ]
+        },
+        {
+          "id": "flow-t2",
+          "type": "text",
+          "text": "Tailor",
+          "x": 810,
+          "y": 560,
+          "fontSize": 38,
+          "fontWeight": 600,
+          "color": "text",
+          "keyframes": [
+            {
+              "t": 1.3,
+              "opacity": 0,
+              "y": 596
+            },
+            {
+              "t": 2.0,
+              "opacity": 1,
+              "y": 560,
+              "ease": "enter"
+            }
+          ]
+        },
+        {
+          "id": "flow-l2",
+          "type": "shape",
+          "shape": "line",
+          "x": 960,
+          "y": 560,
+          "width": 60,
+          "strokeWidth": 4,
+          "stroke": "accent",
+          "arrow": "end",
+          "cap": "round",
+          "keyframes": [
+            {
+              "t": 1.5,
+              "draw": 0
+            },
+            {
+              "t": 2.0,
+              "draw": 1,
+              "ease": "inOutQuad"
+            }
+          ]
+        },
+        {
+          "id": "flow-c3",
+          "type": "shape",
+          "shape": "rect",
+          "x": 1110,
+          "y": 560,
+          "width": 230,
+          "height": 130,
+          "radius": 24,
+          "fill": "surface",
+          "stroke": "line",
+          "strokeWidth": 2,
+          "elevated": true,
+          "keyframes": [
+            {
+              "t": 1.55,
+              "opacity": 0,
+              "scale": 0.94
+            },
+            {
+              "t": 2.25,
+              "opacity": 1,
+              "scale": 1,
+              "ease": "enter"
+            }
+          ]
+        },
+        {
+          "id": "flow-t3",
+          "type": "text",
+          "text": "Apply",
+          "x": 1110,
+          "y": 560,
+          "fontSize": 38,
+          "fontWeight": 600,
+          "color": "text",
+          "keyframes": [
+            {
+              "t": 1.65,
+              "opacity": 0,
+              "y": 596
+            },
+            {
+              "t": 2.35,
+              "opacity": 1,
+              "y": 560,
+              "ease": "enter"
+            }
+          ]
+        },
+        {
+          "id": "flow-l3",
+          "type": "shape",
+          "shape": "line",
+          "x": 1260,
+          "y": 560,
+          "width": 60,
+          "strokeWidth": 4,
+          "stroke": "accent",
+          "arrow": "end",
+          "cap": "round",
+          "keyframes": [
+            {
+              "t": 1.85,
+              "draw": 0
+            },
+            {
+              "t": 2.35,
+              "draw": 1,
+              "ease": "inOutQuad"
+            }
+          ]
+        },
+        {
+          "id": "flow-c4",
+          "type": "shape",
+          "shape": "rect",
+          "x": 1410,
+          "y": 560,
+          "width": 230,
+          "height": 130,
+          "radius": 24,
+          "fill": "surface",
+          "stroke": "line",
+          "strokeWidth": 2,
+          "elevated": true,
+          "keyframes": [
+            {
+              "t": 1.9,
+              "opacity": 0,
+              "scale": 0.94
+            },
+            {
+              "t": 2.6,
+              "opacity": 1,
+              "scale": 1,
+              "ease": "enter"
+            }
+          ]
+        },
+        {
+          "id": "flow-t4",
+          "type": "text",
+          "text": "Record",
+          "x": 1410,
+          "y": 560,
+          "fontSize": 38,
+          "fontWeight": 600,
+          "color": "text",
+          "keyframes": [
+            {
+              "t": 2.0,
+              "opacity": 0,
+              "y": 596
+            },
+            {
+              "t": 2.7,
+              "opacity": 1,
+              "y": 560,
+              "ease": "enter"
+            }
+          ]
+        },
+        {
+          "id": "flow-l4",
+          "type": "shape",
+          "shape": "line",
+          "x": 1560,
+          "y": 560,
+          "width": 60,
+          "strokeWidth": 4,
+          "stroke": "accent",
+          "arrow": "end",
+          "cap": "round",
+          "keyframes": [
+            {
+              "t": 2.2,
+              "draw": 0
+            },
+            {
+              "t": 2.7,
+              "draw": 1,
+              "ease": "inOutQuad"
+            }
+          ]
+        },
+        {
+          "id": "flow-c5",
+          "type": "shape",
+          "shape": "rect",
+          "x": 1710,
+          "y": 560,
+          "width": 230,
+          "height": 130,
+          "radius": 24,
+          "fill": "surface",
+          "stroke": "line",
+          "strokeWidth": 2,
+          "elevated": true,
+          "keyframes": [
+            {
+              "t": 2.25,
+              "opacity": 0,
+              "scale": 0.94
+            },
+            {
+              "t": 2.95,
+              "opacity": 1,
+              "scale": 1,
+              "ease": "enter"
+            }
+          ]
+        },
+        {
+          "id": "flow-t5",
+          "type": "text",
+          "text": "Follow up",
+          "x": 1710,
+          "y": 560,
+          "fontSize": 38,
+          "fontWeight": 600,
+          "color": "text",
+          "keyframes": [
+            {
+              "t": 2.35,
+              "opacity": 0,
+              "y": 596
+            },
+            {
+              "t": 3.05,
+              "opacity": 1,
+              "y": 560,
+              "ease": "enter"
+            }
+          ]
+        },
+        {
+          "id": "flow-f",
+          "type": "text",
+          "text": "Every write goes through jf, which validates it.",
+          "x": 960,
+          "y": 780,
+          "fontSize": 40,
+          "fontWeight": 400,
+          "color": "text2",
+          "keyframes": [
+            {
+              "t": 3.0,
+              "opacity": 0,
+              "y": 816
+            },
+            {
+              "t": 3.7,
+              "opacity": 1,
+              "y": 780,
+              "ease": "enter"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "find",
+      "duration": 11.5,
+      "transition": "fade",
+      "elements": [
+        {
+          "id": "find-k",
+          "type": "text",
+          "text": "1  FIND",
+          "x": 960,
+          "y": 250,
+          "fontSize": 34,
+          "fontWeight": 600,
+          "color": "accent",
+          "keyframes": [
+            {
+              "t": 0.0,
+              "opacity": 0,
+              "y": 286
+            },
+            {
+              "t": 0.7,
+              "opacity": 1,
+              "y": 250,
+              "ease": "enter"
+            }
+          ],
+          "font": "mono"
+        },
+        {
+          "id": "find-h",
+          "type": "text",
+          "text": "Candidates wait for you",
+          "x": 960,
+          "y": 340,
+          "fontSize": 72,
+          "fontWeight": 700,
+          "color": "text",
+          "keyframes": [
+            {
+              "t": 0.15,
+              "opacity": 0,
+              "y": 376
+            },
+            {
+              "t": 0.85,
+              "opacity": 1,
+              "y": 340,
+              "ease": "enter"
+            }
+          ]
+        },
+        {
+          "id": "find-b0",
+          "type": "text",
+          "text": "Alert emails, company job boards, web search",
+          "x": 960,
+          "y": 500,
+          "fontSize": 44,
+          "fontWeight": 400,
+          "color": "text2",
+          "keyframes": [
+            {
+              "t": 0.8,
+              "opacity": 0,
+              "y": 536
+            },
+            {
+              "t": 1.5,
+              "opacity": 1,
+              "y": 500,
+              "ease": "enter"
+            }
+          ],
+          "maxWidth": 1500
+        },
+        {
+          "id": "find-b1",
+          "type": "text",
+          "text": "Nothing becomes a job until you press Add",
+          "x": 960,
+          "y": 610,
+          "fontSize": 44,
+          "fontWeight": 400,
+          "color": "text2",
+          "keyframes": [
+            {
+              "t": 1.05,
+              "opacity": 0,
+              "y": 646
+            },
+            {
+              "t": 1.75,
+              "opacity": 1,
+              "y": 610,
+              "ease": "enter"
+            }
+          ],
+          "maxWidth": 1500
+        },
+        {
+          "id": "find-b2",
+          "type": "text",
+          "text": "Ignore a posting or a whole company",
+          "x": 960,
+          "y": 720,
+          "fontSize": 44,
+          "fontWeight": 400,
+          "color": "text2",
+          "keyframes": [
+            {
+              "t": 1.3,
+              "opacity": 0,
+              "y": 756
+            },
+            {
+              "t": 2.0,
+              "opacity": 1,
+              "y": 720,
+              "ease": "enter"
+            }
+          ],
+          "maxWidth": 1500
+        }
+      ]
+    },
+    {
+      "id": "tailor",
+      "duration": 18.5,
+      "transition": "fade",
+      "elements": [
+        {
+          "id": "tailor-k",
+          "type": "text",
+          "text": "2  TAILOR",
+          "x": 960,
+          "y": 250,
+          "fontSize": 34,
+          "fontWeight": 600,
+          "color": "accent",
+          "keyframes": [
+            {
+              "t": 0.0,
+              "opacity": 0,
+              "y": 286
+            },
+            {
+              "t": 0.7,
+              "opacity": 1,
+              "y": 250,
+              "ease": "enter"
+            }
+          ],
+          "font": "mono"
+        },
+        {
+          "id": "tailor-h",
+          "type": "text",
+          "text": "Drafts, then your approval",
+          "x": 960,
+          "y": 340,
+          "fontSize": 72,
+          "fontWeight": 700,
+          "color": "text",
+          "keyframes": [
+            {
+              "t": 0.15,
+              "opacity": 0,
+              "y": 376
+            },
+            {
+              "t": 0.85,
+              "opacity": 1,
+              "y": 340,
+              "ease": "enter"
+            }
+          ]
+        },
+        {
+          "id": "tailor-b0",
+          "type": "text",
+          "text": "Generate drafts the resume and cover letter (billed)",
+          "x": 960,
+          "y": 500,
+          "fontSize": 44,
+          "fontWeight": 400,
+          "color": "text2",
+          "keyframes": [
+            {
+              "t": 0.8,
+              "opacity": 0,
+              "y": 536
+            },
+            {
+              "t": 1.5,
+              "opacity": 1,
+              "y": 500,
+              "ease": "enter"
+            }
+          ],
+          "maxWidth": 1500
+        },
+        {
+          "id": "tailor-b1",
+          "type": "text",
+          "text": "Approve documents mints the link and the PDF (free)",
+          "x": 960,
+          "y": 610,
+          "fontSize": 44,
+          "fontWeight": 400,
+          "color": "text2",
+          "keyframes": [
+            {
+              "t": 1.05,
+              "opacity": 0,
+              "y": 646
+            },
+            {
+              "t": 1.75,
+              "opacity": 1,
+              "y": 610,
+              "ease": "enter"
+            }
+          ],
+          "maxWidth": 1500
+        },
+        {
+          "id": "tailor-b2",
+          "type": "text",
+          "text": "The case-study link goes live after you merge",
+          "x": 960,
+          "y": 720,
+          "fontSize": 44,
+          "fontWeight": 400,
+          "color": "text2",
+          "keyframes": [
+            {
+              "t": 1.3,
+              "opacity": 0,
+              "y": 756
+            },
+            {
+              "t": 2.0,
+              "opacity": 1,
+              "y": 720,
+              "ease": "enter"
+            }
+          ],
+          "maxWidth": 1500
+        },
+        {
+          "id": "tailor-b3",
+          "type": "text",
+          "text": "Up to 3 runs at once; run activity panel shows steps, cost",
+          "x": 960,
+          "y": 830,
+          "fontSize": 44,
+          "fontWeight": 400,
+          "color": "text2",
+          "keyframes": [
+            {
+              "t": 10.8,
+              "opacity": 0,
+              "y": 866
+            },
+            {
+              "t": 11.5,
+              "opacity": 1,
+              "y": 830,
+              "ease": "enter"
+            }
+          ],
+          "maxWidth": 1500
+        }
+      ]
+    },
+    {
+      "id": "apply",
+      "duration": 16.0,
+      "transition": "fade",
+      "elements": [
+        {
+          "id": "apply-k",
+          "type": "text",
+          "text": "3  APPLY",
+          "x": 960,
+          "y": 250,
+          "fontSize": 34,
+          "fontWeight": 600,
+          "color": "accent",
+          "keyframes": [
+            {
+              "t": 0.0,
+              "opacity": 0,
+              "y": 286
+            },
+            {
+              "t": 0.7,
+              "opacity": 1,
+              "y": 250,
+              "ease": "enter"
+            }
+          ],
+          "font": "mono"
+        },
+        {
+          "id": "apply-h",
+          "type": "text",
+          "text": "The panel fills. You submit.",
+          "x": 960,
+          "y": 340,
+          "fontSize": 72,
+          "fontWeight": 700,
+          "color": "text",
+          "keyframes": [
+            {
+              "t": 0.15,
+              "opacity": 0,
+              "y": 376
+            },
+            {
+              "t": 0.85,
+              "opacity": 1,
+              "y": 340,
+              "ease": "enter"
+            }
+          ]
+        },
+        {
+          "id": "apply-b0",
+          "type": "text",
+          "text": "Fill and attach: resume, cover letter, exact answers",
+          "x": 960,
+          "y": 500,
+          "fontSize": 44,
+          "fontWeight": 400,
+          "color": "text2",
+          "keyframes": [
+            {
+              "t": 0.8,
+              "opacity": 0,
+              "y": 536
+            },
+            {
+              "t": 1.5,
+              "opacity": 1,
+              "y": 500,
+              "ease": "enter"
+            }
+          ],
+          "maxWidth": 1500
+        },
+        {
+          "id": "apply-b1",
+          "type": "text",
+          "text": "Consents and pay stay yours; essays get a draft",
+          "x": 960,
+          "y": 610,
+          "fontSize": 44,
+          "fontWeight": 400,
+          "color": "text2",
+          "keyframes": [
+            {
+              "t": 1.05,
+              "opacity": 0,
+              "y": 646
+            },
+            {
+              "t": 1.75,
+              "opacity": 1,
+              "y": 610,
+              "ease": "enter"
+            }
+          ],
+          "maxWidth": 1500
+        },
+        {
+          "id": "apply-b2",
+          "type": "text",
+          "text": "Record writes the application record",
+          "x": 960,
+          "y": 720,
+          "fontSize": 44,
+          "fontWeight": 400,
+          "color": "text2",
+          "keyframes": [
+            {
+              "t": 1.3,
+              "opacity": 0,
+              "y": 756
+            },
+            {
+              "t": 2.0,
+              "opacity": 1,
+              "y": 720,
+              "ease": "enter"
+            }
+          ],
+          "maxWidth": 1500
+        }
+      ]
+    },
+    {
+      "id": "follow",
+      "duration": 11.5,
+      "transition": "fade",
+      "elements": [
+        {
+          "id": "follow-k",
+          "type": "text",
+          "text": "4  FOLLOW UP",
+          "x": 960,
+          "y": 250,
+          "fontSize": 34,
+          "fontWeight": 600,
+          "color": "accent",
+          "keyframes": [
+            {
+              "t": 0.0,
+              "opacity": 0,
+              "y": 286
+            },
+            {
+              "t": 0.7,
+              "opacity": 1,
+              "y": 250,
+              "ease": "enter"
+            }
+          ],
+          "font": "mono"
+        },
+        {
+          "id": "follow-h",
+          "type": "text",
+          "text": "Keep every job moving",
+          "x": 960,
+          "y": 340,
+          "fontSize": 72,
+          "fontWeight": 700,
+          "color": "text",
+          "keyframes": [
+            {
+              "t": 0.15,
+              "opacity": 0,
+              "y": 376
+            },
+            {
+              "t": 0.85,
+              "opacity": 1,
+              "y": 340,
+              "ease": "enter"
+            }
+          ]
+        },
+        {
+          "id": "follow-b0",
+          "type": "text",
+          "text": "Check email per job: Gmail drafts only, never sends",
+          "x": 960,
+          "y": 500,
+          "fontSize": 44,
+          "fontWeight": 400,
+          "color": "text2",
+          "keyframes": [
+            {
+              "t": 0.8,
+              "opacity": 0,
+              "y": 536
+            },
+            {
+              "t": 1.5,
+              "opacity": 1,
+              "y": 500,
+              "ease": "enter"
+            }
+          ],
+          "maxWidth": 1500
+        },
+        {
+          "id": "follow-b1",
+          "type": "text",
+          "text": "Dismiss, snooze or mark followed up",
+          "x": 960,
+          "y": 610,
+          "fontSize": 44,
+          "fontWeight": 400,
+          "color": "text2",
+          "keyframes": [
+            {
+              "t": 1.05,
+              "opacity": 0,
+              "y": 646
+            },
+            {
+              "t": 1.75,
+              "opacity": 1,
+              "y": 610,
+              "ease": "enter"
+            }
+          ],
+          "maxWidth": 1500
+        },
+        {
+          "id": "follow-b2",
+          "type": "text",
+          "text": "Commit and push from the manager",
+          "x": 960,
+          "y": 720,
+          "fontSize": 44,
+          "fontWeight": 400,
+          "color": "text2",
+          "keyframes": [
+            {
+              "t": 1.3,
+              "opacity": 0,
+              "y": 756
+            },
+            {
+              "t": 2.0,
+              "opacity": 1,
+              "y": 720,
+              "ease": "enter"
+            }
+          ],
+          "maxWidth": 1500
+        }
+      ]
+    },
+    {
+      "id": "guard",
+      "duration": 12.0,
+      "transition": "fade",
+      "elements": [
+        {
+          "id": "guard-k",
+          "type": "text",
+          "text": "GUARDRAILS",
+          "x": 960,
+          "y": 250,
+          "fontSize": 34,
+          "fontWeight": 600,
+          "color": "accent",
+          "keyframes": [
+            {
+              "t": 0.0,
+              "opacity": 0,
+              "y": 286
+            },
+            {
+              "t": 0.7,
+              "opacity": 1,
+              "y": 250,
+              "ease": "enter"
+            }
+          ],
+          "font": "mono"
+        },
+        {
+          "id": "guard-h",
+          "type": "text",
+          "text": "What it never does",
+          "x": 960,
+          "y": 340,
+          "fontSize": 72,
+          "fontWeight": 700,
+          "color": "text",
+          "keyframes": [
+            {
+              "t": 0.15,
+              "opacity": 0,
+              "y": 376
+            },
+            {
+              "t": 0.85,
+              "opacity": 1,
+              "y": 340,
+              "ease": "enter"
+            }
+          ]
+        },
+        {
+          "id": "guard-b0",
+          "type": "text",
+          "text": "Send email, or click Submit or Easy Apply",
+          "x": 960,
+          "y": 500,
+          "fontSize": 44,
+          "fontWeight": 400,
+          "color": "text2",
+          "keyframes": [
+            {
+              "t": 0.8,
+              "opacity": 0,
+              "y": 536
+            },
+            {
+              "t": 1.5,
+              "opacity": 1,
+              "y": 500,
+              "ease": "enter"
+            }
+          ],
+          "maxWidth": 1500
+        },
+        {
+          "id": "guard-b1",
+          "type": "text",
+          "text": "Read the private comp file",
+          "x": 960,
+          "y": 610,
+          "fontSize": 44,
+          "fontWeight": 400,
+          "color": "text2",
+          "keyframes": [
+            {
+              "t": 1.05,
+              "opacity": 0,
+              "y": 646
+            },
+            {
+              "t": 1.75,
+              "opacity": 1,
+              "y": 610,
+              "ease": "enter"
+            }
+          ],
+          "maxWidth": 1500
+        },
+        {
+          "id": "guard-b2",
+          "type": "text",
+          "text": "Merge to main: you do that",
+          "x": 960,
+          "y": 720,
+          "fontSize": 44,
+          "fontWeight": 400,
+          "color": "text2",
+          "keyframes": [
+            {
+              "t": 1.3,
+              "opacity": 0,
+              "y": 756
+            },
+            {
+              "t": 2.0,
+              "opacity": 1,
+              "y": 720,
+              "ease": "enter"
+            }
+          ],
+          "maxWidth": 1500
+        }
+      ]
+    },
+    {
+      "id": "start",
+      "duration": 9.0,
+      "transition": "fade",
+      "elements": [
+        {
+          "id": "start-h",
+          "type": "text",
+          "text": "Start here",
+          "x": 960,
+          "y": 360,
+          "fontSize": 80,
+          "fontWeight": 700,
+          "color": "text",
+          "keyframes": [
+            {
+              "t": 0.0,
+              "opacity": 0,
+              "y": 396
+            },
+            {
+              "t": 0.7,
+              "opacity": 1,
+              "y": 360,
+              "ease": "enter"
+            }
+          ]
+        },
+        {
+          "id": "start-c",
+          "type": "text",
+          "text": "uv run jf local",
+          "x": 960,
+          "y": 520,
+          "fontSize": 64,
+          "fontWeight": 600,
+          "color": "accent",
+          "keyframes": [
+            {
+              "t": 0.5,
+              "opacity": 0,
+              "y": 556
+            },
+            {
+              "t": 1.2,
+              "opacity": 1,
+              "y": 520,
+              "ease": "enter"
+            }
+          ],
+          "font": "mono"
+        },
+        {
+          "id": "start-g",
+          "type": "text",
+          "text": "Full guide: docs/user-guide.md",
+          "x": 960,
+          "y": 680,
+          "fontSize": 40,
+          "fontWeight": 400,
+          "color": "text2",
+          "keyframes": [
+            {
+              "t": 1.0,
+              "opacity": 0,
+              "y": 716
+            },
+            {
+              "t": 1.7,
+              "opacity": 1,
+              "y": 680,
+              "ease": "enter"
+            }
+          ],
+          "font": "mono"
+        }
+      ]
+    }
+  ],
+  "audio": [
+    {
+      "src": "voice/intro.wav",
+      "scene": "intro",
+      "at": 0.3
+    },
+    {
+      "src": "voice/doors.wav",
+      "scene": "doors",
+      "at": 0.3
+    },
+    {
+      "src": "voice/flow.wav",
+      "scene": "flow",
+      "at": 0.3
+    },
+    {
+      "src": "voice/find.wav",
+      "scene": "find",
+      "at": 0.3
+    },
+    {
+      "src": "voice/tailor.wav",
+      "scene": "tailor",
+      "at": 0.3
+    },
+    {
+      "src": "voice/apply.wav",
+      "scene": "apply",
+      "at": 0.3
+    },
+    {
+      "src": "voice/follow.wav",
+      "scene": "follow",
+      "at": 0.3
+    },
+    {
+      "src": "voice/guard.wav",
+      "scene": "guard",
+      "at": 0.3
+    },
+    {
+      "src": "voice/start.wav",
+      "scene": "start",
+      "at": 0.3
+    }
+  ]
+}

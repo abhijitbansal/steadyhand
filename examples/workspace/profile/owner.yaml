@@ -1,0 +1,12 @@
+# Who this workspace belongs to. Every outbound file name and the case-study site address come from here.
+display_name: Jordan Example
+file_stem: Jordan-Example          # PDFs are saved as Jordan-Example-Resume-<Company>.pdf
+contact_email: jordan@example.com
+website: https://jordan.example.com                  # shown as a link on the case-study pages; null leaves it out
+linkedin: https://linkedin.com/in/jordan-example     # likewise
+site_url: null                     # https://<host> once the case-study site is set up (/jf-site-setup); null = off
+github_handle: null
+pronouns: null                     # null: agents write your name or rephrase, never a guessed pronoun
+current_employer: false            # true: profile/employer.json must exist and load (the current-employer block)
+master_resume_dir: profile/resumes/master-exec  # a new profile defaults to profile/resumes/master
+show_credit: true                  # "Built with Steadyhand" on the hosted pages

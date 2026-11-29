@@ -1,0 +1,259 @@
+{
+  "title": "How the job search system works",
+  "subtitle": "Play a story, or click any box to read what it does.",
+  "type": "architecture",
+  "theme": "paper",
+  "direction": "down",
+  "autoplay": true,
+  "groups": [
+    {
+      "id": "agents",
+      "label": "Agent pipeline"
+    },
+    {
+      "id": "checks",
+      "label": "Checks before anything leaves"
+    },
+    {
+      "id": "site",
+      "label": "This page"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "sources",
+      "label": "Job boards and alerts",
+      "kind": "external",
+      "detail": "Public job boards, alert emails and a read-only browse of listings. Postings are normalized and duplicates merged into one job."
+    },
+    {
+      "id": "score",
+      "label": "Scoring agent",
+      "kind": "function",
+      "detail": "A weighted rubric with hard gates. Every score carries written reasons; Jordan picks what to pursue.",
+      "group": "agents"
+    },
+    {
+      "id": "facts",
+      "label": "Fact sheet",
+      "kind": "database",
+      "detail": "The single source of truth. Every claim in a resume or cover note traces to a line here."
+    },
+    {
+      "id": "tailor",
+      "label": "Tailoring agent",
+      "kind": "function",
+      "detail": "Drafts the resume and cover note from the fact sheet, with a claims map tying each line to its source.",
+      "group": "agents"
+    },
+    {
+      "id": "guard",
+      "label": "Guard",
+      "kind": "gateway",
+      "detail": "Deterministic rules: rejects any money figure not in the fact sheet and any listed private or confidential terms in outbound text.",
+      "group": "checks"
+    },
+    {
+      "id": "review",
+      "label": "Second reviewer",
+      "kind": "service",
+      "detail": "A fresh-context AI reviewer checks every claim against the fact sheet before anything goes out.",
+      "group": "checks"
+    },
+    {
+      "id": "human",
+      "label": "Jordan",
+      "kind": "user",
+      "detail": "The agent stops at the form. Jordan reviews, edits and presses submit.",
+      "tone": "accent"
+    },
+    {
+      "id": "tracker",
+      "label": "Validated tracker",
+      "kind": "database",
+      "detail": "Every job, message and follow-up. Writes go through a validating command line; tests run on every pull request."
+    },
+    {
+      "id": "export",
+      "label": "Export and leak check",
+      "kind": "function",
+      "detail": "A fail-closed export strips private fields; a leak check scans the built site for anything that should not be public.",
+      "group": "site"
+    },
+    {
+      "id": "page",
+      "label": "Case study page",
+      "kind": "client",
+      "detail": "Served behind a private link: aggregate counts, plus the documents for this link.",
+      "group": "site"
+    }
+  ],
+  "edges": [
+    {
+      "from": "sources",
+      "to": "score",
+      "label": "new postings"
+    },
+    {
+      "from": "score",
+      "to": "tailor",
+      "label": "Jordan picks to pursue"
+    },
+    {
+      "from": "facts",
+      "to": "tailor",
+      "label": "traced claims",
+      "style": "dashed"
+    },
+    {
+      "from": "tailor",
+      "to": "guard",
+      "label": "drafts"
+    },
+    {
+      "from": "guard",
+      "to": "review",
+      "label": "clean text"
+    },
+    {
+      "from": "review",
+      "to": "human",
+      "label": "ready to review"
+    },
+    {
+      "from": "human",
+      "to": "tracker",
+      "label": "submits, then recorded"
+    },
+    {
+      "from": "tracker",
+      "to": "export",
+      "label": "exports on deploy"
+    },
+    {
+      "from": "export",
+      "to": "page",
+      "label": "counts and this link's documents"
+    }
+  ],
+  "stories": [
+    {
+      "id": "system",
+      "title": "The system",
+      "beats": [
+        {
+          "title": "A posting comes in",
+          "caption": "Pulled from public boards and alert emails, duplicates merged.",
+          "from": "sources",
+          "to": "score"
+        },
+        {
+          "title": "Jordan picks what to pursue",
+          "caption": "Scores come with written reasons; a person decides what moves on.",
+          "from": "score",
+          "to": "tailor"
+        },
+        {
+          "title": "Claims come from one source",
+          "caption": "Every line of the resume traces to the fact sheet.",
+          "from": "facts",
+          "to": "tailor"
+        },
+        {
+          "title": "The guard checks the draft",
+          "caption": "Deterministic rules around a probabilistic step.",
+          "from": "tailor",
+          "to": "guard"
+        },
+        {
+          "title": "A second reviewer reads it",
+          "caption": "Fresh context, every claim checked again.",
+          "from": "guard",
+          "to": "review"
+        },
+        {
+          "title": "A person decides",
+          "caption": "The agent never presses Submit.",
+          "from": "review",
+          "to": "human"
+        },
+        {
+          "title": "Everything is recorded",
+          "caption": "Through a validating command line, with tests in CI.",
+          "from": "human",
+          "to": "tracker"
+        },
+        {
+          "title": "The tracker is exported",
+          "caption": "Fail-closed: private fields never leave.",
+          "from": "tracker",
+          "to": "export"
+        },
+        {
+          "title": "Only this link's view reaches you",
+          "caption": "Aggregate counts, plus the documents for this link; a leak check scans the build.",
+          "from": "export",
+          "to": "page"
+        },
+        {
+          "title": "The whole loop",
+          "caption": "Narrow tools, checks before anything leaves, a person at every irreversible step.",
+          "focus": [
+            "sources",
+            "score",
+            "facts",
+            "tailor",
+            "guard",
+            "review",
+            "human",
+            "tracker",
+            "export",
+            "page"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "run",
+      "title": "Example run",
+      "beats": [
+        {
+          "title": "Job boards and alerts",
+          "caption": "Found on a public job board",
+          "from": "sources",
+          "to": "score"
+        },
+        {
+          "title": "Scoring agent",
+          "caption": "Scored against the rubric: pursue",
+          "from": "score",
+          "to": "tailor"
+        },
+        {
+          "title": "Tailoring agent",
+          "caption": "Drafted from the fact sheet, 5 traced claims",
+          "from": "tailor",
+          "to": "guard"
+        },
+        {
+          "title": "Guard",
+          "caption": "Guard and second reviewer passed",
+          "from": "guard",
+          "to": "review"
+        },
+        {
+          "title": "Second reviewer",
+          "caption": "Guard and second reviewer passed",
+          "from": "review",
+          "to": "human"
+        },
+        {
+          "title": "Jordan",
+          "caption": "Reviewed and submitted by a human",
+          "from": "human",
+          "to": "tracker"
+        }
+      ]
+    }
+  ]
+}

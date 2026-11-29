@@ -1,0 +1,1 @@
+The local manager is your daily dashboard. The Chrome side panel works on application forms. And the j f command line handles scripting and Claude sessions.

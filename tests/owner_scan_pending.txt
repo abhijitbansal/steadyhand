@@ -1,0 +1,5 @@
+# Engine paths that still name the owner or the current employer, each with the task or phase that removes it.
+# Format: <glob>  # <employer|owner> removed in <Task N|phase N>. The scans (tests/owner_scan.py) fail on an unlisted hit
+# and on a listed glob that no longer matches a hit, so this list only shrinks. Never add a line without its removal step.
+# The scope is what the template ships (template/manifest.yaml) plus template/overlay/; the hosted site, the showcase
+# and the owner's README come back into scope when phase 3 Task 5 and phase 4 put their Steadyhand versions in place.

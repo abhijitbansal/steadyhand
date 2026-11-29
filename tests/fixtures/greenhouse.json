@@ -1,0 +1,6 @@
+{"jobs": [
+  {"id": 101, "title": "Head of Engineering, Agent Platform", "absolute_url": "https://job-boards.greenhouse.io/acme/jobs/101",
+   "location": {"name": "Remote-Friendly (Travel-Required) | United States"}, "content": "&lt;p&gt;Lead the &lt;strong&gt;agent&lt;/strong&gt; platform. $320,000 - $405,000 USD&lt;/p&gt;"},
+  {"id": 102, "title": "Account Director, Enterprise", "absolute_url": "https://job-boards.greenhouse.io/acme/jobs/102",
+   "location": {"name": "New York, NY"}, "content": "&lt;p&gt;Sales.&lt;/p&gt;"}
+], "meta": {"total": 2}}

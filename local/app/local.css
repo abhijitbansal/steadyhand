@@ -1,0 +1,378 @@
+/* Local manager. The tokens (colours, type scale, spacing, radii) and the page, card, row, button and table styles come from
+   site/app/globals.css (main.mc), which layout.tsx loads first; this file adds only what the manager alone has. */
+
+/* Header: product name, the five places, where this session is. Sticky, so the way around is always one tap away. */
+/* The sticky header covers the top of the viewport, so a focused element or a skip-link target scrolls clear of it (the header is
+   57px with no branch badge; measured with a branch and the git chip showing: about 78px on a wide screen (the badges drop to a
+   second line), 95px at 640px, 137px at 390px, 181px at 360px and 211px at 320px, where the nav links wrap to a second row and
+   the badges to two lines. The chip's text grows with its counts
+   ("12 changed · 10 to push · 3 behind"), which can push the local marker onto a third badge line, so the phone values leave room
+   for two lines more). */
+:root { --lm-nav-h: 80px; --lm-nav-h-phone: 190px; }
+@media (max-width: 400px) { :root { --lm-nav-h-phone: 232px; } }
+@media (max-width: 340px) { :root { --lm-nav-h-phone: 272px; } }
+/* With seven links the nav wraps to a second row between the phone layout and about 740px (header 131px). */
+@media (min-width: 641px) and (max-width: 759px) { :root { --lm-nav-h: 124px; } }
+html { scroll-padding-top: calc(var(--lm-nav-h) + var(--sp-3)); }
+.lm-skip { position: absolute; left: var(--sp-3); top: -64px; z-index: 30; background: var(--fg); color: var(--bg); padding: var(--sp-2) var(--sp-4); border-radius: var(--r-sm); font: 600 var(--fs-md)/1.4 var(--sans); text-decoration: none; }
+.lm-skip:focus { top: var(--sp-2); }
+.lm-nav { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 94%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); font: var(--fs-md)/1.4 var(--sans); }
+.lm-nav-inner { max-width: 960px; margin: 0 auto; padding: 0 var(--sp-5); display: flex; align-items: center; gap: var(--sp-2) var(--sp-5); flex-wrap: wrap; min-height: 56px; }
+.lm-brand { font: 600 var(--fs-lg)/1 var(--serif); color: var(--fg); text-decoration: none; padding: var(--sp-3) 0; letter-spacing: -0.01em; }
+.lm-nav nav { display: flex; flex-wrap: wrap; gap: 0 var(--sp-1); flex: 1 1 auto; }
+.lm-nav nav a { display: inline-flex; align-items: center; min-height: var(--hit); padding: 0 var(--sp-3); color: var(--muted); text-decoration: none; border-radius: var(--r-sm); font-weight: 500; transition: color var(--dur) var(--ease), background-color var(--dur) var(--ease); }
+.lm-nav nav a:hover { color: var(--fg); background: var(--surface-2); }
+.lm-nav nav a[aria-current="page"] { color: var(--fg); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); border-radius: 0; }
+.lm-nav a:focus-visible, .lm-brand:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+/* The badges wrap: branch, git chip and the local marker together are wider than the room beside the nav links, so on a narrow
+   header they drop to a second line, right-aligned, instead of squeezing the branch name to nothing. */
+.lm-badges { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--sp-2); min-width: 0; margin-left: auto; }
+/* In the header the switch is a compact round button, like the chips beside it, so it does not add a taller row. */
+.lm-badges button.theme-switch { width: 28px; height: 28px; }
+.lm-branch { font: var(--fs-xs)/1.4 var(--mono); color: var(--muted); max-width: 30ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Git chip: uncommitted / unpushed / behind counts, next to the branch. Quiet when all three are zero, tinted when any is not. */
+.lm-git { font: var(--fs-xs)/1.4 var(--mono); color: var(--muted); text-decoration: none; border: 1px solid var(--line-strong); border-radius: 99px; padding: 3px 9px; white-space: nowrap; display: inline-flex; align-items: center; min-height: 24px; }
+/* Before the first read the chip's room is kept, unseen, so the header does not move when it appears. */
+.lm-git-pending { visibility: hidden; }
+.lm-git:hover { color: var(--fg); background: var(--surface-2); }
+.lm-git[data-tone="alert"] { background: var(--tone-due-bg); color: var(--tone-due-fg); border-color: var(--tone-due-fg); }
+@media (prefers-reduced-motion: reduce) {
+  /* The header sits outside main.mc, so the page-wide rule in globals.css does not reach it. */
+  .lm-nav, .lm-nav *, .lm-skip { transition: none !important; }
+}
+.lm-local { font: 600 var(--fs-xs)/1 var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line-strong); border-radius: 99px; padding: 4px 9px; }
+
+.mc .lm-wrap { overflow-wrap: anywhere; }
+
+/* Job page header */
+.mc .lm-job-head .eyebrow a { color: var(--muted); text-decoration: none; display: inline-flex; align-items: center; min-height: 32px; }
+.mc .lm-job-head .eyebrow a:hover { color: var(--accent); }
+.mc .lm-role { margin: 0; color: var(--muted); font: var(--fs-lg)/1.4 var(--serif); }
+.mc .lm-job-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); margin: var(--sp-3) 0 0; font: var(--fs-md)/1.4 var(--sans); color: var(--muted); }
+.mc .lm-job-meta .case-link { font-weight: 600; }
+
+/* Job page sections: a rule, a heading, room to breathe. */
+.mc .lm-section { margin-top: var(--sp-6); padding-top: var(--sp-5); border-top: 1px solid var(--line); }
+.mc .lm-section:first-of-type { border-top: 0; padding-top: 0; }
+.mc .lm-section-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--sp-3); margin-bottom: var(--sp-4); }
+.mc .lm-section-head .hint { flex: 1 1 auto; }
+/* Survey grid (W9): the same short accent rule over each section head as the dashboard's .block-head (globals.css). */
+.mc .lm-section-head { position: relative; padding-top: 10px; }
+.mc .lm-section-head::before { content: ""; position: absolute; left: 0; top: 0; width: 24px; height: 2px; background: var(--accent); }
+.mc .lm-list { margin: 0; padding-left: 1.2em; font-size: var(--fs-md); }
+.mc .lm-list li { margin: var(--sp-1) 0; }
+.mc .lm-name { overflow-wrap: anywhere; }
+
+/* Rows that open to quick actions (All jobs, Past) */
+.mc .lm-row > summary.row { cursor: pointer; list-style: none; }
+.mc .lm-row > summary.row::-webkit-details-marker { display: none; }
+.mc .lm-row > summary.row:hover { background: color-mix(in srgb, var(--surface-2) 60%, transparent); }
+.mc .lm-row[open] > summary.row { background: var(--surface-2); }
+.mc .lm-row-body { padding: var(--sp-3) var(--sp-4) var(--sp-4); border-top: 1px solid var(--line); display: grid; gap: var(--sp-3); font-size: var(--fs-md); }
+.mc .lm-row-body > p { margin: 0; font-weight: 600; }
+
+/* Queue: the card is the link. */
+.mc .lm-queue-link { margin-top: var(--sp-3); }
+.mc .lm-queue-link .muted { font-weight: 400; }
+
+/* Facts: a definition list in two columns */
+.mc .lm-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--sp-6); margin: 0; font: var(--fs-md)/1.45 var(--sans); }
+.mc .lm-facts > div { display: grid; grid-template-columns: 9em minmax(0, 1fr); gap: var(--sp-2); padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); }
+.mc .lm-facts dt { color: var(--muted); }
+.mc .lm-facts dd { margin: 0; overflow-wrap: anywhere; }
+
+/* Forms */
+.mc .lm-actions { display: grid; gap: var(--sp-4); font: var(--fs-md)/1.45 var(--sans); }
+.mc .lm-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--sp-3) var(--sp-4); align-items: end; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--sp-4) var(--sp-5); }
+.mc .lm-field { display: grid; gap: var(--sp-1); min-width: 0; }
+.mc .lm-form-title { grid-column: 1 / -1; margin: 0; font: 600 var(--fs-lg)/1.3 var(--serif); color: var(--fg); }
+.mc .lm-field:has(textarea), .mc .lm-hint, .mc .lm-buttons { grid-column: 1 / -1; }
+.mc .lm-field label, .mc .lm-apply-url label, .mc .lm-stage-menu label { font: 600 var(--fs-sm)/1.3 var(--sans); color: var(--muted); }
+.mc .lm-form button, .mc .lm-forms button { justify-self: start; }
+.mc .lm-buttons { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.mc .lm-buttons button + button { background: var(--surface); color: var(--fg); border-color: var(--line-strong); }
+.mc .lm-buttons button + button:hover { background: var(--surface-2); }
+.mc .lm-hint { margin: 0; font: var(--fs-sm)/1.45 var(--sans); color: var(--muted); }
+.mc .lm-primary, .mc .lm-apply .lm-apply-button { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); padding: 0 var(--sp-5); font-size: var(--fs-base); }
+.mc .lm-primary:hover, .mc .lm-apply .lm-apply-button:hover { background: color-mix(in srgb, var(--accent) 88%, var(--fg)); border-color: color-mix(in srgb, var(--accent) 88%, var(--fg)); }
+/* The progress cursor only while an action is in flight (the scope sets data-pending), not on a button that is off for good. */
+.mc [data-pending="true"] button:disabled { cursor: progress; }
+.mc .lm-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+/* Dismiss and Snooze under a Needs action row, Undo in the dismissed fold, quick date picks */
+.mc .row-control { padding: 0 var(--sp-4) var(--sp-3); }
+.mc .lm-dismiss, .mc .lm-undo { display: grid; gap: var(--sp-2); justify-items: start; font: var(--fs-md)/1.45 var(--sans); }
+.lm-notifier { max-width: 960px; margin: 0 auto; padding: var(--sp-2) var(--sp-5) 0; }
+.mc .lm-row-actions { display: flex; flex-wrap: wrap; align-items: start; gap: var(--sp-2); }
+.mc .lm-quiet, .lm-notifier .lm-quiet { min-height: var(--hit); padding: 0 var(--sp-3); font: 600 var(--fs-sm)/1 var(--sans); color: var(--accent); background: transparent; border: 1px solid var(--line-strong); border-radius: var(--r-sm); cursor: pointer; }
+.mc .lm-quiet:hover, .lm-notifier .lm-quiet:hover { background: var(--surface-2); }
+.mc .lm-dismiss-form { width: min(100%, 560px); }
+.mc .lm-choice { grid-column: 1 / -1; display: grid; gap: var(--sp-2); margin: 0; padding: 0; border: 0; min-width: 0; }
+.mc .lm-choice legend { padding: 0; font: 600 var(--fs-sm)/1.3 var(--sans); color: var(--muted); }
+.mc .lm-radio input[type="date"] { width: auto; flex: 1 1 11em; max-width: 16em; }
+.mc .lm-radio, .mc .lm-check { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); font: var(--fs-md)/1.45 var(--sans); color: var(--fg); }
+.mc .lm-picks { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.mc .lm-pick { min-height: var(--hit); padding: 0 var(--sp-3); font: 600 var(--fs-sm)/1 var(--sans); color: var(--fg); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-sm); cursor: pointer; }
+.mc .lm-pick:hover { background: var(--surface-2); }
+/* The standard reason picked on the Dismiss form. */
+.mc .lm-pick[aria-pressed="true"] { color: var(--accent); background: var(--accent-soft); border-color: var(--accent); }
+.mc .lm-stage-offer { grid-column: 1 / -1; display: grid; gap: var(--sp-1); }
+.mc .lm-stage-offer .lm-hint { margin: 0; }
+/* Check email under a Needs action row sits beside Dismiss and Add to calendar, not under them. */
+.mc .lm-row-actions .lm-checkmail { margin: 0; gap: var(--sp-2); }
+
+/* The result of an action */
+.mc .lm-outcome [data-tone], .mc .lm-apply [data-tone] { border-radius: var(--r-md); padding: var(--sp-3) var(--sp-4); font-size: var(--fs-md); }
+.mc .lm-outcome [data-tone] p, .mc .lm-apply [data-tone] p { margin: 2px 0; overflow-wrap: anywhere; }
+.mc [data-tone="ok"] { background: var(--tone-none-bg); color: var(--tone-none-fg); }
+.mc [data-tone="warn"] { background: var(--tone-due-bg); color: var(--tone-due-fg); border: 1px solid var(--tone-due-fg); }
+.mc [data-tone="error"] { background: var(--tone-overdue-bg); color: var(--tone-overdue-fg); border: 1px solid var(--tone-overdue-fg); }
+/* One result line for the whole scope; it stays in view while the forms above it are on screen. */
+.mc .lm-scope .lm-outcome { position: sticky; bottom: var(--sp-3); margin-top: var(--sp-4); z-index: 2; }
+.mc .lm-scope .lm-outcome:not(:has([data-tone])) { margin: 0; }
+.mc .lm-scope .lm-outcome [data-tone] { box-shadow: var(--shadow); }
+/* The result under one row (Dismiss, Undo) stays in the row: not stuck to the viewport, no floating shadow. */
+.mc .lm-scope .lm-outcome.lm-outcome-row { position: static; z-index: auto; }
+.mc .lm-scope .lm-outcome.lm-outcome-row:has([data-tone]) { margin: var(--sp-2) 0 0; }
+.mc .lm-scope .lm-outcome.lm-outcome-row [data-tone] { box-shadow: none; }
+
+/* Apply, Documents, Check email */
+.mc .lm-apply, .mc .lm-docs, .mc .lm-checkmail { display: grid; gap: var(--sp-3); justify-items: start; font: var(--fs-md)/1.5 var(--sans); margin: 0 0 var(--sp-3); }
+.mc .lm-docs p, .mc .lm-checkmail p, .mc .lm-apply p { margin: 0; }
+.mc .lm-docs-notlive, .mc .lm-apply-missing { border: 1px solid var(--line-strong); border-radius: var(--r-md); padding: var(--sp-3) var(--sp-4); background: var(--surface); display: grid; gap: var(--sp-2); justify-items: start; max-width: 62ch; }
+.mc .lm-apply-missing p { font-weight: 600; }
+.mc .lm-apply-url { display: grid; gap: var(--sp-2); width: min(100%, 480px); }
+.mc .lm-apply-url button { justify-self: start; }
+
+/* Messages */
+.mc .lm-messages { display: grid; gap: var(--sp-4); margin-top: var(--sp-4); }
+.mc .lm-messages article { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--sp-4) var(--sp-5); font: var(--fs-md)/1.55 var(--sans); }
+.mc .lm-messages h3 { margin: 0 0 var(--sp-1); font: 600 var(--fs-sm)/1.4 var(--sans); color: var(--muted); overflow-wrap: anywhere; }
+.mc .lm-messages p { margin: var(--sp-1) 0; }
+.mc .lm-body { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--serif); font-size: var(--fs-base); line-height: 1.6; }
+
+/* Timeline: a vertical list; the state is also written out so colour is never the only signal. */
+.mc .lm-timeline { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--sp-5) var(--sp-5) var(--sp-2); box-shadow: var(--shadow); }
+.mc .lm-timeline .lm-tl-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; font: var(--fs-md)/1.45 var(--sans); }
+.mc .lm-timeline .lm-tl-steps > li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 0 var(--sp-4); padding: 0 0 var(--sp-5); position: relative; }
+.mc .lm-timeline .lm-tl-steps > li:not(:last-child)::before { content: ""; position: absolute; left: 9px; top: 22px; bottom: 2px; width: 2px; background: var(--line); }
+.mc .lm-timeline li[data-state="done"]:not(:last-child)::before { background: var(--fg); opacity: 0.35; }
+.mc .lm-tl-dot { width: 14px; height: 14px; margin: 4px 0 0 3px; border-radius: 50%; border: 2px solid var(--line-strong); background: var(--surface); box-sizing: border-box; }
+.mc .lm-timeline li[data-state="done"] .lm-tl-dot { background: var(--fg); border-color: var(--fg); }
+.mc .lm-timeline li[data-state="current"] .lm-tl-dot { border-color: var(--accent); background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.mc .lm-timeline li[data-state="skipped"] .lm-tl-dot { border-style: dashed; }
+.mc .lm-timeline li[data-state="not-yet"], .mc .lm-timeline li[data-state="skipped"] { color: var(--muted); }
+.mc .lm-tl-title { margin: 0; font: 600 var(--fs-base)/1.4 var(--serif); }
+.mc .lm-tl-state { margin-left: var(--sp-2); font: 600 var(--fs-xs)/1 var(--sans); letter-spacing: 0.02em; color: var(--muted); background: var(--surface-2); border-radius: 99px; padding: 3px 8px; vertical-align: 2px; }
+.mc .lm-timeline li[data-state="current"] .lm-tl-state { color: var(--accent); background: var(--accent-soft); }
+.mc .lm-tl-meta { margin: 2px 0 0; overflow-wrap: anywhere; }
+.mc .lm-tl-body > .lm-docs { margin-top: var(--sp-3); }
+
+/* Stage control */
+.mc .lm-stage { display: grid; gap: var(--sp-3); justify-items: start; font: var(--fs-md)/1.45 var(--sans); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--sp-5); }
+.mc .lm-stages { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.mc .lm-stages li { border: 1px solid var(--line-strong); border-radius: 99px; padding: 4px var(--sp-4); color: var(--muted); font-size: var(--fs-sm); }
+.mc .lm-stages li[data-state="past"] { color: var(--fg); background: var(--surface-2); border-color: var(--surface-2); }
+.mc .lm-stages li[data-state="current"] { background: var(--fg); color: var(--bg); border-color: var(--fg); font-weight: 600; }
+.mc .lm-stage-status { margin: 0; }
+.mc .lm-stage-blocked { display: grid; gap: var(--sp-1); justify-items: start; }
+.mc .lm-stage-menu { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
+.mc .lm-stage-menu select { width: auto; min-width: 12em; }
+.mc .lm-stage-note { display: grid; gap: var(--sp-1); width: 100%; max-width: 32em; }
+.mc .lm-stage-note label { font: 600 var(--fs-sm)/1.3 var(--sans); color: var(--muted); }
+.mc .lm-hint-error { color: var(--tone-overdue-fg); }
+.mc .lm-change summary, .mc .lm-more > summary, .mc .lm-advanced > summary { cursor: pointer; color: var(--accent); font-weight: 600; display: inline-flex; align-items: center; min-height: var(--hit); }
+.mc .lm-change[open] summary, .mc .lm-more[open] > summary { margin-bottom: var(--sp-2); }
+.mc .lm-change { font-size: var(--fs-md); }
+.mc .lm-more { margin: 0; font: var(--fs-md)/1.45 var(--sans); }
+.mc .lm-advanced { font-size: var(--fs-md); }
+.mc .lm-advanced[open] > summary { margin-bottom: var(--sp-2); }
+
+/* Pair card */
+.mc .lm-pair { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--sp-5); box-shadow: var(--shadow); }
+.mc .lm-pair h2 { margin-bottom: var(--sp-2); }
+.mc .lm-pair .lm-facts { grid-template-columns: 1fr; }
+.mc .lm-pair .lm-facts > div { grid-template-columns: 8em minmax(0, 1fr); align-items: center; }
+.mc .lm-pair .lm-facts > div:last-child { border-bottom: 0; }
+.mc .lm-pair code { font-size: var(--fs-md); overflow-wrap: anywhere; }
+
+/* Commit and push: a branch line, the file list with a tick per file, one message field, one button. */
+.mc .lm-commit { display: grid; gap: var(--sp-4); font: var(--fs-md)/1.5 var(--sans); }
+.mc .lm-commit p { margin: 0; overflow-wrap: anywhere; }
+.mc .lm-commit-files { list-style: none; margin: 0; padding: 0; display: grid; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+.mc .lm-commit-files li + li { border-top: 1px solid var(--line); }
+.mc .lm-commit-file { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); padding: var(--sp-2) var(--sp-4); min-height: var(--hit); cursor: pointer; }
+.mc .lm-commit-file input { flex: none; }
+.mc .lm-commit-file code { flex: 1 1 18ch; min-width: 0; }
+.mc .lm-commit-form { display: grid; gap: var(--sp-3); justify-items: start; }
+.mc .lm-commit-form .lm-field { width: 100%; }
+.mc .lm-commit [data-tone] { border-radius: var(--r-md); padding: var(--sp-3) var(--sp-4); }
+.mc .lm-pair dd { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); }
+
+/* Answer bank: search, Show, Add, Edit, Remove. A shown value sits under its row until Hide. */
+.mc .lm-bank { display: grid; gap: var(--sp-4); font: var(--fs-md)/1.45 var(--sans); }
+.mc .lm-bank-tools { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--sp-3) var(--sp-4); }
+.mc .lm-bank-search { flex: 1 1 16em; max-width: 28em; }
+.mc .lm-bank-form { width: min(100%, 640px); }
+.mc .lm-bank-buttons { grid-column: auto; flex-wrap: nowrap; }
+.mc .lm-bank-value { display: block; margin-top: var(--sp-1); padding: var(--sp-1) var(--sp-2); font: var(--fs-sm)/1.45 var(--mono); background: var(--surface-2); border-radius: var(--r-sm); overflow-wrap: anywhere; }
+.mc .lm-bank-value:empty { margin: 0; padding: 0; }
+.mc .lm-bank-error { display: block; margin-top: var(--sp-1); font-size: var(--fs-sm); color: var(--tone-overdue-fg); }
+.mc .lm-bank-detail td { background: var(--surface-2); }
+.mc .lm-bank-remove { display: grid; gap: var(--sp-3); justify-items: start; }
+.mc .lm-bank-remove p { margin: 0; font-weight: 600; }
+
+/* Find jobs: the three searches, the results waiting for a decision, and the ignore list. */
+.mc .lm-find { display: grid; gap: var(--sp-3); font: var(--fs-md)/1.5 var(--sans); margin: 0 0 var(--sp-5); }
+.mc .lm-find p { margin: 0; overflow-wrap: anywhere; }
+.mc .lm-find-actions { display: flex; flex-wrap: wrap; align-items: start; gap: var(--sp-3); }
+.mc .lm-find-web { display: flex; flex-wrap: wrap; align-items: start; gap: var(--sp-2); flex: 1 1 24em; min-width: 0; }
+.mc .lm-find-web input { flex: 1 1 14em; min-width: 0; }
+.mc .lm-find-run { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
+.mc .lm-find [data-tone], .mc .lm-find [role="alert"] { border-radius: var(--r-md); padding: var(--sp-3) var(--sp-4); }
+.mc .lm-cand-list, .mc .lm-ignored { display: grid; gap: var(--sp-4); font: var(--fs-md)/1.5 var(--sans); margin: var(--sp-3) 0 var(--sp-6); }
+.mc .lm-cand-run { display: grid; gap: var(--sp-3); }
+.mc .lm-cand-run-head { font-size: var(--fs-lg); }
+.mc .lm-cand-run-head .muted { font: var(--fs-sm)/1 var(--sans); margin-left: var(--sp-2); }
+.mc .lm-cand-score { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); }
+.mc .lm-cands, .mc .lm-ignored-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); }
+.mc .lm-cand, .mc .lm-ignored-row { display: grid; gap: var(--sp-2); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--sp-4); min-width: 0; box-shadow: var(--shadow); }
+.mc .lm-cand p, .mc .lm-ignored-row p { margin: 0; overflow-wrap: anywhere; }
+.mc .lm-cand-head { margin: 0; font: 600 var(--fs-base)/1.35 var(--serif); overflow-wrap: anywhere; }
+.mc .lm-cand-company { font-weight: 700; }
+.mc .lm-cand-title { font-weight: 400; color: var(--muted); }
+.mc .lm-cand-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); font: var(--fs-sm)/1.4 var(--sans); color: var(--muted); }
+.mc .lm-cand-reason { font-size: var(--fs-md); }
+.mc .lm-pulse { display: inline-block; width: 9px; height: 9px; margin-right: var(--sp-1); border-radius: 50%; background: var(--accent); animation: lm-pulse 1.4s ease-in-out infinite; }
+@keyframes lm-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.75); } }
+@media (prefers-reduced-motion: reduce) { .mc .lm-pulse { animation: none; } }
+.mc .lm-steps { margin: var(--sp-2) 0; padding: 0; list-style: none; font: var(--fs-sm)/1.6 var(--sans); color: var(--muted); }
+.mc .lm-steps li[data-done="true"] { color: var(--ink, inherit); font-weight: 600; }
+.mc .lm-validate { margin: var(--sp-3) 0; }
+.mc .lm-validate ul { margin: var(--sp-2) 0; padding-left: var(--sp-4); font: var(--fs-sm)/1.5 var(--sans); }
+.mc .lm-cand-sort label { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.mc .lm-cand-sort select { width: auto; }
+.mc .lm-cand-sort { margin: 0 0 var(--sp-2); font: var(--fs-sm)/1.4 var(--sans); color: var(--muted); }
+.mc .lm-scope-criteria { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--sp-3) var(--sp-4); margin: 0 0 var(--sp-3); }
+.mc .lm-scope-criteria dt { font: 600 var(--fs-sm)/1.4 var(--sans); color: var(--muted); }
+.mc .lm-scope-criteria dd { margin: 0; font: var(--fs-md)/1.45 var(--sans); }
+.mc .lm-scope-companies h3 { margin: var(--sp-3) 0 var(--sp-1); font: 600 var(--fs-sm)/1.4 var(--sans); color: var(--muted); }
+.mc .lm-scope-companies ul { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); margin: 0; padding: 0; list-style: none; }
+.mc .lm-cand-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.mc .lm-cand-actions input { flex: 1 1 14em; min-width: 0; }
+.mc .lm-cand-filtered > summary { margin-bottom: var(--sp-2); }
+.mc .lm-cand-filtered .lm-cands { margin-top: var(--sp-3); }
+.mc .lm-ignored-head { font: var(--fs-md)/1.4 var(--sans); }
+.mc .lm-ignored-meta { font-size: var(--fs-sm); }
+.mc .lm-ignored-row button { justify-self: start; }
+.mc .lm-find-link { position: relative; z-index: 1; display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.mc .lm-find-link-outcome { font: 400 var(--fs-sm)/1.4 var(--sans); }
+
+/* Doctor: the free checks as a table, then the one billed check. */
+.mc .lm-doctor { display: grid; gap: var(--sp-3); font: var(--fs-md)/1.5 var(--sans); margin: 0 0 var(--sp-5); }
+.mc .lm-doctor p, .mc .lm-doctor h2 { margin: 0; overflow-wrap: anywhere; }
+.mc .lm-doctor-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.mc .lm-doctor-run, .mc .lm-doctor-billed-actions { display: grid; gap: var(--sp-2); justify-items: start; }
+.mc .lm-doctor [role="alert"], .mc .lm-doctor [role="status"] { border-radius: var(--r-md); padding: var(--sp-3) var(--sp-4); }
+.mc .lm-doctor-table td { vertical-align: top; }
+.mc .lm-doctor-table td[data-label="Checked"], .mc .lm-doctor-table td[data-label="Status"] { white-space: nowrap; }
+.mc .lm-doctor-table tr[data-status="failing"] td:first-child { box-shadow: inset 3px 0 0 var(--tone-overdue-fg); }
+.mc .lm-doctor-table tr[data-status="warning"] td:first-child { box-shadow: inset 3px 0 0 var(--tone-due-fg); }
+.mc .lm-help { gap: var(--sp-5); }
+.mc .lm-help > section, .mc .lm-help-group { display: grid; gap: var(--sp-3); }
+.mc .lm-help-group { margin-top: var(--sp-3); }
+.mc .lm-help h3 { margin: 0; font: 600 var(--fs-md)/1.4 var(--sans); }
+.mc .lm-help-steps { display: grid; gap: var(--sp-2); margin: 0; padding-left: var(--sp-5); }
+
+@media (max-width: 640px) {
+  .lm-nav-inner { padding: 0 var(--sp-4); gap: 0 var(--sp-3); }
+  /* The branch name wraps instead of being cut: its full text is the badge's title as well. */
+  .lm-branch { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+  /* The git chip does not shrink: the branch takes a line of its own and the chip and local marker share the next. */
+  .lm-badges { order: 2; }
+  .lm-badges .lm-branch { flex: 1 1 100%; text-align: right; }
+  html { scroll-padding-top: calc(var(--lm-nav-h-phone) + var(--sp-3)); }
+  .lm-nav nav { order: 3; flex-basis: 100%; margin: 0 calc(var(--sp-2) * -1); }
+  .lm-nav nav a { padding: 0 7px; font-size: var(--fs-sm); }
+  .mc .lm-facts { grid-template-columns: 1fr; }
+  .mc .lm-facts > div { grid-template-columns: 7.5em minmax(0, 1fr); }
+  .mc .lm-form { padding: var(--sp-4); }
+  .mc .lm-timeline, .mc .lm-stage, .mc .lm-pair { padding: var(--sp-4); }
+  .mc .lm-stage-menu select { width: 100%; }
+  .mc .lm-bank-buttons { flex-wrap: wrap; }
+  .mc table.stack .lm-bank-detail td { display: block; padding: var(--sp-3) var(--sp-4); }
+  .mc table.stack .lm-bank-detail td::before { content: none; }
+}
+.mc .lm-docs-review { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: 0; }
+.mc .lm-docs-review a { display: inline-flex; align-items: center; min-height: var(--hit); padding: 0 var(--sp-3); border: 1px solid var(--line-strong); border-radius: 6px; font-size: var(--fs-md); text-decoration: none; }
+.mc .lm-docs-review a:hover { background: var(--surface-2); }
+.lm-case-banner { margin: 0 0 1rem; padding: 0.5rem 0.75rem; border: 1px dashed currentColor; border-radius: 6px; font-size: 14px; }
+/* The case page preview shows the page alone, as a recipient would see it. */
+body:has(main.case) .lm-nav, body:has(main.case) > footer { display: none; }
+
+
+/* Job page: Comments card (local/components/JobComments.tsx). */
+.mc .lm-comments form { display: grid; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+.mc .lm-comments textarea { width: 100%; box-sizing: border-box; font: var(--fs-sm)/1.5 var(--sans); resize: vertical; }
+.mc .lm-comments button[type="submit"] { justify-self: start; }
+.mc .lm-record { margin: 0 0 var(--sp-4); }
+.mc .lm-record .lm-record-answers { grid-column: 1 / -1; display: grid; gap: var(--sp-2); border: 0; padding: 0; margin: 0; }
+.mc .lm-record .lm-record-answer { padding: var(--sp-3); }
+.mc .lm-record input[type="url"], .mc .lm-record input[type="text"] { width: 100%; box-sizing: border-box; }
+.mc .lm-docs-reveal { list-style: none; padding-left: 0; }
+
+/* Dashboard: "Generate documents for several jobs" (local/components/TailorBatchPicker.tsx), between Applied and Pipeline. Each row is one label, so the
+   whole 44px line is the hit area; at phone width the score wraps under the name. */
+.mc .lm-batch-list { list-style: none; margin: 0 0 var(--sp-3); padding: 0; display: grid; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); }
+.mc .lm-batch-list li + li { border-top: 1px solid var(--line); }
+.mc .lm-batch-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); min-height: var(--hit); padding: var(--sp-2) var(--sp-4); font: var(--fs-md)/1.4 var(--sans); cursor: pointer; }
+.mc .lm-batch-row:hover { background: var(--surface-2); }
+.mc .lm-batch-row input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mc .lm-batch-name { flex: 1 1 14em; min-width: 0; overflow-wrap: anywhere; }
+.mc .lm-batch-status, .mc .lm-batch-score { flex: none; font-size: var(--fs-sm); }
+.mc .lm-batch-actions { display: grid; gap: var(--sp-2); justify-items: start; }
+.mc .lm-batch-results { list-style: none; margin: var(--sp-3) 0 0; padding: 0; display: grid; gap: var(--sp-1); font: var(--fs-sm)/1.45 var(--sans); }
+
+/* Run activity panel (local/components/RunActivityPanel.tsx): one panel for every headless run, mounted in the layout, so it sits outside
+   main.mc and carries its own button, list and motion rules. Wide screens: a fixed column on the right under the header, with the page
+   padded to match. Below 960px: a bottom sheet of at most 38vh, with the page padded by the same height, so it never covers an action. */
+.lm-runpanel { position: fixed; z-index: 15; left: 0; right: 0; bottom: 0; max-height: 38vh; display: flex; flex-direction: column; background: var(--surface); color: var(--fg); border-top: 1px solid var(--line-strong); box-shadow: var(--shadow); font: var(--fs-md)/1.45 var(--sans); }
+html[data-run-panel] body { padding-bottom: 38vh; }
+@media (min-width: 960px) {
+  .lm-runpanel { top: var(--lm-nav-h); left: auto; width: 360px; max-height: none; border-top: 0; border-left: 1px solid var(--line-strong); }
+  html[data-run-panel] body { padding-bottom: 0; padding-right: 360px; }
+}
+body:has(main.case) .lm-runpanel { display: none; }
+html[data-run-panel] body:has(main.case) { padding: 0; }
+.lm-run-top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--line); }
+.lm-run-top h2 { margin: 0; font: 600 var(--fs-base)/1.3 var(--serif); }
+.lm-run-top p { margin: 0; font: var(--fs-sm)/1.4 var(--mono); color: var(--muted); }
+.lm-run-list { display: grid; gap: var(--sp-3); align-content: start; padding: var(--sp-3) var(--sp-4) var(--sp-4); overflow-y: auto; overscroll-behavior: contain; }
+.lm-run-entry { display: grid; gap: var(--sp-2); min-width: 0; padding: var(--sp-3); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-md); }
+.lm-run-entry[data-state="running"] { border-color: var(--accent); }
+.lm-run-head h3 { margin: 0; font: 600 var(--fs-md)/1.35 var(--sans); overflow-wrap: anywhere; }
+.lm-run-live { display: flex; align-items: center; gap: var(--sp-2); margin: var(--sp-1) 0 0; font: var(--fs-sm)/1.4 var(--sans); color: var(--muted); }
+.lm-run-live [data-testid="run-elapsed"] { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--fg); }
+.lm-live { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); animation: lm-live 1.4s ease-in-out infinite; }
+@keyframes lm-live { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.75); } }
+.lm-run-section { display: grid; gap: var(--sp-2); min-width: 0; }
+.lm-run-section h4 { margin: 0; font: 600 var(--fs-xs)/1.3 var(--sans); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.lm-run-section p { margin: 0; font: var(--fs-sm)/1.45 var(--sans); }
+.lm-run-steps { max-height: 11em; overflow-y: auto; padding: var(--sp-2) var(--sp-3); background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-sm); }
+.lm-run-steps:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lm-run-steps ol { margin: 0; padding: 0; list-style: none; font: var(--fs-sm)/1.55 var(--sans); }
+.lm-run-steps li { overflow-wrap: anywhere; }
+.lm-run-at { margin-right: var(--sp-1); font: var(--fs-xs)/1 var(--mono); font-variant-numeric: tabular-nums; color: var(--muted); }
+.lm-run-dropped { color: var(--muted); font-style: italic; }
+.lm-run-quiet { color: var(--tone-due-fg); }
+.lm-run-outcome[data-tone="error"] { color: var(--tone-overdue-fg); }
+.lm-run-meta { color: var(--muted); }
+.lm-run-foot { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.lm-run-btn { display: inline-flex; align-items: center; justify-content: center; justify-self: start; min-height: var(--hit); padding: 0 var(--sp-4); font: 600 var(--fs-md)/1.2 var(--sans); color: var(--fg); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-sm); cursor: pointer; text-decoration: none; transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease); }
+.lm-run-btn:hover { background: var(--surface-2); border-color: var(--muted); }
+.lm-run-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  /* Outside main.mc, so the page-wide rule in globals.css does not reach it: the live marker is a still dot, and nothing transitions. */
+  .lm-live { animation: none; }
+  .lm-runpanel .lm-run-btn { transition: none; }
+}

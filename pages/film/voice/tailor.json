@@ -1,0 +1,16 @@
+{
+  "sampleRate": 24000,
+  "voice": "af_bella",
+  "sentences": [
+    {
+      "text": "A contained run drafts your résumé and cover letter from your own fact sheet.",
+      "start": 0,
+      "end": 5.3
+    },
+    {
+      "text": "Nothing moves on until you approve them.",
+      "start": 5.3,
+      "end": 8.675
+    }
+  ]
+}

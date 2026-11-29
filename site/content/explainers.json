@@ -1,0 +1,145 @@
+{
+  "needs-action": {
+    "title": "Needs action now",
+    "what": "Follow-ups that are overdue or due today, earliest due date first. Each row shows the company, the role, how late the reminder is, and the next step with its date. A job that is skipped or closed never appears here. When nothing is due, the section says so.",
+    "from": "The next-step date on each job in the tracker, as exported when the site was last deployed, compared with today's date in Eastern time. Skipped, accepted, declined, rejected, withdrawn and gone-quiet jobs are left out.",
+    "actions": []
+  },
+  "in-progress": {
+    "title": "In progress",
+    "what": "Jobs at the screen, interview or offer status, one card each. A card shows the company, the role, a chip with the follow-up state or the status, the day applied, and the next step with its date. The most overdue cards come first, then the newest applications. A card that is also due now says so.",
+    "from": "The tracker, as exported when the site was last deployed. The date under the page title is the day of that export. Nothing here is read live.",
+    "actions": []
+  },
+  "applied": {
+    "title": "Applied",
+    "what": "Jobs whose status is applied and that are waiting to hear back. The first six cards are always shown; the rest sit behind Show all. A card has the company, the role, a chip with the follow-up state, the day applied, and the next step with its date.",
+    "from": "The tracker, as exported when the site was last deployed. The status and the dates are the ones in each job's file at that time.",
+    "actions": [
+      {
+        "name": "Show all",
+        "does": "Opens the cards beyond the first six, when there are more than six."
+      }
+    ]
+  },
+  "pipeline": {
+    "title": "Pipeline",
+    "what": "Jobs that are found, scored, pursued or tailored but not applied for yet, best score first. Skipped jobs are not listed; a line under the list says how many are hidden. Ten rows show at first.",
+    "from": "The tracker, as exported when the site was last deployed. The score is the one saved in each job's file.",
+    "actions": [
+      {
+        "name": "Filter",
+        "does": "Appears when the list is longer than ten rows. Narrows the rows to those whose company, title or status contains every word you type."
+      },
+      {
+        "name": "Show 10 more / Show all",
+        "does": "Shows the next ten rows, or every remaining row."
+      }
+    ]
+  },
+  "all-jobs": {
+    "title": "All jobs",
+    "what": "Every job that is not skipped, best score first, in a section that starts closed. The count on the heading is the number of jobs. Ten rows show at first.",
+    "from": "The tracker, as exported when the site was last deployed.",
+    "actions": [
+      {
+        "name": "Filter",
+        "does": "Narrows the rows to those whose company, title or status contains every word you type."
+      },
+      {
+        "name": "Show 10 more / Show all",
+        "does": "Shows the next ten rows, or every remaining row."
+      }
+    ]
+  },
+  "past": {
+    "title": "Past",
+    "what": "Jobs that are closed: accepted, declined, rejected, withdrawn or gone quiet. The most recently applied or found come first. The section starts closed and is left out when there are none.",
+    "from": "The tracker, as exported when the site was last deployed.",
+    "actions": [
+      {
+        "name": "Filter",
+        "does": "Appears when the list is longer than ten rows. Narrows the rows to those whose company, title or status contains every word you type."
+      },
+      {
+        "name": "Show 10 more / Show all",
+        "does": "Shows the next ten rows, or every remaining row."
+      }
+    ]
+  },
+  "data": {
+    "title": "Status and data",
+    "what": "Four small bar lists that sum up the search: the funnel (found, scored, pursued, applied), jobs by score band, jobs by status, and jobs by how they were found. The numbers are real text, so a screen reader or a copy picks them up.",
+    "from": "Counts built from the tracker at deploy time, for the week shown in the note under the lists. They do not change until the next deploy.",
+    "actions": []
+  },
+  "dismissed": {
+    "title": "Dismissed and snoozed",
+    "what": "Reminders that were put away, newest first, so none disappears without a record. A row shows the company, whether it was dismissed or snoozed (and to which day), the day it happened, the reminder text and the reason given. An undone entry says so. The section starts closed.",
+    "from": "The history kept in each job's file in the tracker, as exported when the site was last deployed. An amount of money in a reason is hidden before it is exported.",
+    "actions": []
+  },
+  "case-links": {
+    "title": "Case-study links",
+    "what": "Every case-study link that has been made, generic ones first, then company ones, with revoked links last. Each row shows the name it was made for, whether it is generic or for a company, the count of human opens and PDF downloads, and Open page and PDF links.",
+    "from": "The link table of this site and its visit counts, read when the page loads. When that cannot be read, the section says links are unavailable.",
+    "actions": [
+      {
+        "name": "Open page / PDF",
+        "does": "Open that link's page, or its resume PDF, in a new tab. Both links carry a preview marker.",
+        "never": "Never counts as a visit."
+      }
+    ]
+  },
+  "link-activity": {
+    "title": "Link activity",
+    "what": "A line chart of human page opens per day over the last 30 days, with the total in the caption. A dot marks each day that had opens. The same numbers sit in a table that only a screen reader sees.",
+    "from": "The visit counts of this site, read when the page loads. Mail scanners and link previews are kept out of the human count where they can be told apart.",
+    "actions": []
+  },
+  "link-analytics": {
+    "title": "Link analytics",
+    "what": "One table row per link with its kind, human opens, PDF downloads, the last human open, scanner and link-preview hits, the first hit, whether it is active or revoked, and Open page and PDF links. Opens are a soft signal, because scanners and previews are separated out but not perfectly.",
+    "from": "The link table of this site and its visit counts, read when the page loads. Times are shown in your browser's time zone.",
+    "actions": [
+      {
+        "name": "Open page / PDF",
+        "does": "Open that link's page, or its resume PDF, in a new tab; a revoked link shows a dash instead. Both links carry a preview marker.",
+        "never": "Never counts as a visit."
+      }
+    ]
+  },
+  "contacts": {
+    "title": "Contacts",
+    "what": "The people on file, with their kind, company, channel, email, the date of the last touch and the next step. The count on the heading is the number of contacts. On a phone each contact becomes a small card.",
+    "from": "The contacts filed in the tracker, as exported when the site was last deployed.",
+    "actions": []
+  },
+  "job-detail": {
+    "title": "Job detail",
+    "what": "One closed row for every job that is not skipped, showing the company, the role, the status and the score. Open a row to see how the job was found, its posting links, the reasons behind its score, and the messages filed for it with date, direction, who it was with, channel and subject. A message made of form answers shows a note that they stay on the local machine.",
+    "from": "The tracker, as exported when the site was last deployed.",
+    "actions": [
+      {
+        "name": "Job row",
+        "does": "Opens or closes that job's detail. A posting link in it opens in a new tab."
+      }
+    ]
+  },
+  "visits": {
+    "title": "Visits",
+    "what": "The network of this browser, the networks marked as yours, and the newest page opens and PDF downloads with the visitor's IP address, link, class and country. Visits from a marked network are left out of every count on this page.",
+    "from": "The visit log of this site, read when the page loads. IP addresses are cleared after 90 days; whether a visit was yours is kept.",
+    "actions": [
+      {
+        "name": "Mark as me",
+        "does": "Add this browser's network (a whole IPv4 address, or an IPv6 /64) to your networks, and leave its visits, past and future, out of the counts."
+      },
+      {
+        "name": "Remove",
+        "does": "Take a network off the list; its visits that still carry an IP count again.",
+        "never": "Never unmarks visits whose IP was already cleared."
+      }
+    ]
+  }
+}

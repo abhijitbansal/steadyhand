@@ -1,0 +1,1 @@
+Searches land as candidates, never as jobs. Each one waits until you add it.

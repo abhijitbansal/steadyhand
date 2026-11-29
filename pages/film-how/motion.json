@@ -1,0 +1,109 @@
+{
+  "version": 2,
+  "mode": "pro",
+  "look": "poster",
+  "format": "16:9",
+  "fps": 30,
+  "seed": 31,
+  "voice": { "name": "af_heart" },
+  "sound": "on",
+  "captions": true,
+  "provenance": false,
+  "generatedBy": { "model": "claude-sonnet-5-5", "effort": "high", "agent": "Claude Code" },
+  "shots": [
+    {
+      "id": "open",
+      "show": "list",
+      "title": "How it's built",
+      "style": "points",
+      "items": [
+        { "text": "profile/", "note": "your facts and résumés" },
+        { "text": "tracker/", "note": "every job, in plain files" },
+        { "text": "research/", "note": "what you have learned" },
+        { "text": "jobfinder/", "note": "the jf command line" }
+      ],
+      "say": "Here is how Steadyhand is built. Your whole search lives in plain files on your own machine, in a private git repository you control."
+    },
+    {
+      "id": "core",
+      "show": "code",
+      "mode": "type",
+      "lang": "bash",
+      "title": "Claude Code, in your terminal",
+      "code": "> /jf-find-jobs\nCandidates land for review\n> /jf-score acme-ai\nScored, with reasons\n> /jf-tailor acme-ai\nRésumé and cover letter drafted",
+      "say": "You can run the whole search from the command line. An agent in Claude Code finds jobs, scores them, and drafts each résumé and cover letter. You read them before anything moves.",
+      "cut": { "type": "slide", "direction": "left" }
+    },
+    {
+      "id": "cloud",
+      "show": "diagram",
+      "layout": "row",
+      "title": "Cloudflare",
+      "nodes": [
+        { "id": "approve", "label": "Approve" },
+        { "id": "link", "label": "Link" },
+        { "id": "merge", "label": "Merge" },
+        { "id": "page", "label": "Page" }
+      ],
+      "edges": [
+        { "from": "approve", "to": "link" },
+        { "from": "link", "to": "merge" },
+        { "from": "merge", "to": "page" }
+      ],
+      "say": "Cloudflare gives each application its own company page. When you approve the documents, a link is made for that company. You merge the change, and the deploy publishes the page.",
+      "cut": { "type": "cover", "direction": "left" }
+    },
+    {
+      "id": "page",
+      "show": "list",
+      "title": "your-domain.com/c/<token>",
+      "style": "points",
+      "items": [
+        "Résumé and cover letter for one company",
+        "The same link printed in both documents",
+        "No login. You can revoke it."
+      ],
+      "say": "That page holds the résumé and cover letter written for that one company, and the résumé downloads as a PDF. The same link is printed in both documents. There is no login, so anyone with the link can open it, until you revoke it.",
+      "cut": { "type": "wipe", "direction": "right" }
+    },
+    {
+      "id": "chrome",
+      "show": "list",
+      "title": "Then apply in your own Chrome",
+      "style": "steps",
+      "items": [
+        "Then you apply",
+        "The agent fills the form",
+        "It asks about what it can't answer",
+        "The agent stops here",
+        "You press submit"
+      ],
+      "say": "Then you apply. The agent checks the page is live, opens the form in your own Chrome, fills it from your saved answers, and attaches the résumé. It asks you about anything it can't answer. Then it stops. You read the form, and you press submit.",
+      "cut": { "type": "slide", "direction": "up" }
+    },
+    {
+      "id": "extras",
+      "show": "clipping",
+      "src": "screens/dash.png",
+      "kicker": "Extras, not requirements",
+      "caption": "Never presses submit",
+      "regions": { "steps": [0.0, 0.05, 0.62, 0.5] },
+      "say": "The local manager and the Chrome side panel are extras, not requirements. They put the daily steps behind buttons. The panel fills exact answers and attaches the files in one click, with no model run. It never presses submit either.",
+      "on": [{ "at": "sentence:3", "do": "highlight", "target": "region:steps" }],
+      "cut": "punch"
+    },
+    {
+      "id": "close",
+      "show": "list",
+      "title": "Take what you need.",
+      "style": "points",
+      "items": [
+        { "text": "Command line + Chrome", "note": "All the way to Submit" },
+        { "text": "+ Cloudflare", "note": "The company pages" },
+        { "text": "+ Manager + side panel", "note": "Optional buttons and one-click fill" }
+      ],
+      "say": "The command line and Chrome take you all the way to submit. Cloudflare serves the company pages. The manager and the panel are extras. Take what you need.",
+      "cut": "iris"
+    }
+  ]
+}

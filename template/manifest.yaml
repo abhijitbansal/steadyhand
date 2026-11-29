@@ -1,0 +1,72 @@
+# What the Steadyhand template ships (jf template export) and what never leaves this repository.
+# A path ships when it matches an include and no exclude. Every tracked path must be decided: a test fails on a path
+# that matches neither list. The owner scans (tests/owner_scan.py) scan exactly what ships plus template/overlay/.
+# Globs: ** crosses folders, * and ? stay inside one folder.
+include:
+  - .agents/skills/**
+  - .claude/commands/**
+  - .claude/skills/**
+  - .cursor/skills/**
+  - .claude/settings.json
+  - .claude/runner-settings.json
+  - .github/dependabot.yml
+  - .github/workflows/ci.yml
+  - .gitignore
+  - AGENTS.md
+  - CLAUDE.md
+  - docs/user-guide.md
+  - docs/user-guide/**
+  - docs/explainer/**
+  - docs/getting-started.md
+  - docs/other-agents.md
+  - docs/local/**
+  - examples/**
+  - extension/**
+  - site/**
+  - docs/site/**
+  - scripts/site-preview.sh
+  - .github/workflows/deploy-site.yml
+  - jobfinder/**
+  - local/**
+  - pyproject.toml
+  - uv.lock
+  - scripts/engine_only_tests.py
+  - scripts/template_clean_room.py
+  - scripts/hooks/**
+  - tests/**
+  - template/manifest.yaml
+  - template/leak-allow.txt
+exclude:
+  # The person's own data.
+  - profile/**
+  - tracker/**
+  - research/**
+  # This repository's own history and notes.
+  - docs/superpowers/**
+  - docs/handoff/**
+  - docs/follow-ups/**
+  - docs/test-checklists/**
+  - docs/decisions-pending.md
+  # The hosted site ships (it reads profile/owner.yaml), except this repository's own content and config. Each template/overlay/site/
+  # twin replaces its owner file on export (tests/test_site_overlay.py); an owner file listed here must have one.
+  - site/content/chrome.json
+  - site/content/story.json
+  - site/content/replay.json
+  - site/content/claims.md
+  - site/content/diagram/diagram.json
+  - site/content/diagram/how-it-works.diagram.json
+  - site/content/diagram/how-it-works.html
+  - site/content/diagram/how-it-works-page.ts
+  - site/wrangler.jsonc
+  # The owner's variants; template/overlay/ carries the Steadyhand ones.
+  - README.md
+  - .github/CODEOWNERS
+  # Never shipped, and no overlay twin: a newcomer's copy has no branch protection, so auto-merge would put Dependabot bumps on main
+  # unreviewed (and then in front of the deploy job's Cloudflare token); with auto-merge off it would fail on every Dependabot PR.
+  - .github/workflows/dependabot-auto-merge.yml
+  # Copied to their target paths by the export, never shipped as themselves.
+  - template/overlay/**
+  # Owner-only commands.
+  - .agents/skills/jf-template-export/**
+  - .claude/skills/jf-template-export
+  - .cursor/skills/jf-template-export

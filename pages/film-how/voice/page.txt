@@ -1,0 +1,1 @@
+That page holds the résumé and cover letter written for that one company, and the résumé downloads as a PDF. The same link is printed in both documents. There is no login, so anyone with the link can open it, until you revoke it.

@@ -1,0 +1,10 @@
+# Target companies. /jf-companies proposes and checks them; `uv run jf companies check` probes each board.
+# tier: 1 = most wanted, 3 = acceptable. ats: greenhouse, lever, ashby or null (tracked only, no board fetch).
+# Example row:
+# - name: Example Co
+#   slug: example-co
+#   tier: 1
+#   ats: greenhouse
+#   token: exampleco
+#   why: Why this company fits your criteria.
+[]

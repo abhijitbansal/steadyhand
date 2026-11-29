@@ -1,0 +1,84 @@
+{
+  "title": "Tailor: from a pursued job to a live case-study link",
+  "subtitle": "Claude drafts (billed), jf finalizes (free), you approve and merge, the deploy makes the link live",
+  "type": "flow",
+  "direction": "down",
+  "generatedBy": { "model": "claude-opus-5-5", "agent": "Claude Code" },
+  "nodes": [
+    { "id": "start", "label": "Job at pursue", "kind": "start" },
+    { "id": "gen", "label": "You press Generate", "kind": "io", "detail": "Manager job page or the panel's Step 2 (Generate resume and cover letter). The interactive /jf-tailor is the other door: it drafts, reviews and mints in one session." },
+    { "id": "pre", "label": "Runner preconditions pass?", "kind": "decision", "detail": "claude on PATH, the command file and deny rules present, not on main, master or a detached HEAD, no other run active, the job is at pursue. A refusal names the reason on the page." },
+    { "id": "draft", "label": "Claude drafts six files", "kind": "subprocess", "note": "billed: $5, 40 turns, 20 min", "detail": "Reads only an allowlist: the fact sheet, the archetype and master resumes, this job's jd.md and job.md. Picks an archetype, then writes link-intro.txt, case.yaml, resume.html, resume.md, cover.md and claims.md, with a {{CASE_LINK}} placeholder." },
+    { "id": "guard", "label": "jf validate and tailor-guard", "detail": "case.yaml budgets, verbatim fact-sheet sources and the outbound term guard. tailor-guard reports file and rule only, never excerpts." },
+    { "id": "review", "label": "Fresh reviewer agent", "detail": "A separate report-only agent checks fact tracing, budgets, tone, and any comp or grievance content." },
+    { "id": "findings", "label": "Findings?", "kind": "decision" },
+    { "id": "read", "label": "You read the drafts", "detail": "Nothing is committed, no link exists and no PDF is rendered yet. Edit by hand or generate again." },
+    { "id": "approve", "label": "You press Approve documents", "kind": "io", "note": "free, no model", "detail": "Runs uv run jf tailor-finalize <job> --alias \"<Company>\". The panel's Approve documents does the same." },
+    { "id": "checks", "label": "Prechecks, guard and comp scan pass?", "kind": "decision", "detail": "Status, all six files present, placeholder present, HTML safety, the outbound guard, a scan of every draft for the comp value, tracker validation. A failure leaves the job at pursue." },
+    { "id": "mint", "label": "Mint the link, place the URL", "detail": "A 128-bit token is appended to tracker/links.yaml. The URL replaces {{CASE_LINK}} in resume.html, resume.md and cover.md. A rerun reuses the token." },
+    { "id": "render", "label": "Render PDF and cover text", "detail": "Locked-down render: loopback server, CSP, headless Chrome. At most 2 pages. Writes <file stem>-Resume-<Company>.pdf and the cover letter .txt; the file stem comes from profile/owner.yaml (Jordan-Example in the demo workspace)." },
+    { "id": "tailored", "label": "Status tailored", "detail": "set-status tailored and jf index. Nothing is committed." },
+    { "id": "merge", "label": "Commit, PR, you merge", "detail": "Commit and push from the manager, open a PR, CI test passes, then you run gh pr merge <N> --squash --admin." },
+    { "id": "deploy", "label": "Deploy to Cloudflare", "kind": "subprocess", "detail": "deploy-site.yml, only when SITE_DEPLOY_ENABLED is true: export, build, leak-check, sync links to D1, upload the PDF to R2, deploy the Worker." },
+    { "id": "gate", "label": "Both links return 200?", "kind": "decision", "detail": "Check again (or curl -sI) on /c/<token>?preview=1 and /c/<token>/resume.pdf?preview=1. There is no override." },
+    { "id": "ready", "label": "Ready to apply", "kind": "end" }
+  ],
+  "edges": [
+    { "from": "start", "to": "gen" },
+    { "from": "gen", "to": "pre" },
+    { "from": "pre", "to": "draft", "label": "yes" },
+    { "from": "draft", "to": "guard" },
+    { "from": "guard", "to": "review" },
+    { "from": "review", "to": "findings" },
+    { "from": "findings", "to": "guard", "label": "fix and recheck", "style": "dashed" },
+    { "from": "findings", "to": "read", "label": "none" },
+    { "from": "read", "to": "gen", "label": "generate again", "style": "dashed" },
+    { "from": "read", "to": "approve", "label": "looks right" },
+    { "from": "approve", "to": "checks" },
+    { "from": "checks", "to": "read", "label": "fix drafts", "style": "dashed" },
+    { "from": "checks", "to": "mint", "label": "yes" },
+    { "from": "mint", "to": "render" },
+    { "from": "render", "to": "tailored" },
+    { "from": "tailored", "to": "merge" },
+    { "from": "merge", "to": "deploy" },
+    { "from": "deploy", "to": "gate" },
+    { "from": "gate", "to": "deploy", "label": "wait or fix", "style": "dashed" },
+    { "from": "gate", "to": "ready", "label": "yes" }
+  ],
+  "stories": [
+    {
+      "id": "draft",
+      "title": "Draft (billed)",
+      "beats": [
+        { "title": "You start a draft", "from": "start", "to": "gen", "caption": "Only a job at pursue can be tailored." },
+        { "title": "The runner checks first", "from": "gen", "to": "pre", "caption": "No branch, PATH or busy-runner problem may stand." },
+        { "title": "Claude writes six files", "from": "pre", "to": "draft", "caption": "From the fact sheet and an archetype resume, with a link placeholder." },
+        { "title": "jf checks the drafts", "from": "draft", "to": "guard", "caption": "Budgets, verbatim sources and the term guard." },
+        { "title": "A fresh reviewer reads them", "from": "guard", "to": "review", "caption": "Report only: tracing, tone, comp and grievance content." },
+        { "title": "Findings loop back", "from": "findings", "to": "guard", "caption": "The run fixes and rechecks until clean." }
+      ]
+    },
+    {
+      "id": "approve",
+      "title": "Approve (free)",
+      "beats": [
+        { "title": "You read the drafts", "from": "findings", "to": "read", "caption": "Nothing is committed or live yet." },
+        { "title": "You approve", "from": "read", "to": "approve", "caption": "jf tailor-finalize runs: no model, no cost." },
+        { "title": "Checks run again", "from": "approve", "to": "checks", "caption": "Including a scan of every draft for the comp value." },
+        { "title": "The link is minted", "from": "checks", "to": "mint", "caption": "One reusable token per company, valid until revoked." },
+        { "title": "The PDF is rendered", "from": "mint", "to": "render", "caption": "Locked-down Chrome, at most two pages." },
+        { "title": "The job is tailored", "from": "render", "to": "tailored" }
+      ]
+    },
+    {
+      "id": "live",
+      "title": "Go live",
+      "beats": [
+        { "title": "You merge the PR", "from": "tailored", "to": "merge", "caption": "Agents never merge; you run the merge line." },
+        { "title": "The site deploys", "from": "merge", "to": "deploy", "caption": "Links go to D1, the PDF to R2." },
+        { "title": "The gate checks both URLs", "from": "deploy", "to": "gate", "caption": "Page and PDF must both answer 200." },
+        { "title": "Ready to apply", "from": "gate", "to": "ready" }
+      ]
+    }
+  ]
+}

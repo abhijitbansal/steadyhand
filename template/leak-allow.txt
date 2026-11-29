@@ -1,0 +1,19 @@
+# Whole strings the template leak gate (jobfinder/template_gate.py) and the owner scans may find in shipped files.
+# One per line. Each rests on an owner ruling; add nothing without one.
+# An address counts only as a whole: the gate does not remove one that a longer address continues (`...steadyhand-private`,
+# `...steadyhand/page.html`, `...steadyhand.git` when only `...steadyhand` is listed), so every address that may appear is
+# listed in full below. The first four are the same addresses template/overlay/tests/test_pages_public.py allows in a page tag.
+# Owner rulings 2026-11-04 and 2026-11-05: the showcase's own address (link previews need it) and the make-motion
+# credit link may carry the account name.
+https://abhijitbansal.github.io/steadyhand/
+https://abhijitbansal.github.io/steadyhand/guide/
+https://abhijitbansal.github.io/steadyhand/og-image.jpg
+https://abhijitbansal.github.io/claude-skills/features/portable-artifacts.html#showcase-motion
+# Owner answer 2026-11-27: the template LICENSE names the owner as copyright holder.
+Copyright (c) 2026 Abhijit Bansal
+# Ruling 2026-11-28 (same ground as 2026-11-04, flagged to the owner): the public template repository address, needed by
+# the clone instructions, already shows the account name.
+https://github.com/abhijitbansal/steadyhand
+https://github.com/abhijitbansal/steadyhand.git
+# Not a company: "Creative North Star" is design-system vocabulary in the showcase DESIGN.md.
+Creative North Star

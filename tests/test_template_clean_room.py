@@ -1,0 +1,49 @@
+"""scripts/template_clean_room.py (phase 3 Task 4, spec 6.5): the exported template, on its own, passes its suites and onboarding."""
+import importlib.util
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+spec = importlib.util.spec_from_file_location("template_clean_room", REPO / "scripts" / "template_clean_room.py")
+clean_room = importlib.util.module_from_spec(spec)
+sys.modules["template_clean_room"] = clean_room  # dataclasses look the module up by name
+spec.loader.exec_module(clean_room)
+
+
+def fake_runner(fail_on: str | None = None, onboard_next: str = "owner"):
+    calls = []
+
+    def run(argv, cwd):
+        calls.append(" ".join(argv))
+        if fail_on and fail_on in " ".join(argv):
+            return subprocess.CompletedProcess(argv, 1, "", "boom")
+        out = json.dumps({"steps": [], "next": onboard_next}) if "onboard" in argv else ""
+        return subprocess.CompletedProcess(argv, 0, out, "")
+
+    run.calls = calls
+    return run
+
+
+def test_steps_run_in_order_and_pass(tmp_path):
+    run = fake_runner()
+    results = clean_room.run_steps(tmp_path, run=run, with_node=False)
+    assert [r.name for r in results] == ["git init", "uv sync", "pytest", "starter", "onboard status", "validate"]
+    assert all(r.ok for r in results)
+    assert any("init --here --starter" in call for call in run.calls)
+
+
+def test_node_steps_are_added_on_request(tmp_path):
+    names = [r.name for r in clean_room.run_steps(tmp_path, run=fake_runner(), with_node=True)]
+    assert {"local tests", "extension tests", "site tests"} <= set(names)  # the hosted site ships since phase 4
+
+
+def test_a_failing_step_stops_the_run_and_fails(tmp_path):
+    results = clean_room.run_steps(tmp_path, run=fake_runner(fail_on="pytest"), with_node=False)
+    assert [r.ok for r in results] == [True, True, False]
+
+
+def test_onboarding_must_point_at_a_setup_step(tmp_path):
+    results = clean_room.run_steps(tmp_path, run=fake_runner(onboard_next=None), with_node=False)
+    assert not results[-1].ok and results[-1].name == "onboard status"

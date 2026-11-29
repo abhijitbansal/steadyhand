@@ -1,0 +1,54 @@
+{
+  "runs": [
+    {
+      "mode": "free",
+      "text": "fintech engineering leaders",
+      "items": [
+        {
+          "company": "Zeta Labs", "title": "VP Engineering", "location": "Remote - US", "url": "https://boards.example.test/zeta/vp-engineering?gh_jid=4417",
+          "source": "web-search", "source_id": "web:zeta:vp-eng", "pay_text": "$210,000 - $260,000 base", "description": "Lead the platform organisation.",
+          "subscores": { "function": 1, "company": 0.8, "title": 1, "location": 1, "team": 0.6 }, "reason": "Platform org at scale; AI-native team."
+        },
+        {
+          "company": "Quill Systems", "title": "Head of Platform Engineering", "location": "New York, NY (hybrid)", "url": "https://careers.example.test/quill/platform-head",
+          "source": "web-search", "source_id": "web:quill:platform", "description": "Own the platform."
+        },
+        {
+          "company": "Orbit Works", "title": "Head of Engineering", "location": "Remote - US", "url": "https://careers.example.test/orbit/head-of-engineering",
+          "source": "web-search", "source_id": "web:orbit:head-eng", "description": "Lead a small team."
+        }
+      ]
+    },
+    {
+      "mode": "alerts",
+      "items": [
+        {
+          "company": "Marlow Health", "title": "Director of Engineering", "location": "Boston, MA", "url": "https://www.linkedin.com/jobs/view/3921",
+          "source": "linkedin-alert", "source_id": "li:3921", "description": "Lead engineering."
+        },
+        {
+          "company": "Bright Foods", "title": "Marketing Coordinator", "location": "Austin, TX", "url": "https://jobs.example.test/bright/3922",
+          "source": "linkedin-alert", "source_id": "li:3922", "description": "Coordinate campaigns."
+        },
+        {
+          "company": "Stone & Co", "title": "Junior Accountant", "location": "Denver, CO", "url": "https://jobs.example.test/stone/3923",
+          "source": "linkedin-alert", "source_id": "li:3923", "description": "Keep the books."
+        }
+      ]
+    },
+    {
+      "mode": "free",
+      "text": "data platform roles",
+      "items": [
+        {
+          "company": "Plant Co", "title": "Head of Data", "location": "Remote", "url": "https://jobs.example.test/plant/7?id=100000",
+          "source": "web-search", "source_id": "web:plant:7", "pay_text": "$100000 base", "reason": "Fits; asked 180,000", "description": "A synthetic posting that carries the example comp figure."
+        }
+      ]
+    }
+  ],
+  "ignored": [
+    { "scope": "company", "company": "Globex", "reason": "Past experience; not a fit", "found_via": "ats" },
+    { "scope": "posting", "company": "Initech", "title": "VP Sales", "source_id": "greenhouse:initech:7", "reason": "Sales, not engineering", "found_via": "ats" }
+  ]
+}

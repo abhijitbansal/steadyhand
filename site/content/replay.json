@@ -1,0 +1,83 @@
+{
+  "alias": "an example company (template fixture)",
+  "steps": [
+    {
+      "key": "discovery",
+      "title": "Discovery",
+      "day": 0,
+      "sources": [
+        "ats"
+      ],
+      "postings_merged": 1
+    },
+    {
+      "key": "requirements",
+      "title": "Requirements",
+      "remote": "hybrid",
+      "location_gate": "pass",
+      "requirements": [
+        {
+          "text": "lead and grow an engineering team",
+          "status": "match"
+        },
+        {
+          "text": "experience with a regulated payments platform",
+          "status": "gap"
+        }
+      ]
+    },
+    {
+      "key": "score",
+      "title": "Score",
+      "weights": {
+        "function": 25,
+        "company": 20,
+        "title": 20,
+        "location": 10,
+        "team": 10
+      },
+      "withheld": [
+        "a private factor"
+      ],
+      "total": 78,
+      "band": "pursue",
+      "gates": []
+    },
+    {
+      "key": "tailoring",
+      "title": "Tailoring",
+      "claims": [
+        {
+          "claim": "Director of Engineering who grew a team from 3 to 12; the group later peaked at 40",
+          "evidence": "\"Title: Director of Engineering.\"; \"Growth arc: started with a team of 3 → built the team to 12 → group peaked at 40.\""
+        },
+        {
+          "claim": "replaced a purchased reporting tool with one the team built",
+          "evidence": "\"Savings: replaced a purchased reporting tool with a team-built one.\""
+        },
+        {
+          "claim": "platform tooling built for the team is now used by 120+ engineers",
+          "evidence": "\"Platform tooling built for the team is now used by 120+ engineers.\""
+        },
+        {
+          "claim": "runs a weekly incident review that cut repeat incidents",
+          "evidence": "\"Runs a weekly incident review that cut repeat incidents.\""
+        },
+        {
+          "claim": "based in Springfield, US",
+          "evidence": "\"Jordan Example · Springfield, US · jordan@example.com\""
+        }
+      ]
+    },
+    {
+      "key": "human_gate",
+      "title": "Human gate",
+      "agent_stopped_at": "Submit",
+      "applied_day": 0,
+      "messages": {
+        "in": 1,
+        "out": 1
+      }
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+# Who this workspace belongs to. /jf-start fills this in with you; you can also edit it by hand.
+# Required:
+display_name: Your Name        # shown on documents and the case-study site
+file_stem: Your-Name           # PDF names: <file_stem>-Resume-<Company>.pdf (letters, digits, hyphens; no Resume/Cover/Letter part)
+# Optional:
+contact_email: null            # shown on the case-study pages when set
+website: null                  # https://<your site>: a link on the case-study pages; null leaves it out
+linkedin: null                 # https://linkedin.com/in/<you>: likewise
+site_url: null                 # https://<your domain> once /jf-site-setup has run; null keeps the case-study site off
+github_handle: null
+pronouns: null                 # how outbound text refers to you; null means your name, never a guessed pronoun
+current_employer: false        # true makes profile/employer.json required (it blocks searching and drafting to your employer)
+master_resume_dir: profile/resumes/master
+show_credit: true              # a small "Built with Steadyhand" link on the hosted pages

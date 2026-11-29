@@ -1,0 +1,1 @@
+Check email reads Gmail for one company and only drafts replies. Dismiss, snooze, or mark a follow-up, then commit and push from the manager.

@@ -1,0 +1,21 @@
+{
+  "sampleRate": 24000,
+  "voice": "af_bella",
+  "sentences": [
+    {
+      "text": "You can run the whole search from the command line.",
+      "start": 0,
+      "end": 3.2
+    },
+    {
+      "text": "An agent in Claude Code finds jobs, scores them, and drafts each résumé and cover letter.",
+      "start": 3.2,
+      "end": 10.125
+    },
+    {
+      "text": "You read them before anything moves.",
+      "start": 10.125,
+      "end": 12.925
+    }
+  ]
+}

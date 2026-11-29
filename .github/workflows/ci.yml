@@ -1,0 +1,139 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.13"
+      - run: uv sync --locked
+      - run: uv run pytest -q
+      - run: uv run jf validate
+      - run: uv run jf guard site/content/story.json site/content/replay.json site/content/diagram/diagram.json site/content/diagram/how-it-works.diagram.json site/content/chrome.json site/content/explainers.json
+
+  # The hosted case-study site ships switched off; its checks run on the fictional fixture workspace, never on your data.
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.13"
+      - run: uv sync --locked
+      - run: uv run jf --root tests/fixtures/site_tracker export --out site/data
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci
+        working-directory: site
+      - run: npm run typecheck
+        working-directory: site
+      - run: npm test
+        working-directory: site
+      - run: npm run build:worker
+        working-directory: site
+      - run: |
+          dirs=(--dir site/.open-next/assets)
+          if [ -d site/.open-next/cache ]; then dirs+=(--dir site/.open-next/cache); fi
+          uv run jf leak-check --data site/data "${dirs[@]}"
+      - run: npx playwright install --with-deps chromium
+        working-directory: site
+      - run: npm run e2e
+        working-directory: site
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: site-test-results
+          path: site/test-results
+
+  local:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # Some local/ tests shell out to `uv run jf ...` (scaffold a workspace, build the owner bundle).
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.13"
+      - run: uv sync --locked
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: local/package-lock.json
+      - run: npm ci
+        working-directory: local
+      - run: npm run typecheck
+        working-directory: local
+      - run: npm test
+        working-directory: local
+      - run: npm run build
+        working-directory: local
+
+  extension:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # jsdom 30 needs Node 22.22.2, 24.15 or newer; "24" resolves to the newest 24.x.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: extension/package-lock.json
+      - run: npm ci
+        working-directory: extension
+      - run: npm test
+        working-directory: extension
+
+  pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.13"
+      - run: uv sync --locked
+      - run: uv run jf guard --quiet-terms pages/index.html pages/guide/index.html pages/src/tools.js pages/src/main.js pages/film/motion.json pages/film-how/motion.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: pages/package-lock.json
+      - run: npm ci
+        working-directory: pages
+      - run: npm run build
+        working-directory: pages
+      # After the build, so the published files themselves are scanned.
+      - run: uv run pytest -q tests/test_pages_public.py
+        env:
+          PAGES_DIST_REQUIRED: "1"

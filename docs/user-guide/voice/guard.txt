@@ -1,0 +1,1 @@
+The system never sends email, never clicks Submit or Easy Apply, never reads the private comp file, and never merges to main. That stays with you.

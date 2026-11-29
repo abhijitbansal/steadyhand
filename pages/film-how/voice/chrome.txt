@@ -1,0 +1,1 @@
+Then you apply. The agent checks the page is live, opens the form in your own Chrome, fills it from your saved answers, and attaches the résumé. It asks you about anything it can't answer. Then it stops. You read the form, and you press submit.

@@ -1,0 +1,1 @@
+Here is how Steadyhand is built. Your whole search lives in plain files on your own machine, in a private git repository you control.

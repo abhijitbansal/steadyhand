@@ -1,0 +1,5 @@
+[
+  {"id": "a1b2", "text": "Director of Engineering, Developer Platform", "hostedUrl": "https://jobs.lever.co/acme/a1b2",
+   "categories": {"location": "Shelbyville, MI", "commitment": "Full-time"}, "workplaceType": "hybrid",
+   "descriptionPlain": "Build the developer platform.", "salaryRange": {"min": 240000, "max": 290000, "currency": "USD", "interval": "per-year-salary"}}
+]

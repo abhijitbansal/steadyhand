@@ -1,0 +1,21 @@
+{
+  "sampleRate": 24000,
+  "voice": "af_bella",
+  "sentences": [
+    {
+      "text": "An agent in Chrome, or the side panel, fills the form from your saved answers.",
+      "start": 0,
+      "end": 5.8
+    },
+    {
+      "text": "Neither presses submit.",
+      "start": 5.8,
+      "end": 7.925
+    },
+    {
+      "text": "You do.",
+      "start": 7.925,
+      "end": 9.35
+    }
+  ]
+}

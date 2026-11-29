@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "jf-site",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-09-15",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  // The case-study site ships switched off: no route, no database id, no account values. docs/site/runbook.md
+  // walks you through filling them in. Choose one address:
+  //   - a custom domain: add one routes entry for <your domain> with custom_domain true (runbook section 3) and keep workers_dev false;
+  //   - a *.workers.dev address: set workers_dev to true and add no route.
+  "workers_dev": false,
+  "preview_urls": false,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "jf-site",
+      // The id `wrangler d1 create jf-site` prints. Until then the placeholder keeps local runs (wrangler d1 ... --local) working.
+      "database_id": "REPLACE-WITH-YOUR-D1-DATABASE-ID",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [{ "binding": "DOCS", "bucket_name": "jf-site-docs" }],
+  "observability": { "enabled": true }
+}

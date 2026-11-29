@@ -1,0 +1,1 @@
+You can run the whole search from the command line. An agent in Claude Code finds jobs, scores them, and drafts each résumé and cover letter. You read them before anything moves.

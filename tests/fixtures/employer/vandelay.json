@@ -1,0 +1,8 @@
+{
+  "name": "Vandelay Industries",
+  "domains": ["vandelay.example", "vandelayindustries.example"],
+  "name_label": "vandelay",
+  "brand_words": ["vandelay", "vandelayindustries", "vandelaylatex"],
+  "company_words": ["vandelay", "vandelaylatex"],
+  "outreach_cleared": false
+}

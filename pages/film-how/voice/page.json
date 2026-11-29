@@ -1,0 +1,21 @@
+{
+  "sampleRate": 24000,
+  "voice": "af_bella",
+  "sentences": [
+    {
+      "text": "That page holds the résumé and cover letter written for that one company, and the résumé downloads as a PDF.",
+      "start": 0,
+      "end": 7.95
+    },
+    {
+      "text": "The same link is printed in both documents.",
+      "start": 7.95,
+      "end": 11.325
+    },
+    {
+      "text": "There is no login, so anyone with the link can open it, until you revoke it.",
+      "start": 11.325,
+      "end": 16.825
+    }
+  ]
+}

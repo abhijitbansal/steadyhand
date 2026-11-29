@@ -1,0 +1,16 @@
+{
+  "sampleRate": 24000,
+  "voice": "af_bella",
+  "sentences": [
+    {
+      "text": "Replies are drafted in Gmail, not sent.",
+      "start": 0,
+      "end": 3.525
+    },
+    {
+      "text": "You read each one, and you send it.",
+      "start": 3.525,
+      "end": 6.175
+    }
+  ]
+}

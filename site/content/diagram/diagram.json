@@ -1,0 +1,43 @@
+{
+  "title": "How the job search system works",
+  "groups": [
+    { "id": "agents", "label": "Agent pipeline" },
+    { "id": "checks", "label": "Checks before anything leaves" },
+    { "id": "site", "label": "This page" }
+  ],
+  "nodes": [
+    { "id": "sources", "label": "Job boards and alerts", "detail": "Public job boards, alert emails and a read-only browse of listings. Postings are normalized and duplicates merged into one job." },
+    { "id": "score", "label": "Scoring agent", "group": "agents", "detail": "A weighted rubric with hard gates. Every score carries written reasons; Jordan picks what to pursue." },
+    { "id": "facts", "label": "Fact sheet", "detail": "The single source of truth. Every claim in a resume or cover note traces to a line here." },
+    { "id": "tailor", "label": "Tailoring agent", "group": "agents", "detail": "Drafts the resume and cover note from the fact sheet, with a claims map tying each line to its source." },
+    { "id": "guard", "label": "Guard", "group": "checks", "detail": "Deterministic rules: rejects any money figure not in the fact sheet and any listed private or confidential terms in outbound text." },
+    { "id": "review", "label": "Second reviewer", "group": "checks", "detail": "A fresh-context AI reviewer checks every claim against the fact sheet before anything goes out." },
+    { "id": "human", "label": "Jordan", "tone": "accent", "detail": "The agent stops at the form. Jordan reviews, edits and presses submit." },
+    { "id": "tracker", "label": "Validated tracker", "detail": "Every job, message and follow-up. Writes go through a validating command line; tests run on every pull request." },
+    { "id": "export", "label": "Export and leak check", "group": "site", "detail": "A fail-closed export strips private fields; a leak check scans the built site for anything that should not be public." },
+    { "id": "page", "label": "Case study page", "group": "site", "detail": "Served behind a private link: aggregate counts, plus the documents for this link." }
+  ],
+  "edges": [
+    { "from": "sources", "to": "score", "label": "new postings" },
+    { "from": "score", "to": "tailor", "label": "Jordan picks to pursue" },
+    { "from": "facts", "to": "tailor", "label": "traced claims", "style": "dashed" },
+    { "from": "tailor", "to": "guard", "label": "drafts" },
+    { "from": "guard", "to": "review", "label": "clean text" },
+    { "from": "review", "to": "human", "label": "ready to review" },
+    { "from": "human", "to": "tracker", "label": "submits, then recorded" },
+    { "from": "tracker", "to": "export", "label": "exports on deploy" },
+    { "from": "export", "to": "page", "label": "counts and this link's documents" }
+  ],
+  "beats": [
+    { "title": "A posting comes in", "from": "sources", "to": "score", "caption": "Pulled from public boards and alert emails, duplicates merged." },
+    { "title": "Jordan picks what to pursue", "from": "score", "to": "tailor", "caption": "Scores come with written reasons; a person decides what moves on." },
+    { "title": "Claims come from one source", "from": "facts", "to": "tailor", "caption": "Every line of the resume traces to the fact sheet." },
+    { "title": "The guard checks the draft", "from": "tailor", "to": "guard", "caption": "Deterministic rules around a probabilistic step." },
+    { "title": "A second reviewer reads it", "from": "guard", "to": "review", "caption": "Fresh context, every claim checked again." },
+    { "title": "A person decides", "from": "review", "to": "human", "caption": "The agent never presses Submit." },
+    { "title": "Everything is recorded", "from": "human", "to": "tracker", "caption": "Through a validating command line, with tests in CI." },
+    { "title": "The tracker is exported", "from": "tracker", "to": "export", "caption": "Fail-closed: private fields never leave." },
+    { "title": "Only this link's view reaches you", "from": "export", "to": "page", "caption": "Aggregate counts, plus the documents for this link; a leak check scans the build." },
+    { "title": "The whole loop", "whole": true, "caption": "Narrow tools, checks before anything leaves, a person at every irreversible step." }
+  ]
+}

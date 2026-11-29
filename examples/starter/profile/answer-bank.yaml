@@ -1,0 +1,63 @@
+# Your standing answers for application forms. profile/application-answers.md is generated from this file:
+# edit here (or with `uv run jf bank add|set`), then `uv run jf bank render`.
+# Core entries start as always-ask with no value; /jf-start (or jf bank set) gives each a value and policy fill.
+# The salary entry's value stays null here: type the figure in your own terminal with `uv run jf bank set-comp`.
+version: 1
+entries:
+  - key: full-name
+    question: Full name
+    labels: ['(?:full |legal |your )?name']
+    value: null
+    policy: always-ask
+  - key: email
+    question: Email
+    labels: ['(?:your )?e-?mail(?: address)?']
+    value: null
+    policy: always-ask
+  - key: phone
+    question: Phone
+    labels: ['(?:your )?(?:mobile |cell )?phone(?: number)?']
+    value: null
+    policy: always-ask
+  - key: linkedin
+    question: LinkedIn
+    labels: ['linkedin.*']
+    value: null
+    policy: always-ask
+  - key: work-authorization
+    question: Are you legally authorized to work in this country?
+    labels: ['.*(?:legally )?authori[sz]ed to work.*', '.*work authori[sz]ation.*']
+    value: null
+    policy: always-ask
+  - key: visa-sponsorship
+    question: Require visa sponsorship now or in future?
+    labels: ['.*sponsorship.*']
+    value: null
+    policy: always-ask
+  - key: relocate
+    question: Willing to relocate?
+    labels: ['(?!.*(?:assistance|package|reimburs|support|require|stipend|benefit)).*relocat.*']
+    value: null
+    policy: always-ask
+  - key: salary-expectation
+    question: Salary expectations
+    labels: ['(?:expected |desired )?salary(?: expectations?)?']
+    value: null
+    policy: always-ask
+    comp: true
+    note: The figure lives only in your private answers file (uv run jf bank set-comp). Never in outbound text or a tracked file.
+  - key: eeo-gender
+    question: 'EEO: gender'
+    labels: ['gender(?: identity)?', 'what is your gender']
+    value: null
+    policy: never-fill
+  - key: eeo-veteran
+    question: 'EEO: veteran status'
+    labels: ['(?:protected )?veteran(?: status)?']
+    value: null
+    policy: never-fill
+  - key: employment-agreement
+    question: Employment agreement / post-employment restrictions
+    labels: ['.*(?:non-?compete|non-?solicit|post-?employment|restrictive covenant|employment agreement).*']
+    value: null
+    policy: never-fill

@@ -249,7 +249,7 @@ export function createAttachActions(app, { openForm, render, flagFields, verify 
         await assertCurrent(app, snap, CHANGED);
       }
       const asked = planFields(fields);
-      const plan = asked.length === 0 ? [] : await app.client.fillPlan(snap.job.id, planAts(snap.job), asked);
+      const plan = asked.length === 0 ? [] : await app.client.fillPlan(snap.job.id, planAts(snap.job, snap.url), asked);
       await assertCurrent(app, snap, CHANGED);
       const counts = await writeFill(snap, page, fields, plan, attach.attached);
       fill.attach = { ...attach, done: true, counts: { filled: counts.filledIds.length, attached: counts.attachedCount, already: counts.alreadyCount, need: counts.needCount + attach.review.length }, linkCheck: null };

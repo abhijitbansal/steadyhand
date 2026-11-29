@@ -89,7 +89,7 @@ describe("countFormFields", () => {
     const env = withFrame({ hasAccess: true });
     expect(await countFormFields(env.chrome, 11)).toEqual([{ frameId: 0, count: 0, origin: "https://boards.greenhouse.io" }, { frameId: 7, count: 3, origin: "https://www.comeet.co" }]);
     expect(env.scripts[0].target).toEqual({ tabId: 11, allFrames: true });
-    expect(env.scripts[0].files).toEqual(["src/dom.js", "src/labels.js", "src/fill.js", "src/attach.js"]);
+    expect(env.scripts[0].files).toEqual(["src/dom.js", "src/labels.js", "src/fill.js", "src/combo.js", "src/attach.js"]);
   });
 
   it("skips a frame the extension holds no access to (Chrome skips it too)", async () => {

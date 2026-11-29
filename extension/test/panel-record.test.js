@@ -36,10 +36,10 @@ describe("mark applied", () => {
     expect(env.q("select[name=cover]").value).toBe("none");
   });
 
-  it("a job with no ats lets the applicant choose, defaulting to custom", async () => {
+  it("a job with no ats preselects the vendor of the page host (greenhouse here) and lets the applicant choose", async () => {
     const jobs = JOBS.map((j) => (j.id === "acme-ceo" ? { ...j, ats: null } : j));
     const env = await ready({ jobs });
-    expect(env.q("select[name=ats]").value).toBe("custom");
+    expect(env.q("select[name=ats]").value).toBe("greenhouse"); // the test page is on boards.greenhouse.io
     expect([...env.q("select[name=ats]").options].map((o) => o.value)).toContain("workday");
   });
 
@@ -160,7 +160,8 @@ describe("mark applied", () => {
     await env.mount();
     setChecked(env.q("input[name=confirm]"), true);
     click(env.q("button[data-action=record]"));
-    await vi.waitFor(() => expect(env.q("[data-role=record-error]")).not.toBeNull());
+    await vi.waitFor(() => expect(env.q("[data-role=record-no-fields]")).not.toBeNull());
+    expect(env.q("[data-role=record-error]")).toBeNull();
     expect(env.callsTo("/api/ext/record")).toEqual([]);
   });
 
@@ -182,8 +183,7 @@ describe("Details keep what the applicant chose (the 2026-11-27 Acme report: the
     env.app = await env.mount();
     setChecked(env.q("input[name=confirm]"), true);
     click(env.q("button[data-action=record]"));
-    await vi.waitFor(() => expect(env.q("[data-role=record-error]")).not.toBeNull());
-    expect(env.q("[data-role=record-error]").textContent).toContain("Nothing to record yet");
+    await vi.waitFor(() => expect(env.q("[data-role=record-no-fields]")).not.toBeNull());
     return env;
   };
   const section = (env) => env.q("[data-role=record-section]").textContent;
@@ -216,7 +216,7 @@ describe("Details keep what the applicant chose (the 2026-11-27 Acme report: the
     const next = "https://boards.greenhouse.io/acme/jobs/101?step=2";
     env.navigate(next);
     env.chrome.tabs.onUpdated.emit(11, { url: next }, env.tab);
-    await vi.waitFor(() => expect(env.q("[data-role=record-error]")).toBeNull()); // the panel moved to the new address
+    await vi.waitFor(() => expect(env.q("[data-role=record-no-fields]")).toBeNull()); // the panel moved to the new address
     expect(env.q("select[name=ats]").value).toBe("workday");
     expect(section(env)).toContain("Details: workday, ats, cover letter none");
   });

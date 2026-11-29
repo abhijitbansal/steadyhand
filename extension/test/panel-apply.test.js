@@ -41,7 +41,7 @@ describe("a tab the Apply button opened", () => {
     await env.mount();
     await vi.waitFor(() => expect(plan(env).length).toBeGreaterThan(0));
     const injected = env.scripts.filter((call) => call.func).map((call) => call.func.toString());
-    expect(injected.every((code) => !/applyPlan/.test(code))).toBe(true);
+    expect(injected.every((code) => !/applyPlan|applyAll/.test(code))).toBe(true);
     expect(env.callsTo("/api/ext/record")).toEqual([]);
     expect(env.callsTo("/api/ext/bind")).toEqual([]);
   });

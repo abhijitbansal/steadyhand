@@ -11,7 +11,6 @@ import { COMPANY_MATCH, PRE_SUBMIT, coverChoices, isRecorded, manualCoverFor, pl
 import { manualRows, rowsFromSnapshot } from "./record.js";
 import { TabChanged, assertCurrent, isCurrent, setNotice, takeSnapshot } from "./snapshot.js";
 
-const NOTHING = "Nothing to record yet: no field on this page holds a value.";
 /** The server's code for a one-tap record of a job that is already applied (or later). */
 export const ALREADY_RECORDED_CODE = "already-recorded";
 export const ALREADY_RECORDED = "This application is already recorded, so nothing was recorded again. The job list was refreshed.";
@@ -42,7 +41,7 @@ export function createRecordActions(app, { openForm }) {
     const fields = await page.scan(); // a fresh scan: the form may have moved on since the last one
     await assertCurrent(app, snap, CHANGED);
     if (fields.length === 0) return { rows: [], notCaptured: 0 };
-    const plan = await app.client.fillPlan(snap.job.id, planAts(snap.job), planFields(fields));
+    const plan = await app.client.fillPlan(snap.job.id, planAts(snap.job, snap.url), planFields(fields));
     await assertCurrent(app, snap, CHANGED);
     const seen = await page.readBack(fields.map((field) => field.id));
     await assertCurrent(app, snap, CHANGED);
@@ -82,7 +81,7 @@ export function createRecordActions(app, { openForm }) {
     const rec = state.record;
     if (!rec.confirmed || rec.busy || rec.done || !rec.saved || !state.match || !state.tab || isRecorded(state.match.job)) return;
     const snap = takeSnapshot(app);
-    Object.assign(rec, { busy: true, missing: null, error: "", errorLines: [], result: null });
+    Object.assign(rec, { busy: true, missing: null, error: "", errorLines: [], result: null, noFields: false });
     state.notice = null;
     app.rerender("job");
     app.rerender("record");
@@ -132,7 +131,7 @@ export function createRecordActions(app, { openForm }) {
     const coverFile = COVER_NAME.test(rec.manual.cover) ? rec.manual.cover : "";
     const { rows, dropped } = manualRows({ resume: resumes[0], coverFile, answers: rec.manual.answers });
     rec.manual.dropped = dropped;
-    Object.assign(rec, { busy: true, missing: null, error: "", errorLines: [], result: null });
+    Object.assign(rec, { busy: true, missing: null, error: "", errorLines: [], result: null, noFields: false });
     state.notice = null;
     app.rerender("job");
     app.rerender("record");
@@ -162,14 +161,14 @@ export function createRecordActions(app, { openForm }) {
     if (!rec.confirmed || rec.busy || rec.done || !state.match || !state.tab || isRecorded(state.match.job)) return;
     const snap = takeSnapshot(app);
     const how = state.match.how;
-    Object.assign(rec, { busy: true, missing: null, error: "", errorLines: [], result: null });
+    Object.assign(rec, { busy: true, missing: null, error: "", errorLines: [], result: null, noFields: false });
     state.notice = null;
     app.rerender("job");
     app.rerender("record");
     try {
       const { rows, notCaptured } = await collectRows(snap);
       if (rows.length === 0) {
-        rec.error = NOTHING;
+        rec.noFields = true; // not a failure: the view says so as a note and points to the records it offers
         await offerManual(snap); // nothing to read back and no snapshot of the filled form: the applicant may describe what was sent
         return;
       }

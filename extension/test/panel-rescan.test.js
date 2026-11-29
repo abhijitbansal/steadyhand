@@ -9,7 +9,7 @@ import { JOBS, TAB_URL, click, makeEnv } from "./panel-env.js";
 const TAB_ID = 11;
 const other = { id: 21, windowId: 3, url: "https://news.example.test/", title: "News", status: "complete" };
 const rows = (env) => env.qa("[data-role=plan-row]").map((row) => row.dataset.label);
-const wrote = (env) => env.scripts.some((call) => call.func && /applyPlan|attachFile/.test(String(call.func)));
+const wrote = (env) => env.scripts.some((call) => call.func && /applyPlan|applyAll|attachFile/.test(String(call.func)));
 
 /** A panel that has scanned the page once, with another tab to go to. */
 async function scanned(options = {}) {

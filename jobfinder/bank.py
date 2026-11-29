@@ -340,15 +340,23 @@ def _pick(options: list[str], wanted: str) -> str | None:
     return next((option for option in options if _fold(option) == folded), None)
 
 
-def _choose_option(entry: Entry, ats: str | None, options: list[str]) -> str | None:
-    """ats_options preference order (vendor, then any vendor), exact value, then nearest text unless fallback=ask."""
+def option_texts(entry: Entry, ats: str | None) -> list[str]:
+    """The option texts an entry's value may appear as, in preference order: the vendor's ats_options, then any vendor's,
+    then the value itself; each text once. For a dropdown whose options are not known until it opens (the page matches
+    one of these exactly, never a nearest text)."""
     canonical = entry.value or ""
-    preferred = [
+    texts = [
         text
         for vendor in (ats, ANY_VENDOR) if vendor
         for text in entry.ats_options.get(vendor, {}).get(canonical, [])
-    ]
-    for text in preferred + [canonical]:
+    ] + ([canonical] if canonical else [])
+    return list(dict.fromkeys(text for text in texts if isinstance(text, str) and text.strip()))
+
+
+def _choose_option(entry: Entry, ats: str | None, options: list[str]) -> str | None:
+    """ats_options preference order (vendor, then any vendor), exact value, then nearest text unless fallback=ask."""
+    canonical = entry.value or ""
+    for text in option_texts(entry, ats):
         chosen = _pick(options, text)
         if chosen:
             return chosen

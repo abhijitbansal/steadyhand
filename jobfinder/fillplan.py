@@ -8,10 +8,14 @@ hit on a comp entry or on any entry whose policy is not `fill` (always-ask, neve
 carries no key, so nothing offers to copy it: a fuzzy match never releases a value. No or ambiguous match is
 `manual`. Label matching is `bank.resolve`; nothing here re-matches labels.
 
-Contract for the extension: `widget` is one of the exact lowercase names text, textarea, select, radio (fillable)
-or any other exact string such as checkbox (copy only); "Text", " text" and "TEXT" are not normalised and never
-fill. Field ids must be unique. Labels over MAX_LABEL_CHARS are `manual`. For select and radio fields use
-`chosen_option`, not `value`: they can differ (ats_options maps the banked value to the form's option text).
+Contract for the extension: `widget` is one of the exact lowercase names text, textarea, select, radio, react-select,
+typeahead (fillable) or any other exact string such as checkbox (copy only); "Text", " text" and "TEXT" are not
+normalised and never fill. Field ids must be unique. Labels over MAX_LABEL_CHARS are `manual`. For select and radio
+fields use `chosen_option`, not `value`: they can differ (ats_options maps the banked value to the form's option text).
+A react-select or typeahead lists its options only once it opens (owner ruling 2026-11-28): with no scanned options,
+a `fill` item carries `option_texts`, the texts the banked value may appear as in preference order, and the page
+commits an option whose text equals one of them exactly, never a nearest one. `option_texts` is null on every
+other item.
 """
 from __future__ import annotations
 
@@ -20,7 +24,8 @@ import sys
 
 from . import bank, private_answers
 
-FILLABLE_WIDGETS = frozenset({"text", "textarea", "select", "radio"})
+COMBO_WIDGETS = frozenset({"react-select", "typeahead"})
+FILLABLE_WIDGETS = frozenset({"text", "textarea", "select", "radio"}) | COMBO_WIDGETS
 OPTION_WIDGETS = frozenset({"select", "radio"})
 FIELD_KEYS = ("id", "label", "widget", "options")
 MAX_LABEL_CHARS = 1000
@@ -48,10 +53,10 @@ def _validate_field(index: int, item, seen_ids: set) -> None:
         raise bank.BankError(f"{where}: options must be null or a list of strings")
 
 
-def _item(field: dict, action: str, key=None, value=None, chosen=None, reason="") -> dict:
+def _item(field: dict, action: str, key=None, value=None, chosen=None, reason="", texts=None) -> dict:
     return {
         "id": field["id"], "label": field["label"], "widget": field["widget"], "action": action,
-        "key": key, "value": value, "chosen_option": chosen, "reason": reason,
+        "key": key, "value": value, "chosen_option": chosen, "option_texts": texts, "reason": reason,
     }
 
 
@@ -59,7 +64,8 @@ def _plan_one(field: dict, ats: str | None, the_bank: bank.Bank) -> dict:
     widget, options = field["widget"], field.get("options")
     if len(field["label"]) > MAX_LABEL_CHARS:
         return _item(field, "manual", reason=f"label too long (over {MAX_LABEL_CHARS} characters): not matched")
-    needs_options = widget in OPTION_WIDGETS
+    is_combo = widget in COMBO_WIDGETS
+    needs_options = widget in OPTION_WIDGETS or (is_combo and options is not None)
     offered = {field["label"]: options} if needs_options and options is not None else None
     result = bank.resolve([field["label"]], ats, offered, bank=the_bank)[0]
     key, status = result["key"], result["status"]
@@ -80,6 +86,11 @@ def _plan_one(field: dict, ats: str | None, the_bank: bank.Bank) -> dict:
         return _item(field, "copy", key, reason=f"widget {widget or '(none)'} is not autofilled: copy the answer")
     if needs_options and result["chosen_option"] is None:
         return _item(field, "copy", key, reason="no offered options to choose from: copy the answer")
+    if is_combo:
+        texts = [result["chosen_option"]] if needs_options else bank.option_texts(entry, ats)
+        if not texts:
+            return _item(field, "copy", key, reason="no option text to look for: copy the answer")
+        return _item(field, "fill", key, result["value"], result["chosen_option"], "exact bank match, policy fill", texts)
     return _item(field, "fill", key, result["value"], result["chosen_option"], "exact bank match, policy fill")
 
 

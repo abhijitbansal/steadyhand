@@ -23,11 +23,11 @@ describe("scan and plan", () => {
     expect(env.callsTo("/api/ext/fillplan")).toEqual([]);
   });
 
-  it("injects dom.js, labels.js, fill.js, attach.js in that order into the top frame, isolated world", async () => {
+  it("injects dom.js, labels.js, fill.js, combo.js, attach.js in that order into the top frame, isolated world", async () => {
     const env = await scanned();
     expect(env.injections.length).toBeGreaterThan(0);
     for (const injection of env.injections) {
-      expect(injection.files).toEqual(["src/dom.js", "src/labels.js", "src/fill.js", "src/attach.js"]);
+      expect(injection.files).toEqual(["src/dom.js", "src/labels.js", "src/fill.js", "src/combo.js", "src/attach.js"]);
       expect(injection.target).toEqual({ tabId: 11, frameIds: [0] });
       expect(injection.world).toBeUndefined();
     }

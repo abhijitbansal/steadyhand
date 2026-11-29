@@ -16,6 +16,13 @@ describe("buildRecordRows", () => {
     const rows = buildRecordRows(plan, { "jf-1": " united  states", "jf-2": "No" }, [field("jf-1", "Country", "select"), field("jf-2", "Sponsor", "radio")]);
     expect(rows.map((r) => [r.source, r.read_back, r.value])).toEqual([["bank", true, "United States"], ["bank", true, "No"]]);
   });
+  it("a dropdown filled from option_texts records the option text the page committed, as a bank row", () => {
+    const plan = [item("jf-1", "Work from", "typeahead", { key: "work-country", value: "United States", option_texts: ["1 - United States", "United States"] })];
+    const rows = buildRecordRows(plan, { "jf-1": "1 - united states" }, [field("jf-1", "Work from", "typeahead")]);
+    expect(rows).toEqual([{ label: "Work from", type: "typeahead", value: "1 - united states", source: "bank", canonical_key: "work-country", read_back: true }]);
+    const other = buildRecordRows(plan, { "jf-1": "2 - Canada" }, [field("jf-1", "Work from", "typeahead")]);
+    expect(other.map((r) => [r.source, r.value])).toEqual([["user", "2 - Canada"]]);
+  });
   it("filled but the page holds nothing is assumed with read_back false (written, unconfirmed)", () => {
     const rows = buildRecordRows([item("jf-1", "Email", "text", { key: "email", value: "a@b.test" })], { "jf-1": "" }, [field("jf-1", "Email", "text")]);
     expect(rows).toEqual([{ label: "Email", type: "text", value: "a@b.test", source: "assumed", canonical_key: "email", read_back: false }]);
@@ -125,6 +132,10 @@ describe("plannedAnswerHeld", () => {
     expect(plannedAnswerHeld(choice, "united  states")).toBe(true);
     expect(plannedAnswerHeld(choice, ["United States"])).toBe(false);
     expect(plannedAnswerHeld(choice, undefined)).toBe(false);
+    const combo = item("jf-3", "Work from", "react-select", { value: "United States", option_texts: ["1 - United States", "United States"] });
+    expect(plannedAnswerHeld(combo, "1 - United States")).toBe(true);
+    expect(plannedAnswerHeld(combo, "united states")).toBe(true);
+    expect(plannedAnswerHeld(combo, "2 - Canada")).toBe(false);
   });
 });
 

@@ -166,6 +166,11 @@ export function createClient(base, token, fetchImpl = (...args) => fetch(...args
     candidateDecide: (run, item, decision, reason) => post("/api/ext/candidate-decide", { run, item, decision, ...(reason ? { reason } : {}), confirm: true }),
     /** "Add this page as a job": one candidate from the tab's title, company, address and the page text read on the applicant's click. No run. */
     pageCandidate: ({ title, company, url, text }) => post("/api/ext/page-candidate", { title, company, url, text, confirm: true }),
+    /**
+     * Save to bank (owner request 2026-11-28): one new bank entry for a form question no entry matches, from the applicant's own answer
+     * on their click. The manager makes the key, refuses pay and sensitive questions and caps the day; it answers { ok, key }, never the value.
+     */
+    bankAdd: (label, value) => post("/api/ext/bank-add", { label, value, confirm: true }),
     /** "Check again": the server asks the hosted site whether the job's case-study link is live (never from its cache). */
     linkCheck: (job) => post("/api/ext/link-check", { job }),
     /**

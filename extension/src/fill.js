@@ -17,7 +17,9 @@
  *
  * Hard limits: it never touches a checkbox or file input, never calls click() on anything, never dispatches a click,
  * never submits or navigates, and writes nothing on a LinkedIn page (every item is skipped as "linkedin"; the panel
- * refuses there too). A plan that names the wrong widget for an element is refused, not obeyed.
+ * refuses there too). A plan that names the wrong widget for an element is refused, not obeyed. A react-select or
+ * typeahead item is never filled here: combo.js commits those (owner ruling 2026-11-28) and uses planTarget below
+ * for the same presence, usability and same-question checks.
  *
  * highlight(doc, items) outlines the plan items the applicant must handle (action suggest, manual or copy) through one
  * data-jf-flag attribute and one <style id="jf-highlight-style">; clearHighlights(doc) removes both. See below.
@@ -143,22 +145,28 @@
     return els.every(function (el) { return entry.els.indexOf(el) !== -1 || dom.unusableReason(el, ctx.cache) !== ""; });
   }
 
+  /** The element(s) a plan item names, checked: present, unique (radios aside), usable and still the same question. */
+  function targetOf(doc, item, ctx) {
+    var els = dom.elementsFor(doc, item.id);
+    if (els.length === 0) return { els: els, reason: "field is no longer on the page" };
+    if (item.widget === "radio") {
+      var allRadios = els.every(function (el) { return el.tagName === "INPUT" && inputType(el) === "radio"; });
+      if (!allRadios) return { els: els, reason: "plan says radio but the element is not" };
+    } else {
+      if (els.length > 1) return { els: els, reason: "more than one element carries this id" };
+      var reason = dom.unusableReason(els[0], ctx.cache);
+      if (reason) return { els: els, reason: "field is " + reason };
+    }
+    return { els: els, reason: isSameField(item, els, ctx) ? "" : STALE };
+  }
+
   function fillOne(win, doc, item, ctx) {
     if (item.action !== "fill") return 'action is "' + describe(item.action) + '", not fill';
     if (!FILLABLE[item.widget]) return 'widget "' + describe(item.widget) + '" is never autofilled';
-    var els = dom.elementsFor(doc, item.id);
-    if (els.length === 0) return "field is no longer on the page";
-    var isRadio = item.widget === "radio";
-    if (isRadio) {
-      var allRadios = els.every(function (el) { return el.tagName === "INPUT" && inputType(el) === "radio"; });
-      if (!allRadios) return "plan says radio but the element is not";
-    } else {
-      if (els.length > 1) return "more than one element carries this id";
-      var reason = dom.unusableReason(els[0], ctx.cache);
-      if (reason) return "field is " + reason;
-    }
-    if (!isSameField(item, els, ctx)) return STALE;
-    if (isRadio) return fillRadio(win, els, item, ctx.forMap(), ctx.cache, ctx.overwrite);
+    var target = targetOf(doc, item, ctx);
+    if (target.reason) return target.reason;
+    var els = target.els;
+    if (item.widget === "radio") return fillRadio(win, els, item, ctx.forMap(), ctx.cache, ctx.overwrite);
     if (item.widget === "select") return fillSelect(win, els[0], item, ctx.overwrite);
     return fillText(win, els[0], item, ctx.overwrite);
   }
@@ -166,6 +174,26 @@
   /** A plan value as text for a reason string, without ever calling a page-supplied toString. */
   function describe(value) {
     return typeof value === "string" ? value.slice(0, 40) : typeof value;
+  }
+
+  function newContext(doc, opts) {
+    var forMap = null;
+    var fields = null;
+    return {
+      cache: new Map(),
+      overwrite: !!(opts && opts.overwrite === true),
+      forMap: function () { return forMap || (forMap = dom.labelForMap(doc)); },
+      // A dry scan of the page as it is NOW. A write can run page handlers that relabel or remove later fields, so the
+      // scan is dropped after every write and taken again before the next item is checked.
+      fields: function () { return fields || (fields = jf.describeFields(doc)); },
+      forget: function () { fields = null; },
+    };
+  }
+
+  /** { els, reason } for one plan item, from a fresh dry scan: reason "" when the item still names one usable field. */
+  function planTarget(doc, item) {
+    if (!item || typeof item !== "object") return { els: [], reason: "plan item is not an object" };
+    return targetOf(doc, item, newContext(doc, null));
   }
 
   function applyPlan(doc, plan, opts) {
@@ -178,17 +206,7 @@
       return { filled: filled, skipped: skipped };
     }
     var win = doc.defaultView;
-    var forMap = null;
-    var fields = null;
-    var ctx = {
-      cache: new Map(),
-      overwrite: !!(opts && opts.overwrite === true),
-      forMap: function () { return forMap || (forMap = dom.labelForMap(doc)); },
-      // A dry scan of the page as it is NOW. A write can run page handlers that relabel or remove later fields, so the
-      // scan is dropped after every write and taken again before the next item is checked.
-      fields: function () { return fields || (fields = jf.describeFields(doc)); },
-      forget: function () { fields = null; },
-    };
+    var ctx = newContext(doc, opts);
     plan.forEach(function (item) {
       if (!item || typeof item !== "object") return skip(skipped, "", "plan item is not an object");
       if (filled.indexOf(item.id) !== -1) return skip(skipped, item.id, "this field was already filled by an earlier plan item");
@@ -330,6 +348,7 @@
   }
 
   root.__jf.applyPlan = applyPlan;
+  root.__jf.planTarget = planTarget;
   root.__jf.highlight = highlight;
   root.__jf.clearHighlights = clearHighlights;
   root.__jf.readBack = readBack;

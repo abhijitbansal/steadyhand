@@ -231,9 +231,9 @@ export const HELP_SECTIONS = [
       },
       {
         name: "Fill N exact matches",
-        does: "After a scan, fills only the fields whose label matches an answer exactly, and reads them back. It appears when there is at least one such field.",
+        does: "After a scan, fills only the fields whose label matches an answer exactly, and reads them back. It appears when there is at least one such field. A dropdown that lists its options only when opened (react-select, typeahead) is filled by typing the answer into its box, moving the highlight onto the option whose text is exactly that answer, and pressing Enter; when no option matches, or the page does not keep it, the box is cleared and the field is listed with a Copy button.",
         disabledWhen: "While a scan or fill is going.",
-        never: "Never fills a fuzzy match, a copy-only answer, a checkbox or a consent, and never writes on LinkedIn.",
+        never: "Never fills a fuzzy match, a copy-only answer, a checkbox or a consent, never picks a dropdown option that only resembles the answer, never clicks (Enter, ArrowDown and Escape in a dropdown's own box are the only keys it sends), and never writes on LinkedIn.",
       },
     ],
   },
@@ -246,6 +246,12 @@ export const HELP_SECTIONS = [
         name: "Copy",
         does: "Puts one answer on the clipboard so you can paste it yourself. It is how copy-only answers (such as pay) reach the form.",
         never: "Never types a copy-only answer into the page.",
+      },
+      {
+        name: "Save to bank",
+        does: "Under a Fill yourself question that no answer in your bank matches: type your answer and press it to add one entry to your answer bank (fill policy, the question as its label). The page is then planned again, so the field can be filled from the new entry. At most 30 a day from the panel (JF_EXT_BANK_ADDS_PER_DAY).",
+        disabledWhen: "While an answer is being saved. Not offered for pay, compensation or identifier questions (SSN, date of birth, bank or passport numbers), checkboxes or file uploads.",
+        never: "Never saves without your press, never saves a pay or sensitive question, and the manager refuses an answer that equals the pay figure or a withheld answer.",
       },
       {
         name: "Overwrite",
@@ -306,7 +312,7 @@ export const HELP_SECTIONS = [
       },
       {
         name: "Record application",
-        does: "Reads the form as it is now, sends the answers to the manager, and says which lines were written. It reminds you that the repo commit is a separate step.",
+        does: "Reads the form as it is now, sends the answers to the manager, and says which lines were written. It reminds you that the repo commit is a separate step. On a page with no form fields (the confirmation page) it records nothing and says so in a note, and offers Record the saved answers and the record without field values below; once the job is recorded, only already recorded is shown.",
         disabledWhen: "Until the box above is ticked, while it is working, and when the job is already recorded. If the job is not tailored yet, it lists what is missing and records nothing.",
         never: "Never submits the application. In the logged message and on every page, a pay answer shows its label but not its value; the record file (fields.yaml) keeps what was submitted and no page shows it. Identifiers such as a social security number or a date of birth are saved as [redacted].",
       },

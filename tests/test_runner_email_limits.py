@@ -357,7 +357,10 @@ def test_the_real_guard_passes_a_clean_draft_and_refuses_one_with_a_comp_term(mo
 
 def test_the_real_guard_failing_to_run_refuses_the_draft(monkeypatch):
     monkeypatch.setattr(hook, "_run_guard", REAL_GUARD)
-    (PROJECT / "profile" / "fact-sheet.md").unlink()  # jf guard exits 2 without it
+    # A terms file jf cannot read makes jf guard exit 2 (a missing fact sheet no longer does: it only cites nothing).
+    terms = PROJECT / "profile" / "confidential-terms.txt"
+    terms.unlink(missing_ok=True)
+    terms.mkdir()
     assert "could not be run" in hook.denial(draft(), EMAIL)
 
 

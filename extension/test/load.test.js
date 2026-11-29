@@ -7,7 +7,7 @@ describe("classic-script loading", () => {
   it("evaluating the files as classic scripts exposes globalThis.__jf.scanForm/applyPlan/readBack", () => {
     const { win, jf } = loadPage("<!doctype html><body><input aria-label='A'></body>");
     expect(win.__jf).toBe(jf);
-    for (const name of ["scanForm", "applyPlan", "readBack"]) expect(typeof win.__jf[name]).toBe("function");
+    for (const name of ["scanForm", "applyPlan", "applyAll", "readBack"]) expect(typeof win.__jf[name]).toBe("function");
   });
   it("works through a script element too (what chrome.scripting does with `files`)", () => {
     const dom = new JSDOM("<!doctype html><body><input aria-label='A'></body>", { runScripts: "dangerously" });
@@ -24,7 +24,7 @@ describe("classic-script loading", () => {
     for (let i = 0; i < 2; i++) for (const file of INJECT_FILES) dom.window.eval(readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8"));
     const added = Object.getOwnPropertyNames(dom.window).filter((n) => !before.has(n));
     expect(added).toEqual(["__jf"]);
-    expect(Object.keys(dom.window.__jf).sort()).toEqual(["acceptsFile", "applyPlan", "attachFile", "clearHighlights", "describeFields", "dom", "fileInfo", "highlight", "readBack", "scanForm"]);
+    expect(Object.keys(dom.window.__jf).sort()).toEqual(["acceptsFile", "applyAll", "applyPlan", "attachFile", "clearHighlights", "describeFields", "dom", "fileInfo", "highlight", "planTarget", "readBack", "scanForm"]);
   });
   it("labels.js and fill.js fail loudly when dom.js was not injected first", () => {
     const dom = new JSDOM("<!doctype html><body></body>", { runScripts: "outside-only" });
@@ -34,6 +34,11 @@ describe("classic-script loading", () => {
     const dom = new JSDOM("<!doctype html><body></body>", { runScripts: "outside-only" });
     dom.window.eval(readFileSync(new URL("../src/dom.js", import.meta.url), "utf8"));
     expect(() => dom.window.eval(readFileSync(new URL("../src/fill.js", import.meta.url), "utf8"))).toThrow(/labels\.js/);
+  });
+  it("combo.js fails loudly when fill.js was not injected before it", () => {
+    const dom = new JSDOM("<!doctype html><body></body>", { runScripts: "outside-only" });
+    for (const file of ["dom.js", "labels.js"]) dom.window.eval(readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8"));
+    expect(() => dom.window.eval(readFileSync(new URL("../src/combo.js", import.meta.url), "utf8"))).toThrow(/fill\.js/);
   });
   it("no source file uses click(), submit(), requestSubmit, or form submission APIs", () => {
     for (const file of [...INJECT_FILES, "match.js", "record.js"]) {

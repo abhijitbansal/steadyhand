@@ -437,7 +437,8 @@ describe("no pay floor is in the command file or in any file a run may read", ()
     });
   }
 
-  const readable = ["profile/search-criteria.public.md", ".claude/commands/jf-find-jobs-headless.md"];
+  // A fresh template copy has no profile/ until onboarding writes the criteria; the command file always exists.
+  const readable = ["profile/search-criteria.public.md", ".claude/commands/jf-find-jobs-headless.md"].filter((file) => existsSync(path.join(REPO_ROOT, file)));
 
   const containsFloor = (text: string): boolean => floorForms().some((form) => text.includes(form));
 

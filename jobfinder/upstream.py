@@ -8,7 +8,7 @@ repository's notes, the owner-only export skill; a manifest that cannot be read 
 tracked path only in case. The site's content and config (site/content/, site/wrangler.jsonc) are the person's own: an
 update to them is not applied (their version stays) and is listed. Files that guard the data or steer the sessions (.gitignore,
 .github/, .claude/, .agents/, .cursor/, hook scripts, site/, AGENTS.md, CLAUDE.md, pyproject.toml, any package.json) merge but
-are listed as "review before you push". The user's copy ships the template's own README, CODEOWNERS and auto-merge workflow, so those
+are listed as "review before you push". The user's copy ships the template's own README and CODEOWNERS, so those
 update normally: the owner's manifest `exclude` list describes the private repository, never a copy. A conflict is aborted
 and reported, leaving the branch as it was. It never pushes. Exit 0 merged or nothing new, 1 refused, 2 error.
 """

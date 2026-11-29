@@ -217,7 +217,7 @@ describe("a failure part way through keeps what was done", () => {
     const env = await mounted();
     const execute = env.chrome.scripting.executeScript.getMockImplementation();
     env.chrome.scripting.executeScript.mockImplementation(async (injection) => {
-      if (injection.func && /applyPlan/.test(String(injection.func))) throw new Error("page went away");
+      if (injection.func && /applyPlan|applyAll/.test(String(injection.func))) throw new Error("page went away");
       return execute(injection);
     });
     await start(env);

@@ -28,7 +28,7 @@ def test_exact_text_field_is_fill_with_value(ws_bank):
     item = one(ws_bank, field("Email", fid="e1"))
     assert item == {
         "id": "e1", "label": "Email", "widget": "text", "action": "fill", "key": "email",
-        "value": "jordan@example.com", "chosen_option": None, "reason": item["reason"],
+        "value": "jordan@example.com", "chosen_option": None, "option_texts": None, "reason": item["reason"],
     }
     assert item["reason"]
 
@@ -146,15 +146,15 @@ def test_ambiguous_label_is_manual(ws_bank):
     assert item["action"] == "manual" and item["key"] is None and item["value"] is None
 
 
-@pytest.mark.parametrize("widget", ["react-select", "typeahead", "date", "file", "checkbox", "combobox", ""])
-def test_react_select_widget_is_copy_when_matched(ws_bank, widget):
+@pytest.mark.parametrize("widget", ["date", "file", "checkbox", "combobox", ""])
+def test_unfillable_widget_is_copy_when_matched(ws_bank, widget):
     item = one(ws_bank, field("Email", widget))
     assert item["action"] == "copy"
     assert item["key"] == "email"
     assert item["value"] is None
 
 
-@pytest.mark.parametrize("widget", sorted(fillplan.FILLABLE_WIDGETS - {"select", "radio"}))
+@pytest.mark.parametrize("widget", sorted(fillplan.FILLABLE_WIDGETS - {"select", "radio", "react-select", "typeahead"}))
 def test_text_like_widgets_fill(ws_bank, widget):
     assert one(ws_bank, field("Email", widget))["action"] == "fill"
 
@@ -199,12 +199,12 @@ def test_empty_duplicate_and_500_labels_return_one_item_each(ws_bank):
     plan = fillplan.plan(fields, "greenhouse", bank=ws_bank)
     assert len(plan) == len(fields) == 33 + 500
     for source, item in zip(fields, plan):
-        assert set(item) == {"id", "label", "widget", "action", "key", "value", "chosen_option", "reason"}
+        assert set(item) == {"id", "label", "widget", "action", "key", "value", "chosen_option", "option_texts", "reason"}
         assert (item["id"], item["label"], item["widget"]) == (source["id"], source["label"], source["widget"])
         assert item["action"] in {"fill", "copy", "suggest", "manual"}
         assert isinstance(item["reason"], str)
         if item["action"] != "fill":
-            assert item["value"] is None and item["chosen_option"] is None
+            assert item["value"] is None and item["chosen_option"] is None and item["option_texts"] is None
     assert SALARY_VALUE not in json.dumps(plan)
 
 
@@ -363,3 +363,59 @@ def test_cli_fill_plan_masks_a_bank_error_that_carries_a_salary_value(run, tmp_p
     assert code == 2 and out == ""
     assert SALARY_VALUE not in err
     assert err.strip() == "error: answer bank invalid; run jf bank check"
+
+
+# --- dropdowns whose options only render when opened (react-select, typeahead; owner ruling 2026-11-28) ---
+
+def _country_bank(policy="fill", comp=False):
+    entry = bank.Entry(
+        key="work-country", question="Work country", labels=("what country would you be working from",), value="United States",
+        policy=policy, comp=comp,
+        ats_options={"greenhouse": {"United States": ["1 - United States"]}, "*": {"United States": ["United States of America", "1 - United States"]}},
+    )
+    return bank.Bank(entries=(entry,))
+
+
+@pytest.mark.parametrize("widget", ["react-select", "typeahead"])
+def test_combo_without_options_fills_with_the_preferred_option_texts(widget):
+    item = one(_country_bank(), field("What country would you be working from", widget), "greenhouse")
+    assert item["action"] == "fill"
+    assert item["value"] == "United States"
+    assert item["chosen_option"] is None
+    # vendor texts first, then any vendor, then the banked value itself; each text once
+    assert item["option_texts"] == ["1 - United States", "United States of America", "United States"]
+
+
+@pytest.mark.parametrize("widget", ["react-select", "typeahead"])
+def test_combo_with_scanned_options_uses_the_chosen_option(widget):
+    options = ["2 - Canada", "1 - United States"]
+    item = one(_country_bank(), field("What country would you be working from", widget, options), "greenhouse")
+    assert item["action"] == "fill" and item["chosen_option"] == "1 - United States"
+    assert item["option_texts"] == ["1 - United States"]
+
+
+def test_combo_with_scanned_options_and_no_match_is_copy():
+    item = one(_country_bank(), field("What country would you be working from", "react-select", ["Mars"]), "greenhouse")
+    assert item["action"] == "copy" and item["value"] is None and item["option_texts"] is None
+
+
+@pytest.mark.parametrize("policy", ["always-ask", "never-fill", "fill-if-preauthorised"])
+def test_combo_with_a_withheld_policy_is_copy_without_texts(policy):
+    item = one(_country_bank(policy=policy), field("What country would you be working from", "react-select"))
+    assert item["action"] == "copy" and item["value"] is None and item["option_texts"] is None
+
+
+def test_combo_comp_entry_is_copy_without_texts():
+    item = one(_country_bank(comp=True), field("What country would you be working from", "typeahead"))
+    assert item["action"] == "copy" and item["value"] is None and item["option_texts"] is None
+
+
+def test_fuzzy_combo_is_suggest_without_texts(ws_bank):
+    item = one(ws_bank, field("Emial adress please", "react-select"))
+    assert item["action"] in ("suggest", "manual") and item["option_texts"] is None
+
+
+@pytest.mark.parametrize("widget", ["text", "textarea", "select", "radio", "checkbox"])
+def test_option_texts_is_null_for_every_other_widget(ws_bank, widget):
+    item = one(ws_bank, field("Email", widget, ["jordan@example.com"]))
+    assert item["option_texts"] is None

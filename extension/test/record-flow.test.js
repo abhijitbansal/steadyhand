@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { coverModeFor, coverTextMissing, fieldKeys, recordReport, recordRows } from "../src/record-flow.js";
+import { atsFromUrl, coverModeFor, coverTextMissing, defaultAts, fieldKeys, planAts, recordReport, recordRows } from "../src/record-flow.js";
 
 const field = (id, label, widget = "text") => ({ id, label, widget, required: false, options: null });
 const item = (id, label, over = {}) => ({ id, label, widget: "text", action: "fill", key: "k-" + id, value: "V", chosen_option: null, reason: "", ...over });
@@ -146,5 +146,37 @@ describe("recordReport: a written name that no longer points at the same field i
     const report = recordReport(planFor(after), { "jf-1": "Jordan" }, at(after), written);
     expect(report.rows.map((r) => [r.label, r.source])).toEqual([["Other", "bank"]]);
     expect(report.notCaptured).toBe(1);
+  });
+});
+
+describe("the Record form's ATS: the job's own vendor, else the vendor of the page's host (the 2026-11-28 report)", () => {
+  it.each([
+    ["https://job-boards.greenhouse.io/acme/jobs/4000000001", "greenhouse"],
+    ["https://boards.greenhouse.io/acme/jobs/1", "greenhouse"],
+    ["https://jobs.ashbyhq.com/acme/123/application", "ashby"],
+    ["https://jobs.lever.co/acme/abc/apply", "lever"],
+    ["https://acme.wd5.myworkdayjobs.com/en-US/careers/job/x", "workday"],
+    ["https://jobs.smartrecruiters.com/Acme/1", "smartrecruiters"],
+    ["https://careers-acme.icims.com/jobs/1/job", "icims"],
+    ["https://acme.taleo.net/careersection/2/jobdetail.ftl", "taleo"],
+    ["https://acme.fa.us2.oraclecloud.com/hcmUI/CandidateExperience", "oracle"],
+    ["https://career4.successfactors.com/sfcareer/jobreqcareer", "successfactors"],
+    ["https://acme.avature.net/careers/JobDetail/1", "avature"],
+  ])("%s is %s", (url, vendor) => {
+    expect(atsFromUrl(url)).toBe(vendor);
+    expect(defaultAts({ id: "j", ats: null }, url)).toBe(vendor);
+  });
+  it.each(["https://www.linkedin.com/jobs/view/1", "https://greenhouse.io.evil.test/x", "https://notgreenhouse.io/x", "not a url", "", null])("%s names no vendor", (url) => {
+    expect(atsFromUrl(url)).toBeNull();
+    expect(defaultAts({ id: "j" }, url)).toBe("custom");
+  });
+  it("the fill-plan ats follows the same rule, with null (the server's choice) when neither names one", () => {
+    expect(planAts({ id: "j" }, "https://job-boards.greenhouse.io/x")).toBe("greenhouse");
+    expect(planAts({ id: "j", ats: "lever" }, "https://job-boards.greenhouse.io/x")).toBe("lever");
+    expect(planAts({ id: "j" }, "https://acme.example/careers")).toBeNull();
+    expect(planAts({ id: "j", ats: "comeet" }, "https://job-boards.greenhouse.io/x")).toBeNull(); // review F13: the job's own vendor, unknown here, stays the server's
+  });
+  it("the job's own known vendor wins over the page", () => {
+    expect(defaultAts({ id: "j", ats: "workday" }, "https://job-boards.greenhouse.io/x")).toBe("workday");
   });
 });

@@ -6,7 +6,7 @@ The guided way: `/jf-site-setup` walks these steps one at a time from `uv run jf
 
 Deploys are gated. `.github/workflows/deploy-site.yml` runs its `deploy` job only when repo variable `SITE_DEPLOY_ENABLED` is `true` AND the ref is `refs/heads/main`. Until the variable is set, every deploy run shows **skipped**. That is expected, not a failure. The Cloudflare API token is scoped to the individual wrangler steps, not the whole job.
 
-The pages show your name and contact links from `profile/owner.yaml` (`display_name`, `contact_email`, `website`, `linkedin`, `file_stem`) through `uv run jf export`; a link left `null` is left out. The story, the "How it works" text and the example run in `site/content/` start as the template's fictional ones (Jordan Example): replace them with your own (see "Replay" and "The How it works diagram").
+The pages show your name and contact links from `profile/owner.yaml` (`display_name`, `contact_email`, `website`, `linkedin`, `file_stem`) through `uv run jf export`; a link left `null` is left out, and `contact_email` must be one plain address (`name@example.com`: `uv run jf validate` refuses a list, a query, a space or a colon, and the page makes a `mailto:` link only for one such address). The story, the "How it works" text and the example run in `site/content/` start as the template's fictional ones (Jordan Example): replace them with your own (see "Replay" and "The How it works diagram").
 
 ## Records to recreate (only when you move a domain's DNS to Cloudflare)
 

@@ -2,8 +2,8 @@
 import { readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
 
-/** Injection order: dom.js first, then labels.js and fill.js (both need globalThis.__jf.dom), then attach.js. */
-export const INJECT_FILES = ["dom.js", "labels.js", "fill.js", "attach.js"];
+/** Injection order: dom.js first, then labels.js and fill.js (both need globalThis.__jf.dom), combo.js (needs fill.js), then attach.js. */
+export const INJECT_FILES = ["dom.js", "labels.js", "fill.js", "combo.js", "attach.js"];
 const source = (file) => readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8");
 
 export function loadPage(html, { url = "https://boards.example.test/acme/jobs/1" } = {}) {

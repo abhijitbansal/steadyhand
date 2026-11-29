@@ -11,7 +11,7 @@
 // as a fact but never as a value: { value: "[redacted]", source: "user", read_back: true }. Unanswered ones are omitted.
 // `opts.filled` is the list of ids applyPlan reported filled; without it every fillable "fill" item counts as attempted.
 
-const FILLABLE_WIDGETS = new Set(["text", "textarea", "select", "radio"]);
+const FILLABLE_WIDGETS = new Set(["text", "textarea", "select", "radio", "react-select", "typeahead"]); // the last two through combo.js (owner ruling 2026-11-28)
 const ROW_TYPES = new Set(["text", "select", "react-select", "typeahead", "checkbox", "radio", "file", "date", "textarea"]);
 /** Mirror MAX_VALUE_TEXT and MAX_LIST_VALUES in local/lib/ext-input.ts (safety.test.js fails when they drift). */
 export const MAX_VALUE_CHARS = 20000;
@@ -69,10 +69,16 @@ function observedValue(raw) {
 
 const planned = (item) => [item.chosen_option, item.value].find((v) => typeof v === "string" && v.trim() !== "") ?? "";
 
+/** The texts a planned answer may show as: chosen_option, value and, for a dropdown filled by combo.js, its option_texts. */
+const plannedTexts = (item) => [item.chosen_option, item.value, ...(Array.isArray(item.option_texts) ? item.option_texts : [])];
+
 function matchesPlan(observed, item) {
   if (typeof observed !== "string") return false;
-  return [item.chosen_option, item.value].some((v) => typeof v === "string" && v.trim() !== "" && fold(v) === fold(observed));
+  return plannedTexts(item).some((v) => typeof v === "string" && v.trim() !== "" && fold(v) === fold(observed));
 }
+
+/** What a bank row records: the option text the page committed for a dropdown (it may differ from the banked value), else the plan's text. */
+const bankRowValue = (item, observed) => (Array.isArray(item.option_texts) || planned(item) === "" ? observed : planned(item));
 
 /** The read-back holds the answer the plan chose for this item (case, spacing and compatibility forms folded). */
 export function plannedAnswerHeld(item, raw) {
@@ -95,7 +101,7 @@ function rowFor(field, item, observed, filledIds, unsure, generatedText) {
   // A drafted answer the applicant put in this field (Draft answer, Put in field) and left as it was: recorded as generated and guarded; edited, it is theirs (user).
   if (typeof generatedText === "string" && observed !== "" && typeof observed === "string" && fold(observed) === fold(generatedText)) return { label, type, value: observed, source: "generated", guarded: true, ...key, read_back: true };
   if (attempted(item, filledIds)) {
-    if (observed !== "" && matchesPlan(observed, item)) return { label, type, value: planned(item) === "" ? observed : planned(item), source: "bank", ...key, read_back: true };
+    if (observed !== "" && matchesPlan(observed, item)) return { label, type, value: bankRowValue(item, observed), source: "bank", ...key, read_back: true };
     // The extension wrote it but the page holds something else: the applicant corrected it, and the page value is what is sent.
     if (observed !== "") return { label, type, value: observed, source: "user", ...key, read_back: true };
     // Written, and the read-back sees nothing: unconfirmed (validate.py requires read_back false for assumed). When the

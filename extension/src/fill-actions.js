@@ -200,7 +200,7 @@ export function createFillActions(app) {
       if (!auto) await markSession(deps.chrome.storage.session, snap.tabId, snap.key, "in-progress"); // the automatic scan writes nothing to storage
       await assertCurrent(app, snap, SCAN_CHANGED);
       const asked = planFields(fields);
-      const plan = asked.length === 0 ? [] : await app.client.fillPlan(snap.job.id, planAts(snap.job), asked);
+      const plan = asked.length === 0 ? [] : await app.client.fillPlan(snap.job.id, planAts(snap.job, snap.url), asked);
       await assertCurrent(app, snap, SCAN_CHANGED);
       Object.assign(fill, { scanned: true, fields, plan, filled: [], skipped: [], mismatches: [] });
       await flagFields(snap, plan);

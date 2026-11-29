@@ -3,19 +3,23 @@
     uv run python scripts/template_clean_room.py --out .scratch/clean-room-<stamp> [--with-node]
 
 Steps, each printed with ok or FAIL; the first failure stops the run (exit 1): git init and commit with a throwaway identity,
-uv sync, pytest, the starter files for a fictional persona (jf init --here --starter), jf onboard status (it must point at a
-setup step), jf validate; with --with-node also the local manager, extension and site suites. Nothing is deleted: the folder stays
-under .scratch/ for inspection. Exit 2 when the export itself refuses or finds an owner term.
+uv sync, pytest, every `uv run jf guard` line of the copy's own .github/workflows/ci.yml, with --with-node the local manager,
+extension and site suites, then the starter files for a fictional persona (jf init --here --starter), jf onboard status (it must
+point at a setup step) and jf validate. Everything CI runs comes before the starter, because CI runs on a copy with no profile/.
+Nothing is deleted: the folder stays under .scratch/ for inspection. Exit 2 when the export itself refuses or finds an owner term.
 """
 from __future__ import annotations
 
 import argparse
 import json
 import os
+import shlex
 import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+
+import yaml
 
 REPO = Path(__file__).resolve().parents[1]
 GIT = ["git", "-c", "user.name=clean-room", "-c", "user.email=clean-room@example.invalid", "-c", "commit.gpgsign=false"]
@@ -41,14 +45,23 @@ def _onboard_ok(done: subprocess.CompletedProcess) -> bool:
         return False
 
 
+def ci_guard_commands(tree: Path) -> list[list[str]] | None:
+    """Every `uv run jf guard` run line of the copy's CI workflow, as CI runs it (from the copy's root); None when it has none."""
+    path = tree / ".github" / "workflows" / "ci.yml"
+    if not path.is_file():
+        return None
+    workflow = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    lines = [step["run"] for job in (workflow.get("jobs") or {}).values() for step in job.get("steps") or []
+             if isinstance(step.get("run"), str) and step["run"].startswith("uv run jf guard")]
+    return [shlex.split(line) for line in lines] or None
+
+
 def run_steps(tree: Path, run=_run, with_node: bool = False) -> list[Result]:
-    steps: list[tuple[str, list[list[str]], object]] = [
+    steps: list[tuple[str, list[list[str]] | None, object]] = [
         ("git init", [[*GIT, "init", "-q"], [*GIT, "add", "-A"], [*GIT, "commit", "-q", "-m", "clean room"]], None),
         ("uv sync", [["uv", "sync"]], None),
         ("pytest", [["uv", "run", "pytest", "-q"]], None),
-        ("starter", [["uv", "run", "jf", "init", "--here", "--starter"]], None),
-        ("onboard status", [["uv", "run", "jf", "onboard", "status", "--json"]], _onboard_ok),
-        ("validate", [["uv", "run", "jf", "validate"]], None),
+        ("ci guard", ci_guard_commands(tree), None),
     ]
     if with_node:
         steps += [("local tests", [["npm", "--prefix", "local", "ci"], ["npm", "--prefix", "local", "test"]], None),
@@ -57,8 +70,16 @@ def run_steps(tree: Path, run=_run, with_node: bool = False) -> list[Result]:
                   ("site tests", [["uv", "run", "jf", "--root", "tests/fixtures/site_tracker", "export", "--out", "site/data"],
                                   ["npm", "--prefix", "site", "ci"], ["npm", "--prefix", "site", "run", "typecheck"],
                                   ["npm", "--prefix", "site", "test"]], None)]
+    steps += [
+        ("starter", [["uv", "run", "jf", "init", "--here", "--starter"]], None),
+        ("onboard status", [["uv", "run", "jf", "onboard", "status", "--json"]], _onboard_ok),
+        ("validate", [["uv", "run", "jf", "validate"]], None),
+    ]
     results = []
     for name, commands, check in steps:
+        if commands is None:  # a check that cannot run must not pass
+            results.append(Result(name, False, "no `uv run jf guard` line in .github/workflows/ci.yml"))
+            break
         ok, detail = True, ""
         for argv in commands:
             done = run(argv, tree)

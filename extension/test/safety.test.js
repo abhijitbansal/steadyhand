@@ -46,7 +46,7 @@ describe("no markup injection or code evaluation anywhere in src", () => {
 describe("the apply path never clicks, submits or sends a key", () => {
   // Every file that runs in the page or decides what runs there. ui.js and the view-* files add the panel's OWN button
   // listeners, which is why they are not in this list.
-  const APPLY_PATH = ["dom.js", "labels.js", "fill.js", "attach.js", "page.js", "frames.js", "answer-actions.js", "attach-actions.js", "attach-slots.js", "fill-actions.js", "record-actions.js", "watch-actions.js", "watch.js", "submission.js"];
+  const APPLY_PATH = ["dom.js", "labels.js", "fill.js", "combo.js", "attach.js", "page.js", "frames.js", "answer-actions.js", "attach-actions.js", "attach-slots.js", "fill-actions.js", "record-actions.js", "watch-actions.js", "watch.js", "submission.js"];
   // Event names that mean a person did something: the click family, submit, keys, and every mouse, pointer or touch event.
   const INTERACTIVE = "click|dblclick|auxclick|contextmenu|mouse[a-z]*|pointer[a-z]*|touch[a-z]*|keydown|keyup|keypress|submit|wheel";
   const FORBIDDEN = [
@@ -61,8 +61,44 @@ describe("the apply path never clicks, submits or sends a key", () => {
     ["a dispatchEvent of something that is not an event built here", /dispatchEvent\s*\(\s*(?!new\s+(?:[\w.]*Event|Ctor)\s*\(|event\s*\))/],
     ["a fire() call whose type is not a plain double-quoted word", /(?<!function\s)\bfire\s*\((?!\s*win\s*,\s*\w+\s*,\s*"[a-z]+"\s*[,)])/],
   ];
-  it.each(FORBIDDEN)("%s appears nowhere in the apply path", (_name, pattern) => {
-    for (const file of APPLY_PATH) expect(strip(text(file)), file).not.toMatch(pattern);
+  // Owner ruling 2026-11-28: combo.js alone may send a key, a keydown of Enter, ArrowDown or Escape to a dropdown's own text box,
+  // through its one press() function. The two rows below are judged for combo.js by the narrower checks that follow.
+  const KEY_EXCEPTION = new Set(["a mouse, pointer or keyboard event object", "a string literal naming a click, submit, key, mouse, pointer or touch event"]);
+  it.each(FORBIDDEN)("%s appears nowhere in the apply path", (name, pattern) => {
+    for (const file of APPLY_PATH) {
+      if (file === "combo.js" && KEY_EXCEPTION.has(name)) continue;
+      expect(strip(text(file)), file).not.toMatch(pattern);
+    }
+  });
+  describe("combo.js: the one keyboard exception, kept narrow", () => {
+    const code = () => strip(text("combo.js"));
+    it("builds no mouse, pointer, touch or wheel event, and exactly one KeyboardEvent: a keydown inside press()", () => {
+      expect(code()).not.toMatch(/\b(Mouse|Pointer|Touch|Wheel)Event\b/);
+      expect(code().match(/KeyboardEvent/g)).toHaveLength(1);
+      expect(code()).toMatch(/function press\(win, input, key\) \{[^}]*new win\.KeyboardEvent\("keydown", \{ key: key,/);
+    });
+    it("names no interactive event but that one keydown", () => {
+      const named = [...code().matchAll(new RegExp(`(["'\`])(${INTERACTIVE})\\1`, "g"))].map((m) => m[2]);
+      expect(named).toEqual(["keydown"]);
+    });
+    it("allows only Enter, ArrowDown and Escape, and press() refuses any other key", () => {
+      expect(code()).toMatch(/var KEY_CODES = \{ Enter: 13, ArrowDown: 40, Escape: 27 \};/);
+      expect(code()).toMatch(/if \(!Object\.prototype\.hasOwnProperty\.call\(KEY_CODES, key\)\) throw/);
+      const pressed = [...code().matchAll(/(?<!function )\bpress\(\s*win\s*,\s*input\s*,\s*([^)]*)\)/g)].map((m) => m[1].trim());
+      expect(new Set(pressed)).toEqual(new Set(['"ArrowDown"', '"Enter"', '"Escape"']));
+    });
+    it("dispatches two kinds of event only: that keydown and the input event of typing", () => {
+      const dispatched = [...code().matchAll(/dispatchEvent\(\s*new win\.(\w+)\("(\w+)"/g)].map((m) => `${m[1]}:${m[2]}`);
+      expect(dispatched.sort()).toEqual(["Event:input", "KeyboardEvent:keydown"]);
+      expect(code().match(/dispatchEvent\(/g)).toHaveLength(2);
+    });
+    it("presses Enter in one place, right after the highlight was confirmed to be the planned option", () => {
+      expect(code().match(/press\(win, input, "Enter"\)/g)).toHaveLength(1);
+      expect(code()).toMatch(/if \(!\(await highlight\(win, doc, input, texts\[i\]\)\)\) break;\s*press\(win, input, "Enter"\);/);
+    });
+    it("is the only file in the apply path that sends a key", () => {
+      for (const file of APPLY_PATH.filter((f) => f !== "combo.js")) expect(strip(text(file)), file).not.toMatch(/KeyboardEvent|["'`]keydown["'`]/);
+    });
   });
   it("the guard fires: the pattern table catches each deliberate violation", () => {
     const bad = [

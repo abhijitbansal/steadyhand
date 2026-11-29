@@ -372,7 +372,27 @@ describe("extension API handlers", () => {
     const field = (id: string, label: string, widget = "text") => ({ id, label, widget, options: null });
     const plan = (over: Record<string, unknown> = {}) => ({ job: TAILORED, ats: "greenhouse", fields: [field("a", "First name")], ...over });
     const planItem = (id: string, action: string, over: Record<string, unknown> = {}) => ({
-      id, label: "x", widget: "text", action, key: null, value: null, chosen_option: null, reason: "", ...over,
+      id, label: "x", widget: "text", action, key: null, value: null, chosen_option: null, option_texts: null, reason: "", ...over,
+    });
+
+    it("fillplan keeps option_texts on a fill item only: strings, at most 10, each cut to 300 characters", async () => {
+      const long = "y".repeat(400);
+      const texts = ["1 - United States", 7, long, ...Array.from({ length: 12 }, (_, i) => `t${i}`)];
+      runner({
+        "fill-plan": ok(JSON.stringify([
+          planItem("a", "fill", { widget: "react-select", value: "United States", key: "work-country", option_texts: texts }),
+          planItem("b", "copy", { widget: "react-select", key: "k", option_texts: ["BANK-OPTION"] }),
+          planItem("c", "fill", { value: "Jordan", key: "first-name", option_texts: "not a list" }),
+        ])),
+      });
+      const fields = [field("a", "x", "react-select"), field("b", "y", "react-select"), field("c", "z")];
+      const res = await handleFillPlan(ext("/api/ext/fillplan", { body: plan({ fields }) }), cfg);
+      const text = await res.text();
+      expect(text).not.toContain("BANK-OPTION");
+      const items = JSON.parse(text) as { option_texts: string[] | null }[];
+      expect(items[0].option_texts).toEqual(["1 - United States", "y".repeat(300), ...Array.from({ length: 8 }, (_, i) => `t${i}`)]);
+      expect(items[1].option_texts).toBeNull();
+      expect(items[2].option_texts).toBeNull();
     });
 
     it("fillplan caps fields and label length", async () => {

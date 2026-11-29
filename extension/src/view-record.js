@@ -13,6 +13,8 @@ const select = (name, options, value, onChange) => el("select", { name, on: { ch
 const notCapturedText = (n) => `${n} ${n === 1 ? "field" : "fields"} not captured: ${n === 1 ? "a field" : "fields"} the extension filled could not be matched to ${n === 1 ? "a field" : "fields"} on the page now (the form changed), so ${n === 1 ? "it is" : "they are"} left out of the record.`;
 const COVER_HELP = "Set from what Fill and attach attached (none until a cover letter went in). Change it if you attached or pasted the cover letter yourself.";
 const COVER_TEXT_HELP = "A cover letter PDF went in, but this job has no cover letter text file (<file stem>-Cover-Letter-*.txt), which a \"file\" record needs, so this stays on none. Choose pasted if you pasted the letter yourself, or add the .txt to the job folder first.";
+const NO_FIELDS_TEXT = "This page has no form fields to read (it looks like the confirmation page), so nothing was recorded from it. Record it below without field values: the files, the method and any answers you typed.";
+const NO_FIELDS_SAVED_TEXT = "This page has no form fields to read (it looks like the confirmation page), so nothing was recorded from it. Record the saved answers below, or record without field values.";
 const MANUAL_LEAD = "Nothing on this page could be read back, so there are no answers to record. Record what you sent instead: the files, the method and any answers you typed.";
 const NO_RESUME_TEXT = "There is no resume PDF in the job folder, so a record cannot name the file sent.";
 const MANY_RESUMES_TEXT = "There is more than one resume PDF in the job folder, so a record cannot tell which was sent. Remove the extra one in the manager first.";
@@ -21,6 +23,7 @@ const detailsLine = (form) => `Details: ${form.ats}, ${form.method}, cover lette
 
 function outcome(app) {
   const { record, job } = { record: app.state.record, job: app.state.match.job };
+  if (isRecorded(job) && !record.done) return null; // recorded elsewhere (the Looks submitted tap, the manager): an earlier refusal or note is stale
   if (record.missing) {
     return el("div", { "data-role": "record-missing-box" },
       el("p", { class: "error", role: "alert" }, "This job is not tailored yet. Missing:"),
@@ -30,6 +33,7 @@ function outcome(app) {
   if (record.error) {
     return el("div", { "data-role": "record-error", class: "error", role: "alert" }, el("p", {}, record.error), record.errorLines.length ? el("ul", {}, record.errorLines.map((line) => el("li", {}, line))) : null);
   }
+  if (record.noFields) return el("p", { "data-role": "record-no-fields", class: "meta" }, record.saved ? NO_FIELDS_SAVED_TEXT : NO_FIELDS_TEXT);
   if (!record.result) return null;
   return el("div", { "data-role": "record-done" },
     textList("record-lines", record.result.lines),
@@ -114,11 +118,12 @@ export function renderRecord(app) {
     if (manualNodes.method) manualNodes.method.value = form.method;
     if (manualNodes.cover) manualNodes.cover.value = record.manual.cover;
   }
-  const manualBox = record.manual.offered ? manualBlock(app, { job, closed, sync: change }) : null;
+  const offers = record.manual.offered && !isRecorded(job); // nothing is left to offer once the job is recorded, wherever that happened
+  const manualBox = offers ? manualBlock(app, { job, closed, sync: change }) : null;
   const manualButton = manualBox?.querySelector("[data-action=record-manual]") ?? null;
-  const savedBox = record.manual.offered && record.saved ? savedBlock(app, { closed }) : null;
+  const savedBox = offers && record.saved ? savedBlock(app, { closed }) : null;
   const savedButton = savedBox?.querySelector("[data-action=record-saved]") ?? null;
-  const confirm = el("input", { type: "checkbox", name: "confirm", checked: record.confirmed, disabled: record.busy || closed, on: { change: (event) => {
+  const confirm = el("input", { type: "checkbox", name: "confirm", checked: record.confirmed && !closed, disabled: record.busy || closed, on: { change: (event) => {
     record.confirmed = event.target.checked;
     recordButton.disabled = !record.confirmed || record.busy || closed;
     if (savedButton) savedButton.disabled = !record.confirmed || record.busy || closed;

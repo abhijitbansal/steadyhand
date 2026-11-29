@@ -8,7 +8,7 @@
 // optional permission for THAT origin only (scheme + host, never <all_urls>) and retries once. The local manager's own
 // hosts are never requested: a host permission there would make Chrome drop the Origin header the server checks.
 
-export const PAGE_FILES = ["src/dom.js", "src/labels.js", "src/fill.js", "src/attach.js"];
+export const PAGE_FILES = ["src/dom.js", "src/labels.js", "src/fill.js", "src/combo.js", "src/attach.js"];
 const PERMISSION_ERROR = /cannot access|must request permission|missing host permission|extension manifest must request/i;
 const LOOPBACK = /^(localhost|.*\.localhost|127(\.\d{1,3}){3}|\[?::1\]?)$/i;
 
@@ -137,7 +137,8 @@ export function createPage(api, tab, opts = {}) {
     /** Secures access to the tab (asks for the optional permission if needed). Call it first thing in a click handler. */
     ensure: ensureAccess,
     scan: () => run(() => globalThis.__jf.scanForm(document)),
-    apply: (plan, overwrite) => run((items, over) => globalThis.__jf.applyPlan(document, items, { overwrite: over }), [plan, overwrite === true]),
+    /** Plain fields through applyPlan, then each react-select / typeahead through combo.js; resolves once the last dropdown is done. */
+    apply: (plan, overwrite) => run((items, over) => globalThis.__jf.applyAll(document, items, { overwrite: over }), [plan, overwrite === true]),
     /** items: [{ id, action }]. Outlines suggest/manual/copy fields; replaces any earlier outlines. */
     highlight: (items) => run((list) => globalThis.__jf.highlight(document, list), [items]),
     clearHighlights: () => run(() => globalThis.__jf.clearHighlights(document)),

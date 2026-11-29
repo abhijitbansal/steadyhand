@@ -22,6 +22,8 @@ export const RECORDED_STATUSES: ReadonlySet<string> = new Set(["applied", "scree
 const BAD_GATEWAY = 502;
 const NOT_RUN = -1;
 const MAX_REASON = 300;
+const MAX_OPTION_TEXTS = 10; // a dropdown fill item's candidate option texts (jobfinder/fillplan.py)
+const MAX_OPTION_TEXT = 300;
 const ATS_NAME = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const PLAN_ACTIONS = ["fill", "copy", "suggest", "manual"] as const;
 
@@ -132,10 +134,14 @@ export const handleBind = (req: Request, cfg: LocalConfig) =>
 
 type PlanItem = {
   id: string; label: string; widget: string; action: string; key: string | null;
-  value: unknown; chosen_option: string | null; reason: string;
+  value: unknown; chosen_option: string | null; option_texts: string[] | null; reason: string;
 };
 
 const textOrNull = (v: unknown): string | null => (typeof v === "string" ? v : null);
+
+/** A fill item's option texts (react-select, typeahead): strings only, capped in count and length; null when jf sent none. */
+const textsOrNull = (v: unknown): string[] | null =>
+  Array.isArray(v) ? v.filter((t): t is string => typeof t === "string").slice(0, MAX_OPTION_TEXTS).map((t) => t.slice(0, MAX_OPTION_TEXT)) : null;
 
 /** Only the promised keys come back, and a value or chosen option only on a `fill` item. */
 function planItem(raw: unknown): PlanItem {
@@ -146,7 +152,7 @@ function planItem(raw: unknown): PlanItem {
   const value = fill && ["string", "number", "boolean"].includes(typeof r.value) ? r.value : null;
   return {
     id: r.id, label: r.label, widget: r.widget, action, key: textOrNull(r.key), value,
-    chosen_option: fill ? textOrNull(r.chosen_option) : null, reason: (textOrNull(r.reason) ?? "").slice(0, MAX_REASON),
+    chosen_option: fill ? textOrNull(r.chosen_option) : null, option_texts: fill ? textsOrNull(r.option_texts) : null, reason: (textOrNull(r.reason) ?? "").slice(0, MAX_REASON),
   };
 }
 

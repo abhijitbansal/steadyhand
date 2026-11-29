@@ -2,6 +2,7 @@
 // for copy-only answers and suggestions), the fields filled, skipped or not kept by the page, and the upload fields the
 // extension left alone. Text from the page and the manager goes in as text only (ui.js).
 
+import { canSaveToBank } from "./bank-save-actions.js";
 import { fieldKeys } from "./record-flow.js";
 import { el, button, step, textList } from "./ui.js";
 import { renderAnswer } from "./view-answer.js";
@@ -29,9 +30,44 @@ export function copyButton(app, key) {
   return el("span", { class: "copy" }, button("Copy", "copy", copy), status);
 }
 
+const DROPDOWNS = new Set(["react-select", "typeahead"]);
+
+/**
+ * Whether a plan row gets a Copy button: copy and suggested rows, and a dropdown the fill planned but had to skip (no option equal to
+ * the answer, or the page did not keep it), whose answer would otherwise be out of reach. A key is needed either way.
+ */
+export function offersCopy(item, skipped) {
+  if (typeof item?.key !== "string" || item.key === "") return false;
+  if (["copy", "suggest"].includes(item.action)) return true;
+  return item.action === "fill" && DROPDOWNS.has(item.widget) && Array.isArray(skipped) && skipped.some((entry) => entry.id === item.id);
+}
+
 function copyCell(app, item) {
-  if (!["copy", "suggest"].includes(item.action) || typeof item.key !== "string" || item.key === "") return null;
-  return copyButton(app, item.key);
+  return offersCopy(item, app.state.fill.skipped) ? copyButton(app, item.key) : null;
+}
+
+/** An answer box and Save to bank on a question no bank entry matched (owner request 2026-11-28). The typed text is the applicant's own. */
+function bankSaveCell(app, item) {
+  if (!canSaveToBank(item)) return null;
+  const bank = app.state.fill.bankSave;
+  const busy = bank?.busy === item.id;
+  const error = bank?.error.get(item.id) ?? "";
+  const input = el("input", {
+    type: "text", name: "bank-answer", "aria-label": `Your answer to: ${item.label}`, placeholder: "Your answer", autocomplete: "off",
+    value: bank?.drafts.get(item.id) ?? "", disabled: busy,
+    on: { input: (event) => app.actions.bankDraft(item.id, event.target.value) },
+  });
+  return el("div", { "data-role": "bank-save", class: "bank-save" },
+    input,
+    button("Save to bank", "bank-save", () => app.actions.saveToBank(item.id), { class: "quiet", disabled: busy || Boolean(bank?.busy) }),
+    error ? el("p", { "data-role": "bank-save-error", class: "error", role: "alert" }, error) : null);
+}
+
+function savedNote(app) {
+  const saved = app.state.fill.bankSave?.saved;
+  if (!saved || saved.size === 0) return null;
+  const lines = [...saved].map(([label, key]) => (key ? `${label} (${key})` : label));
+  return el("p", { "data-role": "bank-save-done", class: "meta" }, `Saved to your answer bank: ${lines.join("; ")}. The page was planned again with it.`);
 }
 
 function planRow(app, item, field, key) {
@@ -41,6 +77,7 @@ function planRow(app, item, field, key) {
     item.action === "suggest" && item.key ? el("span", { class: "meta" }, `suggested: ${item.key}`) : null,
     item.reason && item.action !== "fill" ? el("span", { class: "meta" }, item.reason) : null,
     copyCell(app, item),
+    bankSaveCell(app, item),
     renderAnswer(app, item, field, key));
 }
 
@@ -73,6 +110,7 @@ export function renderReview(app) {
     fill.scanned && fill.fields.length < FEW_FIELDS
       ? el("p", { "data-role": "few-fields", class: "meta" }, "Few or no fields found in this page or in an embedded form the extension may read. If the page embeds a form from another site, allow it under Fill and attach and scan again; otherwise fill the rest yourself.")
       : null,
+    savedNote(app),
     fill.plan.length > 0 ? el("ul", { "data-role": "plan", class: "plan" }, fill.plan.map((item) => planRow(app, item, fill.fields.find((field) => field.id === item.id), keys.get(item.id)))) : null,
     uploadNote(fill),
     renderAttachReview(app),

@@ -53,7 +53,7 @@ describe("Fill and attach on a page whose form is in an iframe on a known ATS ho
   it("every injection after the frame was found targets that frame, and the files are injected into every readable frame once", async () => {
     const env = await viPanel();
     await fillAttach(env);
-    const writes = env.scripts.filter((call) => call.func && /applyPlan|attachFile/.test(String(call.func)));
+    const writes = env.scripts.filter((call) => call.func && /applyPlan|applyAll|attachFile/.test(String(call.func)));
     expect(writes.length).toBeGreaterThan(0);
     for (const call of writes) expect(call.target).toEqual({ tabId: 11, frameIds: [7] });
     expect(env.scripts.filter((call) => call.target.allFrames).length).toBeGreaterThan(0);

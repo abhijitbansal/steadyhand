@@ -55,11 +55,37 @@ export function coverChoices(materials) {
 export const manualCoverFor = (mode, materials) =>
   mode === "file" ? coverChoices(materials).find((choice) => !choice.disabled && COVER_NAME.test(choice.value))?.value ?? "none" : mode;
 
-/** The vendor to preselect: the job's own when it is a known one, else "custom". */
-export const defaultAts = (job) => (ATS_VENDORS.includes(job?.ats) ? job.ats : "custom");
+/** Host suffix of a vendor's application pages -> the vendor (never LinkedIn: a LinkedIn page is not where an ATS form lives). */
+const ATS_HOST_VENDORS = [
+  ["greenhouse.io", "greenhouse"], ["ashbyhq.com", "ashby"], ["lever.co", "lever"], ["myworkdayjobs.com", "workday"],
+  ["smartrecruiters.com", "smartrecruiters"], ["icims.com", "icims"], ["taleo.net", "taleo"], ["oraclecloud.com", "oracle"],
+  ["successfactors.com", "successfactors"], ["successfactors.eu", "successfactors"], ["avature.net", "avature"],
+];
 
-/** The ats to send with a fill-plan request (null lets the server use the job's own). */
-export const planAts = (job) => (ATS_VENDORS.includes(job?.ats) ? job.ats : null);
+/** The vendor whose host serves this page address (a suffix match on a whole label), or null. */
+export function atsFromUrl(url) {
+  let host;
+  try {
+    host = new URL(String(url ?? "")).hostname.toLowerCase().replace(/\.$/, "");
+  } catch {
+    return null;
+  }
+  const hit = ATS_HOST_VENDORS.find(([suffix]) => host === suffix || host.endsWith(`.${suffix}`));
+  return hit ? hit[1] : null;
+}
+
+/** The vendor to preselect: the job's own when it is a known one, else the one the page's host belongs to, else "custom". */
+export const defaultAts = (job, url) => (ATS_VENDORS.includes(job?.ats) ? job.ats : atsFromUrl(url) ?? "custom");
+
+/**
+ * The ats to send with a fill-plan request: the job's own when it is a known one; null when the job names one this list does not know
+ * (the server then uses the job's own); else the page host's vendor, or null.
+ */
+export function planAts(job, url) {
+  if (ATS_VENDORS.includes(job?.ats)) return job.ats;
+  if (typeof job?.ats === "string" && job.ats.trim() !== "") return null;
+  return atsFromUrl(url);
+}
 
 /**
  * The request fields for the fill-plan route: only the keys the server accepts. Upload fields are left out: the bank has no answer for a

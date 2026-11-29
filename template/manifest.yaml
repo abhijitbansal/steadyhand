@@ -66,6 +66,8 @@ exclude:
   - .github/workflows/dependabot-auto-merge.yml
   # Copied to their target paths by the export, never shipped as themselves.
   - template/overlay/**
+  # Owner-only tests: pins on the owner's own answer bank that name real companies and the owner's employers.
+  - tests/test_bank_owner_labels.py
   # Owner-only commands.
   - .agents/skills/jf-template-export/**
   - .claude/skills/jf-template-export

@@ -35,6 +35,11 @@ export const ANSWER_CHECK_LEDGER = "ext-answer-checks.log";
 export const DEFAULT_ANSWER_CHECKS_PER_DAY = 60;
 export const MAX_ANSWER_CHECKS_PER_DAY = 500;
 export const ANSWER_CHECKS_ENV = "JF_EXT_ANSWER_CHECKS_PER_DAY";
+/** Bank entries the panel adds for a question with no bank entry (owner request 2026-11-28): nothing is billed, but each is a write to the bank. */
+export const BANK_ADD_LEDGER = "ext-bank-adds.log";
+export const DEFAULT_BANK_ADDS_PER_DAY = 30;
+export const MAX_BANK_ADDS_PER_DAY = 200;
+export const BANK_ADDS_ENV = "JF_EXT_BANK_ADDS_PER_DAY";
 const FILE_MODE = 0o600;
 const DIR_MODE = 0o700;
 const MAX_LOG_BYTES = 256 * 1024;
@@ -68,6 +73,9 @@ export const answersPerDay = (env: Env = process.env): RunCap => dailyCap(env, A
 
 /** Answer checks the panel makes a day (JF_EXT_ANSWER_CHECKS_PER_DAY, default 60, at most 500; 0 or a bad value turns them off). Nothing is billed, but each is a guess at the comp figure, counted in `ANSWER_CHECK_LEDGER`. */
 export const answerChecksPerDay = (env: Env = process.env): RunCap => dailyCap(env, ANSWER_CHECKS_ENV, DEFAULT_ANSWER_CHECKS_PER_DAY, MAX_ANSWER_CHECKS_PER_DAY);
+
+/** Bank entries added from the panel a day (JF_EXT_BANK_ADDS_PER_DAY, default 30, at most 200; 0 or a bad value turns them off), counted in `BANK_ADD_LEDGER`. */
+export const bankAddsPerDay = (env: Env = process.env): RunCap => dailyCap(env, BANK_ADDS_ENV, DEFAULT_BANK_ADDS_PER_DAY, MAX_BANK_ADDS_PER_DAY);
 
 /** Local calendar day, `YYYY-MM-DD`: the unit of the daily cap. */
 export function dayKey(at: Date): string {

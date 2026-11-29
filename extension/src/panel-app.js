@@ -8,6 +8,7 @@ import { ApiError, DEFAULT_SERVER, createClient, serverPort } from "./api.js";
 import { createAnswerActions } from "./answer-actions.js";
 import { createAttachActions } from "./attach-actions.js";
 import { createBankActions, emptyBankState } from "./bank-actions.js";
+import { createBankSaveActions } from "./bank-save-actions.js";
 import { createDocsActions, emptyDocsState } from "./docs-actions.js";
 import { clearSession, endWatch, getBindings, getSessions, hasAutoScan, setBinding, takeAutoScan } from "./bindings.js";
 import { createFileActions } from "./file-actions.js";
@@ -64,12 +65,14 @@ const freshFill = (carry, rescanDue = false) => ({
   skipCover: carry?.skipCover ?? false, // the "Skip the cover letter" box of Fill and attach: its own control, not the Record form's cover mode
   uploaded: carry?.uploaded ?? new Set(), // file names Fill and attach put in upload fields of this tab for this job (the Record form's cover mode follows them)
   attach: null,
+  bankSave: null, // Save to bank (bank-save-actions.js): the answers typed for questions no bank entry matched, until saved or the page changes
 });
-const freshRecord = (job, carry) => ({
-  form: { ats: carry?.atsTouched ? carry.ats : defaultAts(job), method: carry?.method ?? DEFAULT_METHOD, cover: carry?.coverTouched ? carry.cover : coverModeFor([...(carry?.uploaded ?? [])], job?.materials), requisition: "" },
+const freshRecord = (job, carry, url) => ({
+  form: { ats: carry?.atsTouched ? carry.ats : defaultAts(job, url), method: carry?.method ?? DEFAULT_METHOD, cover: carry?.coverTouched ? carry.cover : coverModeFor([...(carry?.uploaded ?? [])], job?.materials), requisition: "" },
   coverTouched: carry?.coverTouched ?? false, // the applicant chose the cover mode themselves: Fill and attach no longer sets it
   atsTouched: carry?.atsTouched ?? false, // likewise the ATS vendor: it survives a change of address in the tab
   confirmed: false, busy: false, done: false, result: null, missing: null, error: "", errorLines: [],
+  noFields: false, // Mark applied found no form on the page (a thank-you page): a note, not an error; the records below are offered
   saved: null, // { count }: Fill and attach kept answers for this tab and Mark applied found nothing on the page (record-actions.js offerManual, recordSaved)
   manual: freshManual(job), // the record without field values (record-manual.js is its view; record-actions.js recordManual sends it)
 });
@@ -249,7 +252,7 @@ export async function mountPanel(root, rawDeps) {
     if (previous.tab && previous.scanned) void app.actions.clearHighlightsOn(previous.tab, previous.frameId); // the outlines belong to the page left behind
     const carry = context.active && found ? carried.get(carryKey(context.active.id, found.job.id)) : undefined;
     const rescanDue = !!carry?.scanUrl && !!context.active && carry.scanUrl === withoutHash(context.active.url);
-    Object.assign(state, { fill: freshFill(carry, rescanDue), record: freshRecord(found?.job ?? null, carry), pick: null, pickError: "", notice: state.notice?.survive ? { ...state.notice, survive: false } : null });
+    Object.assign(state, { fill: freshFill(carry, rescanDue), record: freshRecord(found?.job ?? null, carry, context.active?.url), pick: null, pickError: "", notice: state.notice?.survive ? { ...state.notice, survive: false } : null });
   }
 
   /**
@@ -491,7 +494,7 @@ export async function mountPanel(root, rawDeps) {
   Object.assign(app.actions, { load, refresh, savePairing, acceptPendingPair, declinePendingPair, confirmPick, openMaterial, focusTab });
   const fillActions = createFillActions(app);
   Object.assign(app.actions, createWatchActions(app, { carryFor }));
-  Object.assign(app.actions, fillActions, createRecordActions(app, fillActions.internals), createAttachActions(app, fillActions.internals), createDocsActions(app), createFindActions(app), createBankActions(app), createFileActions(app), createAnswerActions(app, fillActions.internals));
+  Object.assign(app.actions, fillActions, createRecordActions(app, fillActions.internals), createAttachActions(app, fillActions.internals), createDocsActions(app), createFindActions(app), createBankActions(app), createBankSaveActions(app), createFileActions(app), createAnswerActions(app, fillActions.internals));
 
   const onTabUpdated = (_id, changeInfo) => {
     if (changeInfo && changeInfo.url === undefined && changeInfo.status !== "complete") return;

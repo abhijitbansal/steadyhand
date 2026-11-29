@@ -311,7 +311,9 @@ def _rule_only(finding: str) -> str:
 
 
 def cmd_guard(root, args):
-    fact_sheet = (root / "profile" / "fact-sheet.md").read_text(encoding="utf-8")
+    # No fact sheet yet (a fresh template copy) means nothing is citable: every dollar amount is a finding, so this only tightens.
+    sheet_path = root / "profile" / "fact-sheet.md"
+    fact_sheet = sheet_path.read_text(encoding="utf-8") if sheet_path.is_file() else ""
     terms = guard.load_terms(root / "profile" / "confidential-terms.txt")
     config = guard.load_config(root)
     total = 0

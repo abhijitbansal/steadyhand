@@ -63,7 +63,8 @@ describe("the manual record is offered when Mark applied finds no field values",
 
   it("is offered next to the saved answers when a record snapshot is kept for the tab (no dead end when the banner never came)", async () => {
     const env = await withSnapshot();
-    expect(env.q("[data-role=record-error]")).not.toBeNull();
+    expect(env.q("[data-role=record-error]")).toBeNull(); // a thank-you page is not a failure (the 2026-11-28 report)
+    expect(env.q("[data-role=record-no-fields]").textContent).toContain("saved answers");
     expect(env.q("[data-role=record-manual]")).not.toBeNull();
     expect(env.q("[data-role=record-saved]")).not.toBeNull();
     expect(env.q("[data-role=record-saved]").textContent).toContain("1 saved answer");
@@ -245,5 +246,32 @@ describe("the manual form uses the same job list as the rest of the panel", () =
     click(env.q("button[data-action=record]"));
     await vi.waitFor(() => expect(env.q("[data-role=record-manual]")).not.toBeNull());
     expect([...env.q("select[name=manual-cover]").options].map((o) => o.value)).toEqual(["pasted", "none"]);
+  });
+});
+
+describe("a thank-you page and a job recorded meanwhile (the 2026-11-28 report)", () => {
+  it("says the page has no form to read, as a note and not an error, and points to the records below", async () => {
+    const env = await offered();
+    expect(env.q("[data-role=record-error]")).toBeNull();
+    const note = env.q("[data-role=record-no-fields]");
+    expect(note.getAttribute("role")).toBeNull();
+    expect(note.className).not.toContain("error");
+    expect(note.textContent).toContain("without field values");
+  });
+
+  it("once the job is recorded (the Looks submitted tap), only 'already recorded' is left: no note, no error, no offers", async () => {
+    let status = "tailored";
+    const env = makeEnv({ html: THANK_YOU, planSpec: {}, jobs: [TAILORED], handlers: { "POST /api/ext/jobs": () => json({ jobs: [{ ...TAILORED, status }] }) } });
+    await saveRecordSnapshot(env.session, 11, { job: TAILORED.id, tabUrl: SNAPSHOT_URL, how: "listing", ats: "greenhouse", rows: SNAPSHOT_ROWS.slice(0, 1), uploadedNames: [] });
+    env.app = await env.mount();
+    setChecked(env.q("input[name=confirm]"), true);
+    click(env.q("button[data-action=record]"));
+    await vi.waitFor(() => expect(env.q("[data-role=record-saved]")).not.toBeNull());
+    status = "applied"; // the banner's tap recorded it
+    await env.app.actions.refresh();
+    await vi.waitFor(() => expect(env.q("[data-role=already-recorded]")).not.toBeNull());
+    for (const role of ["record-no-fields", "record-error", "record-saved", "record-manual"]) expect(env.q(`[data-role=${role}]`), role).toBeNull();
+    expect(env.q("input[name=confirm]").checked).toBe(false);
+    expect(env.q("button[data-action=record]").disabled).toBe(true);
   });
 });

@@ -145,16 +145,16 @@ export function makeEnv(options = {}) {
         };
         const reachable = ids.filter(reach);
         if (injection.files) injections.push({ target: injection.target, files: injection.files, world: injection.world });
-        return reachable.map((id) => {
+        return Promise.all(reachable.map(async (id) => {
           const win = frameDocs.get(id).dom.window;
           if (injection.files) {
             for (const file of injection.files) win.eval(read(file.replace(/^src\//, "")));
             return { frameId: id };
           }
           const fn = win.eval(`(${injection.func.toString()})`);
-          const result = fn(...JSON.parse(JSON.stringify(injection.args ?? [])));
+          const result = await fn(...JSON.parse(JSON.stringify(injection.args ?? []))); // chrome.scripting resolves a returned promise
           return { frameId: id, result: result === undefined ? null : JSON.parse(JSON.stringify(result)) };
-        });
+        }));
       }),
     },
   };

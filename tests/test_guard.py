@@ -268,6 +268,19 @@ def test_cli_guard_root_without_config_uses_generic_defaults(tmp_path, capsys):
     assert "grievance term" not in out  # the repo's own instance terms are not applied to another root
 
 
+def test_cli_guard_without_a_fact_sheet_runs_and_cites_nothing(tmp_path, capsys):
+    """A fresh template copy has no profile/ yet, and its CI guards the shipped site content. No fact sheet means no figure is
+    citable: every dollar amount is a finding, and text with none is clean."""
+    from jobfinder import cli
+
+    clean, money = tmp_path / "clean.txt", tmp_path / "money.txt"
+    clean.write_text("A plain sentence with no figures.\n", encoding="utf-8")
+    money.write_text("Cut costs by $2M.\n", encoding="utf-8")
+    assert cli.main(["--root", str(tmp_path), "guard", str(clean)]) == 0
+    assert cli.main(["--root", str(tmp_path), "guard", str(money)]) == 1
+    assert "dollar amount not in fact sheet" in capsys.readouterr().out
+
+
 def test_exempt_phrases_never_widen_the_fact_sheet_allow_list(tmp_path):
     root = _config_root(tmp_path, "exempt_phrases: [pay scale]\n")
     config = load_config(root)

@@ -22,7 +22,7 @@ async function scanned() {
   return { env, app };
 }
 
-const wroteToPage = (env) => env.scripts.some((call) => call.func && /applyPlan|attachFile/.test(String(call.func)));
+const wroteToPage = (env) => env.scripts.some((call) => call.func && /applyPlan|applyAll|attachFile/.test(String(call.func)));
 
 describe("LinkedIn: no write entry point works", () => {
   it("the scan still works (it only reads)", async () => {

@@ -7,9 +7,9 @@ const SCANNER_UA = [/googleimageproxy/i, /headlesschrome/i, /bingpreview/i, /pro
   /microsoft office/i, /ms-office/i, /python-urllib/i, /aiohttp/i, /httpx/i, /node-fetch/i, /axios\//i, /undici/i, /okhttp/i, /^java\//i, /apache-httpclient/i, /libwww/i, /scrapy/i];
 // Real Cubot phones carry "CUBOT" in the UA; strip it so /bot\b/ does not flag them.
 const CUBOT = /cubot/gi;
-// Trade-off: corporate egress from Microsoft/Google/AWS is classed as scanner (a real human there is missed);
+// Trade-off: corporate egress from the large cloud and mail providers is classed as scanner (a real human there is missed);
 // the raw ASN is stored with every open so these can be reviewed.
-// Cloud/security networks that detonate links before delivery: Microsoft (SafeLinks), Google, AWS, Proofpoint.
+// Cloud and mail-security networks that detonate links before delivery (SafeLinks and similar), by ASN.
 const SCANNER_ASN = new Set([8075, 15169, 396982, 16509, 14618, 22843, 26211]);
 
 export function classifyOpen({ ua, asn }: { ua: string | null; asn: number | null }): OpenClass {

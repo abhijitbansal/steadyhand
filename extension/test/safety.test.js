@@ -46,7 +46,7 @@ describe("no markup injection or code evaluation anywhere in src", () => {
 describe("the apply path never clicks, submits or sends a key", () => {
   // Every file that runs in the page or decides what runs there. ui.js and the view-* files add the panel's OWN button
   // listeners, which is why they are not in this list.
-  const APPLY_PATH = ["dom.js", "labels.js", "fill.js", "combo.js", "attach.js", "page.js", "frames.js", "answer-actions.js", "attach-actions.js", "attach-slots.js", "fill-actions.js", "record-actions.js", "watch-actions.js", "watch.js", "submission.js"];
+  const APPLY_PATH = ["dom.js", "labels.js", "fill.js", "combo.js", "attach.js", "page.js", "frames.js", "answer-actions.js", "attach-actions.js", "attach-slots.js", "fill-actions.js", "form-plan-actions.js", "form-plan-rows.js", "plan-match.js", "form-plan-record.js", "form-plan-flow.js", "view-form-plan.js", "record-actions.js", "watch-actions.js", "watch.js", "submission.js"];
   // Event names that mean a person did something: the click family, submit, keys, and every mouse, pointer or touch event.
   const INTERACTIVE = "click|dblclick|auxclick|contextmenu|mouse[a-z]*|pointer[a-z]*|touch[a-z]*|keydown|keyup|keypress|submit|wheel";
   const FORBIDDEN = [
@@ -336,6 +336,12 @@ function routeBypasses(file, code) {
     const rest = file === "view-answer.js" ? code.replace(/button\("Yes, draft it", "confirm-draft", \(\) => app\.actions\.draftAnswer\(key\)/g, "") : code;
     if (/\bdraftAnswer\b/.test(rest)) out.add("a draft function outside its confirm button");
   }
+  // Plan with Claude: api.js defines the five routes, form-plan-actions.js is the one caller, and the start sits behind the confirmation's own button.
+  if (file !== "api.js" && file !== "form-plan-actions.js" && /\bformPlan(?:Status|Edit|Values|Cancel)\b|\.\s*formPlan\s*\(/.test(code)) out.add("a form plan route function");
+  if (file !== "form-plan-actions.js") {
+    const rest = file === "view-form-plan.js" ? code.replace(/button\("Yes, plan it", "confirm-plan", \(\) => app\.actions\.startPlan\(\)/g, "") : code;
+    if (/\bstartPlan\b/.test(rest)) out.add("a plan function outside its confirm button");
+  }
   return [...out];
 }
 
@@ -371,6 +377,19 @@ describe("the Documents step mirrors the manager and can start a run only from i
     const { approveConfirm } = await import("../src/docs-copy.js");
     const template = ts().match(/approveConfirm = \(company: string\): string =>\s*`([^`]*)`/)[1];
     expect(approveConfirm("Acme")).toBe(template.replace("${company}", "Acme"));
+  });
+
+  it("the site-off steps, confirmation, notice and the two site-only drafts match local/lib/documents-copy.ts", async () => {
+    const { HOW_TO_APPROVE_SITE_OFF, SITE_ONLY_DRAFTS, approveConfirmSiteOff, draftNamesFor } = await import("../src/docs-copy.js");
+    const steps = [...ts().match(/HOW_TO_APPROVE_SITE_OFF[^=]*=\s*\[([\s\S]*?)\n\];/)[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+    expect(HOW_TO_APPROVE_SITE_OFF).toEqual(steps);
+    const template = ts().match(/approveConfirmSiteOff = \(company: string\): string =>\s*`([^`]*)`/)[1];
+    expect(approveConfirmSiteOff("Acme")).toBe(template.replace("${company}", "Acme"));
+    const siteOnly = [...ts().match(/SITE_ONLY_DRAFTS[^=]*=\s*new Set\(\[([^\]]*)\]\)/)[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+    expect([...SITE_ONLY_DRAFTS].sort()).toEqual([...siteOnly].sort());
+    const complete = [...ts().match(/DRAFT_COMPLETE = \[([^\]]*)\]/)[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+    expect(draftNamesFor(false).sort()).toEqual(complete.filter((name) => !siteOnly.includes(name)).sort());
+    expect(HOW_TO_APPROVE_SITE_OFF[2]).toBe("Press Approve documents. It checks the drafts and renders the resume and cover letter PDFs.");
   });
 
   it("only docs-actions.js calls the run and approve routes, and only through generateDocs and approveDocs", () => {
@@ -642,8 +661,84 @@ describe("Draft answer: asked first, started only from its confirmation, and wri
     expect(put).toMatch(/WRITABLE\.has\(hit\.item\.widget\)/);
   });
 
-  it("answer-actions.js is the only module besides fill and attach that writes to a page, and only through the page object", () => {
+  it("answer-actions.js and form-plan-actions.js are the only modules besides fill and attach that write to a page, and only through the page object", () => {
     const writers = sources.filter((f) => /\bpage\.(apply|attachFile)\(/.test(strip(text(f)))).sort();
-    expect(writers).toEqual(["answer-actions.js", "attach-actions.js", "fill-actions.js"]);
+    expect(writers).toEqual(["answer-actions.js", "attach-actions.js", "fill-actions.js", "form-plan-actions.js"]);
+  });
+});
+
+describe("Plan with Claude: asked first, started only from its confirmation, written to a page only by Fill with plan", () => {
+  const actions = () => strip(text("form-plan-actions.js"));
+  const view = () => strip(text("view-form-plan.js"));
+  const body = (code, name) => code.slice(code.indexOf(name)).split(/\n  }\n/)[0];
+
+  it("only form-plan-actions.js calls the five form plan routes, the start once and inside startPlan", () => {
+    const code = actions();
+    expect(code.match(/client\.formPlan\(/g)).toHaveLength(1);
+    expect(code.match(/client\.formPlanStatus\(/g)).toHaveLength(1);
+    expect(code.match(/client\.formPlanEdit\(/g)).toHaveLength(1);
+    expect(code.match(/client\.formPlanValues\(/g)).toHaveLength(1);
+    expect(code.match(/client\.formPlanCancel\(/g)).toHaveLength(1);
+    expect(code).toMatch(/async function startPlan\(\) \{[\s\S]*?await app\.client\.formPlan\(/);
+    const found = {};
+    for (const file of sources) {
+      const problems = routeBypasses(file, strip(text(file)));
+      if (problems.length > 0) found[file] = problems;
+    }
+    expect(found).toEqual({});
+  });
+
+  it("the guard fires: each way around the confirmation is found", () => {
+    const bad = {
+      "await app.client.formPlan(job.id, body)": ["a form plan route function"],
+      "app.client.formPlanValues(job, n)": ["a form plan route function"],
+      "const { formPlanStatus } = app.client;": ["a form plan route function"],
+      "app.actions.startPlan();": ["a plan function outside its confirm button"],
+      "setTimeout(() => app.actions.startPlan(), 5)": ["a plan function outside its confirm button"],
+    };
+    for (const [code, kinds] of Object.entries(bad)) {
+      const found = routeBypasses("evil.js", strip(code));
+      for (const kind of kinds) expect(found, code).toContain(kind);
+    }
+    expect(routeBypasses("view-form-plan.js", strip('button("Yes, plan it", "confirm-plan", () => app.actions.startPlan(), {})'))).toEqual([]);
+  });
+
+  it("startPlan is named only in form-plan-actions.js and in the confirmation's button of view-form-plan.js", () => {
+    const outside = sources.filter((f) => !["form-plan-actions.js", "view-form-plan.js"].includes(f) && /\bstartPlan\b/.test(strip(text(f))));
+    expect(outside).toEqual([]);
+    expect(view().match(/\bstartPlan\b/g)).toHaveLength(1);
+    expect(view()).toMatch(/button\("Yes, plan it", "confirm-plan", \(\) => app\.actions\.startPlan\(\)/);
+  });
+
+  it("the question and the cancel of a question send nothing and write nothing", () => {
+    const code = actions();
+    expect(body(code, "function cancelAsk(")).not.toMatch(/client\.|pageFor|executeScript|createPage/);
+    expect(body(code, "function setTyped(")).not.toMatch(/client\.|pageFor|executeScript|createPage/);
+  });
+
+  it("neither new file clicks, submits or dispatches a mouse event", () => {
+    for (const code of [actions(), view()]) {
+      expect(code).not.toMatch(/\bclick\s*\(/);
+      expect(code).not.toMatch(/dispatchEvent\s*\(\s*new\s+MouseEvent/);
+      expect(code).not.toMatch(/\bsubmit\s*\(/);
+    }
+  });
+
+  it("fillWithPlan refuses LinkedIn before it asks the manager or the page for anything, and writes through one apply and the attach path only", () => {
+    const fill = body(actions(), "async function fillWithPlan(");
+    expect(fill.indexOf("isLinkedInUrl(")).toBeGreaterThan(-1);
+    expect(fill.indexOf("isLinkedInUrl(")).toBeLessThan(fill.indexOf("openForm("));
+    expect(fill.indexOf("openForm(")).toBeLessThan(fill.indexOf("client.formPlanValues("));
+    expect(fill.indexOf("assertCurrent(")).toBeLessThan(fill.indexOf("page.apply("));
+    expect(fill.match(/page\.apply\(/g)).toHaveLength(1);
+    expect(fill).toMatch(/page\.apply\(items, false\)/);
+    expect(fill.match(/attachPlanned\(/g)).toHaveLength(1);
+    expect(actions()).not.toMatch(/page\.attachFile\(/);
+  });
+
+  it("the executable plan's values are never put in storage: bindings.js keeps the inventory (id, label, widget) and the report only", () => {
+    const code = strip(text("bindings.js"));
+    expect(code).toMatch(/export (?:async )?function saveFormPlan|export const saveFormPlan/);
+    expect(code).not.toMatch(/formPlanValues|execRows/);
   });
 });

@@ -15,5 +15,13 @@ Copyright (c) 2026 Abhijit Bansal
 # the clone instructions, already shows the account name.
 https://github.com/abhijitbansal/steadyhand
 https://github.com/abhijitbansal/steadyhand.git
+# Owner ruling 2026-12-16: vendor identifiers in engine code are not owner data, though a tracked company shares the name.
+# Exact strings only; the bare names stay blocked everywhere else. Mail host list (jobfinder/store.py) and the site's
+# bot-detection user agents (site/lib/scanners.ts and its test).
+"zoom", "microsoft", "outlook"
+/microsoft office/i
+Microsoft Teams Link Preview
+Microsoft Office Existence Discovery
+Microsoft Office Word 2014
 # Not a company: "Creative North Star" is design-system vocabulary in the showcase DESIGN.md.
 Creative North Star

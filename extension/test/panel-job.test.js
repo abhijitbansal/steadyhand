@@ -127,6 +127,36 @@ describe("unmatched page: picker", () => {
     expect(env.q("[data-role=pick-item]").textContent).toContain("VP Engineering");
   });
 
+  it("the confirm box opens right under the job that was pressed, and moves with the next pick", async () => {
+    const env = makeEnv({ tabUrl: url });
+    await env.mount();
+    const item = (job) => env.q(`[data-role=pick-item][data-job="${job}"]`);
+    click(item("globex-cto"));
+    expect(item("globex-cto").nextElementSibling?.querySelector("button[data-action=confirm-pick]") ?? null).not.toBeNull();
+    expect(item("globex-cto").getAttribute("aria-expanded")).toBe("true");
+    click(item("acme-ceo"));
+    expect(env.qa("[data-role=pick-confirm]")).toHaveLength(1);
+    expect(item("acme-ceo").parentElement.querySelector("[data-role=pick-confirm]")).not.toBeNull();
+    expect(item("globex-cto").getAttribute("aria-expanded")).toBe("false");
+    click(env.q("button[data-action=cancel-pick]"));
+    expect(env.q("[data-role=pick-confirm]")).toBeNull();
+    expect(item("acme-ceo").getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("pressing a job scrolls its confirm box into view, and a search keeps the box with its job", async () => {
+    const env = makeEnv({ tabUrl: url });
+    await env.mount();
+    const scrolled = [];
+    HTMLElement.prototype.scrollIntoView = function scrollIntoView() { scrolled.push(this.dataset.role); };
+    click(env.q('[data-role=pick-item][data-job="globex-cto"]'));
+    expect(scrolled).toEqual(["pick-confirm"]);
+    setValue(env.q("input[name=search]"), "glob");
+    await vi.waitFor(() => expect(env.qa("[data-role=pick-item]")).toHaveLength(1));
+    expect(env.q("[data-role=pick-item]").parentElement.querySelector("[data-role=pick-confirm]")).not.toBeNull();
+    expect(scrolled).toEqual(["pick-confirm"]);
+    delete HTMLElement.prototype.scrollIntoView;
+  });
+
   it("job without an apply_url: the pick asks, then binds the normalised URL on the server and stores the pick locally", async () => {
     const env = makeEnv({ tabUrl: url });
     await env.mount();
@@ -241,5 +271,31 @@ describe("bind reports a validate problem", () => {
     click(env.q("button[data-action=confirm-pick]"));
     await vi.waitFor(() => expect(env.q("[data-role=job-header]")).not.toBeNull());
     expect(env.q("[data-role=pick-error]")).toBeNull();
+  });
+});
+
+describe("the picker's title hint", () => {
+  const unknown = "https://abcd.fa.us2.oraclecloud.test/apply/section/1";
+
+  it("puts the job whose title the tab shows first, marked, and picks nothing by itself", async () => {
+    const env = makeEnv({ tabUrl: unknown });
+    env.tab.title = "VP Engineering | Careers";
+    await env.mount();
+    expect(env.q("[data-role=job-header]")).toBeNull();
+    expect(env.q("[data-role=pick-confirm]")).toBeNull();
+    const first = env.qa("[data-role=pick-item]")[0];
+    expect(first.getAttribute("data-job")).toBe("initech-vp");
+    expect(first.querySelector("[data-role=pick-hint]").textContent).toBe("Title matches this tab");
+    expect(env.qa("[data-role=pick-hint]")).toHaveLength(1);
+    expect(env.qa("[data-role=pick-item]")).toHaveLength(JOBS.length);
+  });
+
+  it("shows no hint when the tab's title names no job, and a search still filters the list", async () => {
+    const env = makeEnv({ tabUrl: unknown });
+    env.tab.title = "Careers";
+    await env.mount();
+    expect(env.q("[data-role=pick-hint]")).toBeNull();
+    setValue(env.q("input[name=search]"), "globex");
+    expect(env.qa("[data-role=pick-item]").map((item) => item.getAttribute("data-job"))).toEqual(["globex-cto"]);
   });
 });

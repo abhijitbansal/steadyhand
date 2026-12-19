@@ -1,14 +1,26 @@
 #!/usr/bin/env python3
 """PreToolUse hook: enforce the apply-session hard rules on the Chrome tools.
 
-Registered in .claude/settings.json for mcp__claude-in-chrome__* and
-mcp__plugin_ecc_chrome-devtools__*. Reads the hook JSON from stdin and either
+Registered in .claude/settings.json for mcp__claude-in-chrome__* and for any other MCP
+tool whose name contains chrome, browser, playwright or puppeteer. Reads the hook JSON
+from stdin and either
 prints nothing (allow, exit 0) or prints
 {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision":
 "deny", "permissionDecisionReason": "..."}} (block, exit 0).
 
 Rules (ids appear in every deny reason as "apply_guard[<id>]: ..."):
   missing-summary          clicks and key presses must carry a non-empty action_summary
+  other-browser-unjudged   a tool of a browser other than claude-in-chrome that is not a
+                           known read-only call (mouse down/up, tap, keyboard press, upload)
+  other-browser-activation every click-named call and key press of a browser other than
+                           claude-in-chrome, with or without an action_summary (mouse
+                           down/up, tap and drag are not on the read-only list, so
+                           other-browser-unjudged denies them, with or without one)
+  other-browser-script     every script (evaluate, evaluate_script, run_code) of a browser
+                           other than claude-in-chrome, even one that only reads
+  other-browser-type-submit a typing call of a browser other than claude-in-chrome with
+                           any submit flag (submit, submitKey; any true spelling) or a
+                           checkbox, radio or dropdown choice (fill_form field types)
   linkedin-blocked-action  click/key on Easy Apply, Connect, Connections, Follow, Message,
                            Messaging, InMail
   linkedin-apply-internal  click/key on LinkedIn Apply unless the summary says "external"
@@ -61,7 +73,7 @@ Boundary decisions (each is pinned by a test):
     as click targets anywhere ("Follow-up", "Following", "Connected" are allowed). A
     message textarea needs no click: fill it with form_input.
   - LinkedIn Apply is allowed only when the summary says "external" and not
-    "not external" / "non-external" (owner ruling 2026-10-19).
+    "not external" / "non-external" (the one exception to the LinkedIn rule).
   - A newline or carriage return in a keystroke-dispatching call is denied (it presses
     Enter): computer action=type, computer key text, chrome-devtools type_text and
     press_key, also nested in browser_batch. Value-setting tools (form_input, fill,
@@ -73,9 +85,28 @@ Boundary decisions (each is pinned by a test):
     containing submit, KeyboardEvent, dispatchEvent or .click( is denied, case
     insensitive and inside strings too. Clicks go through computer actions with a
     described action_summary. Typed `text` elsewhere is data, not code.
-  - chrome-devtools click/press_key schemas carry no action_summary, so they are denied
-    by missing-summary: chrome-devtools is not supported for apply work. Use
-    claude-in-chrome.
+  - Browser tools other than claude-in-chrome (chrome-devtools, Playwright, Puppeteer, a
+    built-in browser pane: any MCP tool whose name says chrome, browser, playwright or
+    puppeteer) are judged too. Every click, mouse, tap, drag and key-press call of theirs is
+    denied outright (click and key by other-browser-activation, or an earlier rule that also
+    fires; mouse down/up, tap and drag by other-browser-unjudged), whatever
+    the input carries: an injected action_summary does not help, because the summary is free
+    text and those servers' schemas do not define it. That covers click and mouse_click_xy
+    style tools (any tool whose short name contains "click"), press_key, a computer click or
+    key action, also nested in browser_batch. Every script of theirs is denied too
+    (other-browser-script), and so is a typing call with a submit flag or a checkbox, radio
+    or dropdown choice (other-browser-type-submit). Typing text into a field with no
+    newline, navigation, a dialog dismiss and the read-only list below stay allowed; a
+    chrome-devtools fill carries no field type, so a dropdown it sets is not caught. Any other tool of theirs that is not a click, key,
+    type, script, navigation or dialog call is allowed only when its name is on a short
+    read-only list (screenshot, snapshot, get_/list_/read_ calls, wait, scroll, resize,
+    hover, tab selection); otherwise it is denied by other-browser-unjudged, so a mouse
+    down or up, a tap, a keyboard press or a file upload cannot slip through. They are not
+    supported for apply work: use claude-in-chrome. A browser_ or puppeteer_ prefix is
+    stripped from their tool name before it is classified, also inside browser_batch; a
+    Playwright type call with submit=true presses Enter, so it is denied like a newline.
+    Honest limit: the read-only list is by name, so a tool that clicks under a read-only
+    name would pass.
 
 Escape hatch: JF_APPLY_GUARD_OFF=1 (exactly "1") allows everything, for
 non-apply browsing. Do not set it during apply work.
@@ -92,13 +123,15 @@ import unicodedata
 from dataclasses import dataclass
 from typing import Callable, Iterator, Optional
 
-DEVTOOLS_PREFIX = "mcp__plugin_ecc_chrome-devtools__"
-BROWSER_PREFIXES = ("mcp__claude-in-chrome__", DEVTOOLS_PREFIX)
+CHROME_PREFIX = "mcp__claude-in-chrome__"
+# Any other MCP tool whose name says it drives a browser is judged too, and fails closed (see _is_other_browser).
+BROWSER_WORDS = ("chrome", "browser", "playwright", "puppeteer")
+BROWSER_NAME_PREFIXES = ("browser_", "puppeteer_")  # stripped from a short tool name before it is classified
 ESCAPE_ENV = "JF_APPLY_GUARD_OFF"
 MAX_BATCH_DEPTH = 3
 
-JS_NAMES = frozenset({"javascript_tool", "evaluate_script"})
-TYPE_NAMES = frozenset({"form_input", "type_text", "fill", "fill_form"})
+JS_NAMES = frozenset({"javascript_tool", "evaluate_script", "evaluate", "run_code"})
+TYPE_NAMES = frozenset({"form_input", "type_text", "fill", "fill_form", "type"})
 CLICK_NAMES = frozenset({"click"})
 KEY_NAMES = frozenset({"press_key"})
 NAV_NAMES = frozenset({"navigate", "navigate_page", "new_page", "tabs_create_mcp"})
@@ -153,10 +186,43 @@ JS_VALUE_ASSIGN = re.compile(r"\.\s*value\s*=(?!=)|setattribute\s*\(\s*['\"`]val
 
 SUMMARY_HINT = "describe the click in action_summary so the guard can check it"
 DEVTOOLS_HINT = (
-    "chrome-devtools click and press_key carry no action_summary, so the guard cannot judge them; "
-    "chrome-devtools is not supported for apply work, use claude-in-chrome"
+    "this browser tool's click and press_key carry no action_summary, so the guard cannot judge them; "
+    "browser tools other than claude-in-chrome (chrome-devtools, Playwright, Puppeteer, a built-in browser pane) "
+    "are not supported for apply work, use claude-in-chrome"
 )
-KEY_EXAMPLE = "Press Enter to select the highlighted option in the Country combobox"
+# Tools of a browser other than claude-in-chrome that are known to only read or look (after the browser_/puppeteer_ prefix is
+# stripped). Anything else of such a browser that is not a click, key, type, script, navigation or dialog call is denied.
+READ_ONLY_OTHER_BROWSER = re.compile(
+    r"screenshot|snapshot|take_screenshot|take_snapshot|get_[a-z_]+|list_[a-z_]+|read_[a-z_]+|find|wait|wait_for|scroll"
+    r"|resize|resize_page|select_page|close_page|tabs|console_messages|network_requests|hover|navigate_back|navigate_forward",
+    _FLAGS,
+)
+READ_ONLY_COMPUTER_ACTIONS = frozenset({"screenshot", "scroll", "scroll_to", "mouse_move", "wait", "zoom", "cursor_position"})
+OTHER_BROWSER_HINT = (
+    "this browser tool is not claude-in-chrome and is not a known read-only call, so the guard cannot tell whether it "
+    "presses, taps, uploads or drags; it is not supported for apply work, use claude-in-chrome"
+)
+OTHER_BROWSER_ACTIVATION_HINT = (
+    "clicks, mouse, tap, drag and key-press calls of a browser other than claude-in-chrome are always denied, "
+    "whatever action_summary says, because the guard cannot trust a description it was never designed to read there; "
+    "use claude-in-chrome for apply work"
+)
+OTHER_BROWSER_SCRIPT_HINT = (
+    "scripts of a browser other than claude-in-chrome are always denied, even ones that only read, because a script can "
+    "press keys or click through calls the text check never names (page.keyboard.press, Reflect.apply, a computed name); "
+    "use claude-in-chrome for apply work"
+)
+OTHER_BROWSER_TYPE_PRESS_HINT = (
+    "this typing call of a browser other than claude-in-chrome carries a submit flag or picks a checkbox, radio or dropdown "
+    "choice, which presses Enter or makes a choice that may be the applicant's; type the text alone, and use claude-in-chrome "
+    "for choices"
+)
+FALSE_FLAG_WORDS = frozenset({"", "false", "0", "no", "none", "null"})
+# Field types that pick a choice rather than type text (a certification or criminal-history Yes/No can be a dropdown as
+# easily as a checkbox): Playwright's fill_form names checkbox, radio and combobox; select, listbox and option cover other
+# servers that name the field's role.
+TICK_TYPES = frozenset({"checkbox", "radio", "combobox", "select", "listbox", "option"})
+KEY_EXAMPLE ="Press Enter to select the highlighted option in the Country combobox"
 _INVISIBLE = {"͏"}  # combining grapheme joiner: category Mn, renders as nothing
 
 
@@ -205,7 +271,19 @@ class Act:
         return self.kind == "click" or self.is_activating_key
 
 
-def _classify(name: str, inp: dict) -> str:
+def _strip_browser_prefix(name: str) -> str:
+    for prefix in BROWSER_NAME_PREFIXES:
+        if name.startswith(prefix):
+            return name[len(prefix):]
+    return name
+
+
+def _classify(name: str, inp: dict, other_browser: bool = False) -> str:
+    if other_browser:
+        name = _strip_browser_prefix(name)
+        # Fail closed: a click-like tool of a browser we know no schema for is judged as a click (and has no action_summary).
+        if "click" in name and name not in CLICK_NAMES:
+            return "click"
     for kind, names in (
         ("js", JS_NAMES),
         ("type", TYPE_NAMES),
@@ -228,7 +306,7 @@ def _classify(name: str, inp: dict) -> str:
 def _build_act(name: str, inp: dict, devtools: bool) -> Act:
     raw = inp.get(SUMMARY_FIELD)
     summary = _norm(raw) if isinstance(raw, str) else ""
-    return Act(_classify(name, inp), name, inp, summary, devtools)
+    return Act(_classify(name, inp, devtools), _strip_browser_prefix(name) if devtools else name, inp, summary, devtools)
 
 
 def _first_match(patterns, text: str) -> bool:
@@ -259,6 +337,77 @@ def check_missing_summary(act: Act) -> Optional[str]:
     if act.devtools:
         return DEVTOOLS_HINT
     return f"{SUMMARY_HINT} (the hook sees only the call, not the page)"
+
+
+def check_other_browser(act: Act) -> Optional[str]:
+    """A browser tool other than claude-in-chrome that is not a known read-only call is denied: its schema is unknown, so
+    a call that could press, tap, upload or drag cannot be told from one that only looks."""
+    if not act.devtools or act.kind != "other":
+        return None
+    if act.name == "computer":
+        action = act.inp.get("action")
+        if isinstance(action, str) and _norm(action) in READ_ONLY_COMPUTER_ACTIONS:
+            return None
+    elif READ_ONLY_OTHER_BROWSER.fullmatch(act.name):
+        return None
+    return OTHER_BROWSER_HINT
+
+
+def check_other_browser_activation(act: Act) -> Optional[str]:
+    """Every click, mouse, tap, drag and key press of a browser other than claude-in-chrome is denied, whatever the input
+    carries: an action_summary is free text the model writes and the other servers' schemas do not define it, so it proves
+    nothing about what the call presses."""
+    if not act.devtools or act.kind not in ("click", "key"):
+        return None
+    return OTHER_BROWSER_ACTIVATION_HINT
+
+
+def check_other_browser_script(act: Act) -> Optional[str]:
+    """Every script of a browser other than claude-in-chrome is denied, read-only or not: Playwright's run_code takes page
+    API calls (page.keyboard.press, locator.dblclick, mouse.down) and page JS can click through Reflect.apply or a computed
+    property name, none of which the js-submit text check can see."""
+    if not act.devtools or act.kind != "js":
+        return None
+    return OTHER_BROWSER_SCRIPT_HINT
+
+
+def _is_set_flag(value) -> bool:
+    if isinstance(value, str):
+        return _norm(value) not in FALSE_FLAG_WORDS
+    return value not in (None, False, 0)
+
+
+def _has_submit_flag(value) -> bool:
+    if isinstance(value, dict):
+        return any(
+            (isinstance(key, str) and key.lower().startswith("submit") and _is_set_flag(item)) or _has_submit_flag(item)
+            for key, item in value.items()
+        )
+    if isinstance(value, (list, tuple)):
+        return any(_has_submit_flag(item) for item in value)
+    return False
+
+
+def _ticks_a_choice(value) -> bool:
+    if isinstance(value, dict):
+        kind = value.get("type")
+        if isinstance(kind, str) and _norm(kind) in TICK_TYPES:
+            return True
+        return any(_ticks_a_choice(item) for item in value.values())
+    if isinstance(value, (list, tuple)):
+        return any(_ticks_a_choice(item) for item in value)
+    return False
+
+
+def check_other_browser_type_press(act: Act) -> Optional[str]:
+    """A typing call of a browser other than claude-in-chrome that carries any submit flag (submit, submitKey, in any
+    spelling of true) or picks a checkbox, radio or dropdown choice (a field `type` in TICK_TYPES, as Playwright's fill_form
+    names it) is denied: each presses or chooses something."""
+    if not act.devtools or act.kind != "type":
+        return None
+    if _has_submit_flag(act.inp) or _ticks_a_choice(act.inp):
+        return OTHER_BROWSER_TYPE_PRESS_HINT
+    return None
 
 
 def check_linkedin_blocked(act: Act) -> Optional[str]:
@@ -303,11 +452,17 @@ def check_key_target(act: Act) -> Optional[str]:
 def _dispatches_keystrokes(act: Act) -> bool:
     if act.kind == "key":
         return True
-    return act.kind == "type" and (act.name == "computer" or act.name == "type_text")
+    return act.kind == "type" and (act.name == "computer" or act.name in ("type_text", "type"))
+
+
+def _presses_enter_after_typing(act: Act) -> bool:
+    """Playwright's type tool takes `submit: true`, which presses Enter after the text."""
+    return act.devtools and act.kind == "type" and act.inp.get("submit") is True
 
 
 def check_type_newline(act: Act) -> Optional[str]:
-    if not _dispatches_keystrokes(act) or not any(NEWLINE_CHARS.search(text) for text in _strings(act.inp)):
+    has_newline = any(NEWLINE_CHARS.search(text) for text in _strings(act.inp))
+    if not _dispatches_keystrokes(act) or not (has_newline or _presses_enter_after_typing(act)):
         return None
     return (
         "keystroke text contains a newline or carriage return, which presses Enter; type one line per call, "
@@ -368,6 +523,7 @@ class Rule:
 
 RULES = (
     Rule("missing-summary", check_missing_summary),
+    Rule("other-browser-unjudged", check_other_browser),
     Rule("linkedin-blocked-action", check_linkedin_blocked),
     Rule("linkedin-apply-internal", check_linkedin_apply),
     Rule("final-submit", check_final_submit),
@@ -378,6 +534,9 @@ RULES = (
     Rule("shortcut-workflow", check_shortcut),
     Rule("dialog-accept", check_dialog),
     Rule("password-input", check_password),
+    Rule("other-browser-activation", check_other_browser_activation),
+    Rule("other-browser-script", check_other_browser_script),
+    Rule("other-browser-type-submit", check_other_browser_type_press),
 )
 
 
@@ -389,7 +548,7 @@ def _short(name: str) -> str:
     return name.rsplit("__", 1)[-1]
 
 
-def _check_batch(inp: dict, depth: int) -> Optional[Denial]:
+def _check_batch(inp: dict, depth: int, devtools: bool = False) -> Optional[Denial]:
     if depth > MAX_BATCH_DEPTH:
         return _malformed("browser_batch nested too deeply")
     actions = inp.get("actions")
@@ -398,7 +557,7 @@ def _check_batch(inp: dict, depth: int) -> Optional[Denial]:
     for item in actions:
         if not isinstance(item, dict) or not isinstance(item.get("name"), str):
             return _malformed("browser_batch action lacks a name")
-        denial = _check_action(_short(item["name"]), item.get("input"), depth + 1)
+        denial = _check_action(_short(item["name"]), item.get("input"), depth + 1, devtools)
         if denial:
             return denial
     return None
@@ -408,13 +567,19 @@ def _check_action(name: str, inp, depth: int, devtools: bool = False) -> Optiona
     if not isinstance(inp, dict):
         return _malformed("tool_input is not an object")
     if name == "browser_batch":
-        return _check_batch(inp, depth)
+        return _check_batch(inp, depth, devtools)
     act = _build_act(name, inp, devtools)
     for rule in RULES:
         message = rule.check(act)
         if message:
             return Denial(rule.id, message)
     return None
+
+
+def is_browser_tool(tool: str) -> bool:
+    """True for Claude in Chrome and for any other MCP tool whose name says it drives a browser (chrome, browser, playwright,
+    puppeteer, in any case). The settings matcher in .claude/settings.json sends the same names here."""
+    return tool.startswith(CHROME_PREFIX) or (tool.startswith("mcp__") and any(word in tool.lower() for word in BROWSER_WORDS))
 
 
 def evaluate(payload) -> Optional[Denial]:
@@ -424,9 +589,9 @@ def evaluate(payload) -> Optional[Denial]:
     tool = payload.get("tool_name")
     if not isinstance(tool, str) or not tool:
         return _malformed("tool_name missing")
-    if not tool.startswith(BROWSER_PREFIXES):
+    if not is_browser_tool(tool):
         return None
-    return _check_action(_short(tool), payload.get("tool_input"), 0, tool.startswith(DEVTOOLS_PREFIX))
+    return _check_action(_short(tool), payload.get("tool_input"), 0, not tool.startswith(CHROME_PREFIX))
 
 
 def evaluate_stdin(text: str) -> Optional[Denial]:

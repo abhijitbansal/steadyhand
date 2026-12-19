@@ -3,6 +3,7 @@
  * titles, cost, the quiet line, the result link, the outcome sentence and the per-browser list of dismissed runs. Every sentence here
  * is fixed text or a number from the runner's own status: nothing of a run's text can reach the panel through this file.
  */
+import { linkedInPosting } from "./apply-url";
 import { DOCTOR_ERROR_TEXT, ERROR_TEXT } from "./documents-copy";
 import { runModeLabel } from "./find-client";
 import type { RunStatus } from "./runner";
@@ -23,7 +24,7 @@ export const IDLE_RUN: RunStatus = {
   steps: [], steps_dropped: 0, last_event_at: null, run_id: null, entry_id: null, target: null,
 };
 
-const KIND_LABELS = { tailor: "Generate documents", "check-email": "Check email", "find-jobs": "Find jobs", doctor: "Doctor check", answer: "Draft an answer" } as const;
+const KIND_LABELS = { tailor: "Generate documents", "check-email": "Check email", "find-jobs": "Find jobs", doctor: "Doctor check", answer: "Draft an answer", "form-plan": "Plan a form" } as const;
 
 /** One panel entry: a run, or a search with the scoring and link runs that followed it. `sections` is oldest first. */
 export interface PanelEntry {
@@ -152,15 +153,14 @@ export function durationText(run: RunStatus): string | null {
   return Number.isNaN(start) || Number.isNaN(end) ? null : clockText((end - start) / 1000);
 }
 
-/**
- * Where the result lives. A find run's `job` is its run id, not a job, and a single-job link run does not carry its job's id,
- * so that run has no link (its outcome sentence names the job page instead).
- */
+/** Where the result lives. A find run's `job` is its run id, not a job; a single-job link run names its job in `link_job`. */
 export function resultHref(run: RunStatus): string | null {
   switch (run.kind) {
     case "tailor": return run.job === null ? null : `/jobs/${encodeURIComponent(run.job)}#documents`;
     case "check-email": return run.job === null ? null : `/jobs/${encodeURIComponent(run.job)}`;
-    case "find-jobs": return run.find_mode === "link" ? null : "/find";
+    case "find-jobs":
+      if (run.find_mode !== "link") return "/find";
+      return run.link_job ? `/jobs/${encodeURIComponent(run.link_job)}#application` : null;
     case "doctor": return "/doctor";
     default: return null;
   }
@@ -213,6 +213,48 @@ export function linkRunEnded(runs: readonly RunStatus[], runId: string | null): 
   if (runId === null) return false;
   const found = runs.find((run) => run.run_id === runId);
   return found !== undefined && !isLive(found);
+}
+
+/** Whether data read at `readAtMs` (before the read began) was read after the run ended, so it holds what the run stored. */
+export function readAfter(run: RunStatus, readAtMs: number | undefined): boolean {
+  if (readAtMs === undefined || run.last_event_at === null) return true;
+  return !(readAtMs <= Date.parse(run.last_event_at));
+}
+
+/** What a job's own link search has to say on the job's page; null for nothing. */
+export type LinkRunNote = { state: "looking" | "reading" | "miss" } | { state: "failed"; text: string };
+
+/** From the job's newest single-job link run, so the line follows the run and not the button that started it. */
+export function linkRunNote(runs: readonly RunStatus[], job: string, hasSuggestion: boolean, readAtMs?: number): LinkRunNote | null {
+  const own = runs.filter((run) => run.kind === "find-jobs" && run.find_mode === "link" && run.link_job === job);
+  if (own.some(isLive)) return { state: "looking" };
+  const latest = [...own].sort((a, b) => (startedMs(b) || 0) - (startedMs(a) || 0))[0];
+  if (latest === undefined) return null;
+  if (latest.state === "failed") return { state: "failed", text: outcomeText(latest) };
+  if (latest.state !== "done" || hasSuggestion) return null;
+  return { state: readAfter(latest, readAtMs) ? "miss" : "reading" };
+}
+
+/** What the panel may show of a job's application link: one that waits for the owner's Confirm, or the saved one; and the LinkedIn posting. */
+export interface FoundLink {
+  suggested: string | null;
+  saved: string | null;
+  posting: string | null;
+  /** `jf local-data` left one of the job's links out, so "none" cannot be claimed. */
+  withheld?: true;
+}
+
+/** By job id, from `jf local-data` (masked there), never from a run's own text. A job with none of the three is left out. */
+export function foundLinks(jobs: readonly { id: string; apply_url: string | null; apply_url_suggested: string | null; urls: readonly string[]; links_withheld?: boolean }[]): Record<string, FoundLink> {
+  const found: Record<string, FoundLink> = {};
+  for (const job of jobs) {
+    const saved = job.apply_url || null;
+    const suggested = saved === null ? job.apply_url_suggested || null : null;
+    const posting = linkedInPosting(job.urls);
+    const withheld = job.links_withheld === true;
+    if (saved !== null || suggested !== null || posting !== null || withheld) found[job.id] = { suggested, saved, posting, ...(withheld ? { withheld } : {}) };
+  }
+  return found;
 }
 
 /** The panel hides an entry only after it ended and every one of its runs was dismissed: a run that joins it later (scoring after a search) shows it again. */

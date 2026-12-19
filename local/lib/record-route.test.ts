@@ -12,9 +12,10 @@ import { handleRecordApplication } from "./record-route";
 import { PAIR_TOKEN, PORT, UI_TOKEN, testConfig } from "./test-support";
 
 let gateBusy: string | null = null;
+const planCancels: string[] = []; // the jobs whose form plan the record stopped, in order
 vi.mock("./runner", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./runner")>();
-  return { ...actual, withWriteGate: ((work, busy) => (gateBusy === null ? actual.withWriteGate(work, busy) : busy(gateBusy))) as typeof actual.withWriteGate };
+  return { ...actual, cancelFormPlanOfJob: (job: string) => { planCancels.push(job); return actual.cancelFormPlanOfJob(job); }, withWriteGate: ((work, busy) => (gateBusy === null ? actual.withWriteGate(work, busy) : busy(gateBusy))) as typeof actual.withWriteGate };
 });
 
 let parseFailure: ExtError | null = null;
@@ -52,6 +53,7 @@ describe("manager and panel record routes", () => {
   let written: Record<string, unknown> | null;
   let tempFile: string;
   let applyResult: JfResult;
+  let cancelledWhenRecorded: string[] | null;
 
   beforeEach(() => {
     cfg = testConfig();
@@ -67,11 +69,14 @@ describe("manager and panel record routes", () => {
     tempFile = "";
     gateBusy = null;
     parseFailure = null;
+    planCancels.length = 0;
+    cancelledWhenRecorded = null;
     applyResult = ok(`applied: ${JOB} (ats)\n0 problem(s)\ngit add tracker/jobs/${JOB}\n`);
     setJfRunner(async (args, opts) => {
       calls.push({ args, opts });
       if (args[0] === "local-data") return ok(JSON.stringify(data));
       if (args[0] === "apply-record") {
+        cancelledWhenRecorded = [...planCancels];
         tempFile = args[args.indexOf("--fields-file") + 1];
         written = JSON.parse(readFileSync(tempFile, "utf8")) as Record<string, unknown>;
         return applyResult;
@@ -148,6 +153,20 @@ describe("manager and panel record routes", () => {
       const fields = (written as { fields: unknown[] }).fields;
       expect(fields).toHaveLength(3);
       expect(fields[2]).toEqual({ label: "Why this role?", type: "text", value: "I like building teams.", source: "user", read_back: false });
+    });
+
+    it("stops the job's form plan once jf apply-record has written (the record clears the plan folder), and not for a record that is refused first or that jf refuses", async () => {
+      expect((await record(goodBody())).status).toBe(200);
+      expect(cancelledWhenRecorded).toEqual([]); // not before jf writes
+      expect(planCancels).toEqual([JOB]);
+      planCancels.length = 0;
+      setJob({ status: "applied" });
+      expect((await record(goodBody())).status).toBe(409);
+      expect(planCancels).toEqual([]);
+      setJob({});
+      applyResult = { code: 2, stdout: "", stderr: "error: refused\n" };
+      expect((await record(goodBody())).status).toBe(422);
+      expect(planCancels).toEqual([]);
     });
 
     it("a job still missing files for the chosen cover mode is 409 with the list, and jf is not run", async () => {
@@ -280,6 +299,12 @@ describe("manager and panel record routes", () => {
       expect(written).toMatchObject({ cover_letter: "none", save_link: false });
       const fields = [...panelBody().fields, { label: "Why us?", type: "text", value: "Because", source: "user", read_back: false }];
       expect((await handleRecord(extPost(panelBody({ fields })), cfg)).status).toBe(200);
+    });
+
+    it("the panel's record stops the job's form plan once jf apply-record has written too", async () => {
+      expect((await handleRecord(extPost(panelBody()), cfg)).status).toBe(200);
+      expect(cancelledWhenRecorded).toEqual([]);
+      expect(planCancels).toEqual([JOB]);
     });
 
     it("keeps an empty fields list a 400", async () => {

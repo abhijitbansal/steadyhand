@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useAction } from "@local/components/ActionForms";
 import { RevealButton } from "@local/components/RevealButton";
-import { APPROVE_AGAIN_NOTE, DRAFT_FILE_LABELS, ERROR_TEXT, HOW_TO_APPROVE, MERGE_REMINDER, REDRAFT_NOTE, approveConfirmFor, elapsedText, generateConfirmFor } from "@local/lib/documents-copy";
+import { BATCH_STATUSES } from "@local/lib/batch-jobs";
+import { DRAFT_FILE_LABELS, ERROR_TEXT, MERGE_REMINDER, MOVES_TO_PURSUING_NOTE, REDRAFT_NOTE, approveConfirmFor, approveNoteFor, draftFileLabelsFor, elapsedText, generateConfirmFor, howToApproveFor } from "@local/lib/documents-copy";
 import { casePreviewHref, draftPdfHref } from "@local/lib/draft-links";
 import type { LinkLive } from "@local/lib/link-live";
 import type { Outcome } from "@local/lib/outcome";
@@ -12,7 +13,8 @@ import { IDLE_RUN } from "@local/lib/run-activity";
 import { noteRunStarted, useRunStatus } from "@local/lib/run-status-client";
 import type { Availability, RunStatus } from "@local/lib/runner";
 
-const DOCUMENT_STATUSES = new Set(["pursue", "tailored"]);
+/** The statuses a tailor run accepts (one list, `KINDS.tailor.statuses`, which a test compares with this one); the job page uses it too. */
+const DOCUMENT_STATUSES: ReadonlySet<string> = new Set(BATCH_STATUSES);
 
 export interface DocumentsViewProps {
   /** The page's CSRF value, for Show in Finder; without it the Show in Finder buttons are left out. */
@@ -29,6 +31,8 @@ export interface DocumentsViewProps {
   hasLink: boolean;
   linkLive: LinkLive | null;
   branch: string | null;
+  /** The case-study site is on (`site_on` from `jf local-data`). False hides the case page, link, merge and deploy words; absent reads as on. */
+  siteOn?: boolean;
   /** When the browser panel approved this job (an ISO time from approve-ext.log), or absent. */
   approvedViaPanel?: string | null;
   /** The approved resume PDF in the job folder, by name. */
@@ -51,7 +55,7 @@ const BUSY_OTHER_KIND = "Claude is busy checking email for this job. Wait for it
 const dollars = (cost: number | null) => (cost === null ? "" : ` Cost $${cost.toFixed(2)}.`);
 
 /** The steps of a running draft: which files it has written so far. Names only; the run's text stays out of the page. */
-function RunProgress({ run, elapsedSeconds, via }: { run: RunStatus; elapsedSeconds?: number | null; via: string }) {
+function RunProgress({ run, elapsedSeconds, via, siteOn }: { run: RunStatus; elapsedSeconds?: number | null; via: string; siteOn: boolean }) {
   return (
     <div role="status" className="lm-run-progress" data-testid="docs-progress">
       <p>
@@ -59,7 +63,7 @@ function RunProgress({ run, elapsedSeconds, via }: { run: RunStatus; elapsedSeco
         {typeof elapsedSeconds === "number" && <span data-testid="docs-elapsed"> {elapsedText(elapsedSeconds)} so far.</span>}{via}
       </p>
       <ul className="lm-steps" role="list">
-        {DRAFT_FILE_LABELS.map(([name, label]) => {
+        {draftFileLabelsFor(siteOn, run.files).map(([name, label]) => {
           const done = run.files.includes(name);
           return <li key={name} data-done={done} data-testid="docs-step">{done ? "Written" : "Waiting"}: {label}</li>;
         })}
@@ -69,9 +73,9 @@ function RunProgress({ run, elapsedSeconds, via }: { run: RunStatus; elapsedSeco
   );
 }
 
-function RunLine({ run, jobId, elapsedSeconds }: { run: RunStatus; jobId: string; elapsedSeconds?: number | null }) {
+function RunLine({ run, jobId, elapsedSeconds, siteOn }: { run: RunStatus; jobId: string; elapsedSeconds?: number | null; siteOn: boolean }) {
   const via = run.via === "extension" ? " Started from the browser panel." : "";
-  if (run.state === "running") return <RunProgress run={run} elapsedSeconds={elapsedSeconds} via={via} />;
+  if (run.state === "running") return <RunProgress run={run} elapsedSeconds={elapsedSeconds} via={via} siteOn={siteOn} />;
   if (run.state === "queued") return <p role="status" data-testid="docs-queued">Waiting in the queue (position {run.queue_position ?? 1}).{via}</p>;
   if (run.state === "cancelled") return <p role="status">Cancelled. Nothing was published.</p>;
   if (run.state === "failed") return <p role="alert">{(run.error && ERROR_TEXT[run.error]) || "The run did not finish."}{dollars(run.cost_usd)}</p>;
@@ -91,8 +95,10 @@ function RunLine({ run, jobId, elapsedSeconds }: { run: RunStatus; jobId: string
 const fileHref = (jobId: string, name: string) => `/api/file?job=${encodeURIComponent(jobId)}&name=${encodeURIComponent(name)}`;
 
 /** The documents as they will look, each rendered on opening, in a new tab. */
-function ReviewLinks({ jobId, csrf, status, finalResume, finalCover }: { jobId: string; csrf?: string; status: string; finalResume?: string | null; finalCover?: string | null }) {
+function ReviewLinks({ jobId, csrf, status, finalResume, finalCover, siteOn }: { jobId: string; csrf?: string; status: string; finalResume?: string | null; finalCover?: string | null; siteOn: boolean }) {
   const approved = status === "tailored";
+  // The case page and the stand-in link exist only with the site on.
+  const casePage: ReadonlyArray<readonly [string | null, string]> = siteOn ? [[casePreviewHref(jobId), "Case page"]] : [];
   // An approved job opens the PDFs that are on file (approved) and, beside each, the current draft: Generate again can have replaced the drafts since.
   const links: ReadonlyArray<readonly [string | null, string]> = approved
     ? [
@@ -100,12 +106,12 @@ function ReviewLinks({ jobId, csrf, status, finalResume, finalCover }: { jobId: 
       [draftPdfHref(jobId, "resume"), "Resume PDF (current draft)"],
       [finalCover ? fileHref(jobId, finalCover) : null, "Cover letter PDF (approved)"],
       [draftPdfHref(jobId, "cover"), "Cover letter PDF (current draft)"],
-      [casePreviewHref(jobId), "Case page"],
+      ...casePage,
     ]
     : [
       [draftPdfHref(jobId, "resume"), "Resume PDF"],
       [draftPdfHref(jobId, "cover"), "Cover letter PDF"],
-      [casePreviewHref(jobId), "Case page"],
+      ...casePage,
     ];
   return (
     <div data-testid="docs-review-links">
@@ -121,9 +127,11 @@ function ReviewLinks({ jobId, csrf, status, finalResume, finalCover }: { jobId: 
           ))}
         </ul>
       )}
-      <p className="muted lm-hint">
-        {approved ? "The current-draft resume and cover letter show a stand-in link until you approve again." : "The case-study link in these is a stand-in until you approve."}
-      </p>
+      {siteOn && (
+        <p className="muted lm-hint">
+          {approved ? "The current-draft resume and cover letter show a stand-in link until you approve again." : "The case-study link in these is a stand-in until you approve."}
+        </p>
+      )}
     </div>
   );
 }
@@ -146,12 +154,12 @@ function DraftFiles({ jobId, present }: { jobId: string; present: readonly strin
   );
 }
 
-function HowToApprove() {
+function HowToApprove({ siteOn }: { siteOn: boolean }) {
   return (
     <div>
       <p className="muted lm-hint"><strong>How to approve</strong></p>
       <ol className="lm-list" data-testid="docs-how-to-approve">
-        {HOW_TO_APPROVE.map((text) => <li key={text}>{text}</li>)}
+        {howToApproveFor(siteOn).map((text) => <li key={text}>{text}</li>)}
       </ol>
     </div>
   );
@@ -159,7 +167,7 @@ function HowToApprove() {
 
 function LinkLine({ props }: { props: DocumentsViewProps }) {
   const { linkLive, branch } = props;
-  if (!props.hasLink) return null;
+  if (props.siteOn === false || !props.hasLink) return null; // site off: a leftover link is no state of this job to report
   if (linkLive?.live) return <p role="status" data-testid="docs-link-live">Case-study link is live. Fill and attach can attach your resume.</p>;
   return (
     <div className="lm-docs-notlive" role="note" data-testid="docs-link-not-live">
@@ -174,6 +182,7 @@ function LinkLine({ props }: { props: DocumentsViewProps }) {
 export function DocumentsView(props: DocumentsViewProps) {
   const { availability, status } = props;
   if (!DOCUMENT_STATUSES.has(status)) return null;
+  const siteOn = props.siteOn !== false; // absent reads as on, as everywhere `site_on` is read
   // The runner is shared by every job and both kinds: another job's progress, files, cost and Cancel are not this job's to show,
   // and neither is a check-email run's (it has its own section under Messages).
   const elsewhere = props.run.job !== null && (props.run.job !== props.jobId || props.run.kind !== "tailor");
@@ -183,11 +192,13 @@ export function DocumentsView(props: DocumentsViewProps) {
   const running = run.state === "running" || run.state === "queued";
   // A tailored job that is not applied can be redrafted (owner decision 2026-11-27); its status stays tailored until Approve documents.
   const redraft = status === "tailored";
+  // A scored job is not pursued yet: Generate moves it to pursue first, and there is nothing to approve until it has been drafted.
+  const scored = status === "scored";
   const canGenerate = !running;
   return (
     <section className="lm-docs" id="documents" aria-label="Documents" data-testid="docs-section">
-      <RunLine run={run} jobId={props.jobId} elapsedSeconds={props.elapsedSeconds} />
-      {props.draftReady && !running && <ReviewLinks jobId={props.jobId} csrf={props.csrf} status={status} finalResume={props.finalResume} finalCover={props.finalCover} />}
+      <RunLine run={run} jobId={props.jobId} elapsedSeconds={props.elapsedSeconds} siteOn={siteOn} />
+      {props.draftReady && !running && !scored && <ReviewLinks jobId={props.jobId} csrf={props.csrf} status={status} finalResume={props.finalResume} finalCover={props.finalCover} siteOn={siteOn} />}
       {!running && <DraftFiles jobId={props.jobId} present={props.draftFiles} />}
       {busyElsewhere && <p role="status" data-testid="docs-busy-elsewhere">{props.run.job === props.jobId ? BUSY_OTHER_KIND : BUSY_ELSEWHERE}</p>}
       {canGenerate && (
@@ -195,6 +206,7 @@ export function DocumentsView(props: DocumentsViewProps) {
           <button type="button" className={props.draftReady || redraft ? undefined : "lm-primary"} data-testid="docs-generate" disabled={!availability.available || props.actionBusy || busyElsewhere} onClick={props.onGenerate}>
             {redraft ? "Generate again" : "Generate resume and cover letter"}
           </button>
+          {scored && <p className="muted lm-hint" data-testid="docs-moves-note">{MOVES_TO_PURSUING_NOTE}</p>}
           {redraft && <p className="muted lm-hint" data-testid="docs-replace-note">{REDRAFT_NOTE}</p>}
           {!redraft && props.draftReady && <p className="muted lm-hint" data-testid="docs-replace-note">A draft is already in the job folder; generating again replaces it.</p>}
           {!availability.available && (
@@ -203,18 +215,18 @@ export function DocumentsView(props: DocumentsViewProps) {
         </div>
       )}
       {running && <button type="button" data-testid="docs-cancel" onClick={props.onCancel}>Cancel</button>}
-      {props.draftReady && !running && (
+      {props.draftReady && !running && !scored && (
         <div>
           <button type="button" className="lm-primary" data-testid="docs-approve" disabled={props.actionBusy || busyElsewhere} onClick={props.onApprove}>
             {redraft ? "Approve documents again" : "Approve documents"}
           </button>
-          <p className="muted lm-hint">{redraft ? APPROVE_AGAIN_NOTE : "Approving creates the case-study link and the final PDF. Review the documents first."}</p>
+          <p className="muted lm-hint">{approveNoteFor(status, siteOn)}</p>
         </div>
       )}
-      {status === "pursue" && !running && <HowToApprove />}
+      {status === "pursue" && !running && <HowToApprove siteOn={siteOn} />}
       {status === "tailored" && (
         <>
-          <p data-testid="docs-approved">Documents are approved.{props.hasLink ? "" : " There is no case-study link on file for this job."}</p>
+          <p data-testid="docs-approved">Documents are approved.{props.hasLink || !siteOn ? "" : " There is no case-study link on file for this job."}</p>
           {props.approvedViaPanel && <p className="muted lm-hint" data-testid="docs-approved-via">Approved from the browser panel on {props.approvedViaPanel.slice(0, 10)}.</p>}
           <p className="muted lm-hint">To redo them, press Generate again, edit the files by hand, or run <code>/jf-tailor {props.jobId}</code> in a Claude Code session.</p>
           <LinkLine props={props} />
@@ -243,6 +255,8 @@ export interface DocumentsPanelProps {
   hasLink: boolean;
   initialLinkLive: LinkLive | null;
   branch: string | null;
+  /** `site_on` from `jf local-data`; absent reads as on. */
+  siteOn?: boolean;
   approvedViaPanel?: string | null;
   /** The approved resume PDF in the job folder, by name. */
   finalResume?: string | null;
@@ -314,14 +328,14 @@ export function DocumentsPanel(props: DocumentsPanelProps) {
   }
 
   function approveDocs() {
-    if (!window.confirm(approveConfirmFor(props.status, props.company))) return;
+    if (!window.confirm(approveConfirmFor(props.status, props.company, props.siteOn !== false))) return;
     void approve.send({ action: "tailor-finalize", job: props.jobId });
   }
 
   return (
     <DocumentsView
       csrf={props.csrf} jobId={props.jobId} company={props.company} status={props.status} run={run} availability={props.availability} draftReady={props.draftReady} draftFiles={props.draftFiles}
-      hasLink={props.hasLink} linkLive={linkLive} branch={props.branch} approvedViaPanel={props.approvedViaPanel} finalResume={props.finalResume} finalCover={props.finalCover} actionBusy={busy || approve.pending}
+      hasLink={props.hasLink} linkLive={linkLive} branch={props.branch} siteOn={props.siteOn} approvedViaPanel={props.approvedViaPanel} finalResume={props.finalResume} finalCover={props.finalCover} actionBusy={busy || approve.pending}
       actionOutcome={approve.outcome ?? outcome} elapsedSeconds={elapsed}
       onGenerate={() => void generate()} onCancel={() => void cancel()} onApprove={approveDocs} onCheckAgain={() => void checkAgain()}
     />

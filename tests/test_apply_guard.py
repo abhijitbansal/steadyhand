@@ -26,7 +26,7 @@ sys.modules["apply_guard"] = guard
 _spec.loader.exec_module(guard)
 
 CHROME = "mcp__claude-in-chrome__"
-DEVTOOLS = "mcp__plugin_ecc_chrome-devtools__"
+DEVTOOLS = "mcp__chrome-devtools__"
 
 
 def click(summary, tool=CHROME + "computer", **extra):
@@ -143,7 +143,7 @@ CASES = [
     # JS is read-only inspection: any submit/click/KeyboardEvent/dispatchEvent text is denied.
     ("deny-js-read-submit-label", js("document.querySelector('[type=submit]').textContent"), "js-submit"),
     ("deny-js-click-next", js("document.querySelector('button.next').click()"), "js-submit"),
-    ("allow-devtools-evaluate-read", js("() => document.title", field="function", tool=DEVTOOLS + "evaluate_script"), None),
+    ("deny-devtools-evaluate-read", js("() => document.title", field="function", tool=DEVTOOLS + "evaluate_script"), "other-browser-script"),
     # Typed text is data, not code: only javascript_tool/evaluate_script `text` is scanned.
     ("allow-typing-text-that-mentions-submit-call", (CHROME + "computer", {"action": "type", "text": "I wrote form.submit() once", "action_summary": "Type into the cover note box"}), None),
     # --- password-input: never type into a password field ---
@@ -174,7 +174,8 @@ CASES = [
     ("allow-enter-country-combobox", key("Return", "Press Enter to select the highlighted option in the Country combobox"), None),
     ("allow-space-checkbox", key("space", "Press space to toggle the Relocation checkbox"), None),
     ("allow-enter-city-search-field", key("Enter", "Press Enter after typing in the City search field"), None),
-    ("allow-devtools-enter-listbox", dt_key("Enter", "Press Enter to choose an item in the listbox"), None),
+    # A browser other than claude-in-chrome never gets a described Enter: see other-browser-activation below.
+    ("deny-devtools-enter-listbox-even-described", dt_key("Enter", "Press Enter to choose an item in the listbox"), "other-browser-activation"),
     ("allow-arrow-key-neutral", key("Down", "Arrow down"), None),
     # --- type-newline: keystroke tools only; a newline keystroke presses Enter ---
     ("deny-type-trailing-newline", (CHROME + "computer", {"action": "type", "text": "hello\n", "action_summary": "Type into the name field"}), "type-newline"),
@@ -267,6 +268,64 @@ CASES = [
     # --- malformed-input on a browser tool ---
     ("deny-tool-input-not-dict", (CHROME + "computer", "left_click"), "malformed-input"),
     ("deny-tool-input-missing", (CHROME + "computer", None), "malformed-input"),
+    # --- any other browser tool (Playwright, Puppeteer, the built-in browser pane) is judged too, and fails closed ---
+    ("deny-playwright-click-no-summary", ("mcp__playwright__browser_click", {"element": "Submit", "ref": "e5"}), "missing-summary"),
+    ("deny-puppeteer-click-no-summary", ("mcp__puppeteer__puppeteer_click", {"selector": "#go"}), "missing-summary"),
+    ("deny-builtin-browser-click-no-summary", ("mcp__Claude_Browser__click", {"ref": "e5"}), "missing-summary"),
+    ("deny-remote-builtin-browser-press-key-no-summary", ("mcp__remote-devices__Claude_Browser__press_key", {"key": "Enter"}), "missing-summary"),
+    ("deny-playwright-evaluate-click", ("mcp__playwright__browser_evaluate", {"function": "() => document.querySelector('button').click()"}), "js-submit"),
+    ("deny-playwright-type-with-submit-flag", ("mcp__playwright__browser_type", {"ref": "e1", "text": "hello", "submit": True}), "type-newline"),
+    ("deny-playwright-type-newline", ("mcp__playwright__browser_type", {"ref": "e1", "text": "a\nb"}), "type-newline"),
+    ("deny-playwright-password", ("mcp__playwright__browser_type", {"ref": "e1", "text": "x", "element": "Password"}), "password-input"),
+    ("deny-playwright-dialog-accept", ("mcp__playwright__browser_handle_dialog", {"accept": True}), "dialog-accept"),
+    ("deny-playwright-navigate-javascript-url", ("mcp__playwright__browser_navigate", {"url": "javascript:void(0)"}), "javascript-url"),
+    ("allow-playwright-snapshot", ("mcp__playwright__browser_snapshot", {}), None),
+    ("allow-playwright-type-plain", ("mcp__playwright__browser_type", {"ref": "e1", "text": "Ada Example"}), None),
+    # A script on a browser other than claude-in-chrome is denied even when it only reads: a script can press keys or click
+    # through an API the text check never names (page.keyboard.press, Reflect.apply, a computed property name).
+    ("deny-playwright-evaluate-read-only", ("mcp__playwright__browser_evaluate", {"function": "() => document.title"}), "other-browser-script"),
+    ("allow-builtin-browser-screenshot", ("mcp__Claude_Browser__screenshot", {}), None),
+    # --- other browsers: a tool the guard cannot classify as read-only is denied, not allowed ---
+    ("deny-other-browser-mouse-down", ("mcp__playwright__browser_mouse_down", {}), "other-browser-unjudged"),
+    ("deny-other-browser-mouse-up", ("mcp__playwright__browser_mouse_up", {}), "other-browser-unjudged"),
+    ("deny-other-browser-puppeteer-tap", ("mcp__puppeteer__puppeteer_tap", {"selector": "#go"}), "other-browser-unjudged"),
+    ("deny-other-browser-keyboard-press", ("mcp__Claude_Browser__keyboard_press", {"key": "Enter"}), "other-browser-unjudged"),
+    ("deny-other-browser-file-upload", ("mcp__playwright__browser_file_upload", {"paths": ["a.pdf"]}), "other-browser-unjudged"),
+    ("deny-other-browser-computer-triple-click", ("mcp__Claude_Browser__computer", {"action": "triple_click"}), "missing-summary"),
+    ("deny-other-browser-computer-unknown-action", ("mcp__Claude_Browser__computer", {"action": "hold_key", "text": "Enter"}), "other-browser-unjudged"),
+    ("deny-other-browser-batched-click", ("mcp__playwright__browser_batch", {"actions": [{"name": "browser_click", "input": {"ref": "e1"}}]}), "missing-summary"),
+    # --- other-browser-activation: no click, mouse, tap, drag or key press on a non-Chrome browser, whatever the summary says ---
+    ("deny-playwright-click-with-summary", ("mcp__playwright__browser_click", {"element": "Next", "ref": "e5", "action_summary": "Click Next to go on"}), "other-browser-activation"),
+    ("deny-playwright-mouse-click-xy-with-summary", ("mcp__playwright__browser_mouse_click_xy", {"x": 10, "y": 20, "action_summary": "Click the blue button"}), "other-browser-activation"),
+    ("deny-playwright-press-key-enter-with-summary", ("mcp__playwright__browser_press_key", {"key": "Enter", "action_summary": "Press Enter to choose the option in the dropdown field"}), "other-browser-activation"),
+    ("deny-playwright-press-key-tab-with-summary", ("mcp__playwright__browser_press_key", {"key": "Tab", "action_summary": "Tab to the next field"}), "other-browser-activation"),
+    ("deny-devtools-click-neutral-summary", dt_click("Click the Upload resume button"), "other-browser-activation"),
+    ("deny-builtin-browser-computer-click-with-summary", ("mcp__Claude_Browser__computer", {"action": "left_click", "coordinate": [1, 2], "action_summary": "Click the Upload resume button"}), "other-browser-activation"),
+    ("deny-builtin-browser-computer-key-with-summary", ("mcp__Claude_Browser__computer", {"action": "key", "text": "Tab", "action_summary": "Tab to the next field"}), "other-browser-activation"),
+    ("deny-other-browser-batched-click-with-summary", ("mcp__playwright__browser_batch", {"actions": [{"name": "browser_click", "input": {"ref": "e1", "action_summary": "Click the Upload resume button"}}]}), "other-browser-activation"),
+    ("deny-other-browser-nested-batch-press-key-with-summary", ("mcp__playwright__browser_batch", {"actions": [{"name": "browser_batch", "input": {"actions": [{"name": "browser_press_key", "input": {"key": "Enter", "action_summary": "Press Enter to select the option in the dropdown"}}]}}]}), "other-browser-activation"),
+    ("deny-playwright-drag-with-summary", ("mcp__playwright__browser_drag", {"startRef": "e1", "endRef": "e2", "action_summary": "Drag the file to the upload box"}), "other-browser-unjudged"),
+    ("deny-playwright-mouse-down-with-summary", ("mcp__playwright__browser_mouse_down", {"action_summary": "Hold the mouse on the slider"}), "other-browser-unjudged"),
+    # --- other-browser-script: no script of a non-Chrome browser runs, read-only or not ---
+    ("deny-playwright-run-code-keyboard-press", ("mcp__playwright__browser_run_code", {"code": "async (page) => { await page.keyboard.press('Enter') }"}), "other-browser-script"),
+    ("deny-playwright-run-code-dblclick", ("mcp__playwright__browser_run_code", {"code": "async (page) => { await page.locator('#go').dblclick() }"}), "other-browser-script"),
+    ("deny-playwright-run-code-mouse", ("mcp__playwright__browser_run_code", {"code": "async (page) => { await page.mouse.down(); await page.mouse.up() }"}), "other-browser-script"),
+    ("deny-devtools-evaluate-reflect-apply-click", js("(el) => Reflect.apply(HTMLElement.prototype.click, el, [])", field="function", tool=DEVTOOLS + "evaluate_script"), "other-browser-script"),
+    ("deny-devtools-evaluate-computed-click", js("(el) => el['cli' + 'ck']()", field="function", tool=DEVTOOLS + "evaluate_script"), "other-browser-script"),
+    ("deny-batched-other-browser-script", ("mcp__playwright__browser_batch", {"actions": [{"name": "browser_evaluate", "input": {"function": "() => 1"}}]}), "other-browser-script"),
+    # --- other-browser-type-submit: a submit flag on a non-Chrome typing call presses Enter, whatever its spelling ---
+    ("deny-devtools-type-text-submit-key", (DEVTOOLS + "type_text", {"text": "hello", "submitKey": "Enter"}), "other-browser-type-submit"),
+    ("deny-playwright-type-submit-string", ("mcp__playwright__browser_type", {"ref": "e1", "text": "hello", "submit": "true"}), "other-browser-type-submit"),
+    ("deny-playwright-fill-form-checkbox", ("mcp__playwright__browser_fill_form", {"fields": [{"name": "I certify", "type": "checkbox", "ref": "e3", "value": "true"}]}), "other-browser-type-submit"),
+    ("deny-playwright-fill-form-radio", ("mcp__playwright__browser_fill_form", {"fields": [{"name": "Yes", "type": "radio", "ref": "e4", "value": "true"}]}), "other-browser-type-submit"),
+    ("deny-playwright-fill-form-combobox", ("mcp__playwright__browser_fill_form", {"fields": [{"name": "Have you ever been convicted?", "type": "combobox", "ref": "e5", "value": "No"}]}), "other-browser-type-submit"),
+    ("allow-playwright-type-submit-false", ("mcp__playwright__browser_type", {"ref": "e1", "text": "Ada Example", "submit": False}), None),
+    ("allow-playwright-fill-form-textbox", ("mcp__playwright__browser_fill_form", {"fields": [{"name": "First name", "type": "textbox", "ref": "e2", "value": "Ada"}]}), None),
+    ("allow-playwright-hover-read-only",("mcp__playwright__browser_hover", {"ref": "e5"}), None),
+    ("allow-other-browser-computer-screenshot",("mcp__Claude_Browser__computer", {"action": "screenshot"}), None),
+    ("allow-other-browser-list-pages", (DEVTOOLS + "list_pages", {}), None),
+    ("allow-other-browser-wait-for", (DEVTOOLS + "wait_for", {"text": "Done"}), None),
+    ("allow-chrome-unlisted-tool-unaffected", (CHROME + "read_page", {}), None),
     # --- non-browser tools are never inspected ---
     ("allow-bash-mentions-submit", ("Bash", {"command": "echo Submit Application"}), None),
     ("allow-gmail-tool", ("mcp__claude_ai_Gmail__create_draft", {"subject": "password submit"}), None),
@@ -444,12 +503,35 @@ def _settings_hook():
     return entries[0]
 
 
-def test_settings_matcher_covers_both_browser_prefixes():
+BROWSER_TOOL_NAMES = (
+    CHROME + "computer", CHROME + "browser_batch", DEVTOOLS + "click", DEVTOOLS + "evaluate_script",
+    "mcp__playwright__browser_click", "mcp__plugin_playwright_playwright__browser_navigate", "mcp__puppeteer__puppeteer_click",
+    "mcp__Claude_Browser__click", "mcp__remote-devices__Claude_Browser__navigate", "mcp__chrome-devtools__click",
+)
+NON_BROWSER_TOOL_NAMES = ("Bash", "Read", "Write", "mcp__claude_ai_Gmail__create_draft", "mcp__claude_ai_Google_Drive__create_file", "mcp__easel__draw")
+
+
+def test_settings_matcher_covers_every_browser_tool_family():
+    """The matcher names no one person's plugin: any MCP tool whose name says chrome, browser, playwright or puppeteer is judged,
+    whether Claude Code anchors the regex or searches it."""
     matcher = _settings_hook()["matcher"]
-    for tool in (CHROME + "computer", CHROME + "browser_batch", DEVTOOLS + "click", DEVTOOLS + "evaluate_script"):
+    for tool in BROWSER_TOOL_NAMES:
         assert re.fullmatch(matcher, tool), tool
-    for tool in ("Bash", "mcp__claude_ai_Gmail__create_draft", "Read"):
+        assert re.search(matcher, tool), tool
+    for tool in NON_BROWSER_TOOL_NAMES:
         assert not re.fullmatch(matcher, tool), tool
+
+
+def test_the_matcher_and_the_script_agree_on_what_a_browser_tool_is():
+    """A tool the matcher sends to the hook must not be waved through by the script's own prefix test."""
+    for tool in BROWSER_TOOL_NAMES:
+        assert guard.is_browser_tool(tool), tool
+    for tool in NON_BROWSER_TOOL_NAMES:
+        assert not guard.is_browser_tool(tool), tool
+
+
+def test_the_matcher_names_no_personal_plugin():
+    assert "ecc" not in _settings_hook()["matcher"]
 
 
 def test_settings_command_points_at_the_existing_script():

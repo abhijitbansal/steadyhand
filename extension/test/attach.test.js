@@ -31,7 +31,7 @@ describe("fileInfo", () => {
     const ids = fields.map((f) => f.id);
     const info = jf.fileInfo(doc, ids);
     expect(Object.keys(info).sort()).toEqual([field("Resume/CV").id, field("Cover Letter").id, field("Photo").id].sort());
-    expect(info[field("Resume/CV").id]).toEqual({ accept: ".pdf,.doc,.docx", multiple: false, name: "resume", domId: "resume", aria: "", hasFile: false, hiddenNoTwin: false });
+    expect(info[field("Resume/CV").id]).toEqual({ accept: ".pdf,.doc,.docx", multiple: false, name: "resume", domId: "resume", aria: "", automationId: "", owner: "", hasFile: false, hiddenNoTwin: false });
   });
 
   it("ignores ids that are not jf ids and caps what it reads", () => {

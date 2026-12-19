@@ -21,7 +21,10 @@ const LABEL_FILLER = new Set([
 const NOTES = /\([^)]*\)|\[[^\]]*\]/g;
 const fold = (text) => String(text).normalize("NFKC").toLowerCase();
 
-/** Which of the two kinds a hint (an input's name, id or aria-label) names; null for neither or both. */
+/** "resumeUpload" reads as "resume Upload": an automation id runs its words together. */
+const splitWords = (text) => String(text).replace(/(\p{Ll})(\p{Lu})/gu, "$1 $2");
+
+/** Which of the two kinds a hint (an input's name, id or aria-label, or its holder's automation id) names; null for neither or both. */
 function hintKind(text) {
   const resume = phrase(RESUME_PHRASE, "i").test(text);
   const cover = phrase(COVER_PHRASE, "i").test(text);
@@ -47,13 +50,20 @@ function readLabel(label) {
  * "resume", "cover" or null. A label with words of its own decides on its own, and only when it is a plain resume or
  * cover letter label: it names exactly one of them and nothing else. "Cover photo", "Book cover", "Other documents (e.g.
  * CV)" and "Resume or cover letter" are null, and no hint rescues them. Only a label with no words of its own ("",
- * "Upload") falls back to the input's name, id and aria-label, again only when they name exactly one.
+ * "Upload") falls back to the input's name, id and aria-label and its holder's automation id (`owner`), again only when
+ * they name exactly one (only the holder's id has its run-together words split: "resumeUpload"). A label that is just
+ * the input's own data-automation-id, on an input with no name, id or aria-label ("file-upload-input-ref", what the scan
+ * falls back to when Workday gives the input no other name), is no label of its own either.
  */
 export function classifySlot(slot) {
-  const label = typeof slot.label === "string" ? slot.label : "";
+  const raw = typeof slot.label === "string" ? slot.label : "";
+  const ownId = typeof slot.automationId === "string" ? slot.automationId.trim() : "";
+  const unnamed = [slot.name, slot.domId, slot.aria].every((v) => typeof v !== "string" || v.trim() === "");
+  const label = unnamed && ownId !== "" && raw.trim() === ownId ? "" : raw;
   const { kinds, hasOtherWords } = readLabel(label);
   if (kinds.size > 0 || hasOtherWords) return !hasOtherWords && kinds.size === 1 ? [...kinds][0] : null;
-  return hintKind(fold([slot.name, slot.domId, slot.aria].filter((v) => typeof v === "string").join(" ")));
+  const own = [slot.name, slot.domId, slot.aria].filter((v) => typeof v === "string");
+  return hintKind(fold([...own, typeof slot.owner === "string" ? splitWords(slot.owner) : ""].join(" ")));
 }
 
 /** The `accept` attribute allows this file name (extensions, mime types, wildcards); empty accepts anything. */
@@ -88,7 +98,7 @@ function coverChoice(slot, covers) {
 }
 
 /**
- * slots: [{ id, label, accept, name, domId, aria, hasFile, hiddenNoTwin }] for the page's file inputs; materials: the job's file names.
+ * slots: [{ id, label, accept, name, domId, aria, automationId, owner, hasFile, hiddenNoTwin }] for the page's file inputs; materials: the job's file names.
  * Returns { assignments: [{ id, label, kind, name }], review: [{ label, reason }] } in slot order. A slot goes to
  * review (and is left untouched) when it is not clearly a resume or cover slot, already holds a file, shares its kind
  * with another slot, or has no acceptable file.
@@ -113,6 +123,66 @@ export function planAttachments({ slots, materials, wantCover }) {
     if (choice.name) return assignments.push({ id: slot.id, label: slot.label, kind, name: choice.name });
     return note(choice.reason);
   });
+  return { assignments, review };
+}
+
+/** Said for a plan row whose field is no longer on the page (form-plan-rows.js uses the same words). */
+export const STALE_PLAN_WORDS = "the page changed since the plan: plan again";
+
+/** "resume" or "cover" for an attach row's `file` (the keyword, or the job's real file name); null for anything else. */
+function planKind(file) {
+  if (file === "resume" || file === "cover") return file;
+  if (typeof file !== "string") return null;
+  if (RESUME_NAME.test(file)) return "resume";
+  return COVER_NAME.test(file) ? "cover" : null;
+}
+
+/**
+ * The file for a slot when the plan names a kind: the row says resume or cover, the slot decides which file (the PDF or the
+ * text of a cover letter), exactly as `planAttachments` picks. A row that names a real file must name one of the job's files,
+ * and for a resume the one that is picked.
+ */
+function plannedChoice(slot, kind, file, resumes, covers) {
+  const choice = kind === "resume" ? resumeChoice(slot, resumes) : coverChoice(slot, covers);
+  if (!choice.name || file === "resume" || file === "cover") return choice;
+  const named = kind === "resume" ? choice.name === file : covers.includes(file);
+  return named ? choice : { reason: "the planned file is not in the job folder" };
+}
+
+/**
+ * The same result as `planAttachments`, but the plan decides which slot gets which kind: `rows` are the attach rows of
+ * `jf form-plan resolve` ({ id, file }), so `classifySlot` is not asked. A slot with no row is left untouched and not
+ * listed. Every other refusal is the same: a hidden upload with no twin, a file already there, an unacceptable type,
+ * two slots for one kind, a cover letter the applicant skipped. A row whose slot is gone goes to review. `rows` carry the id their slot has on THIS
+ * scan (the caller finds the slot by widget and label with plan-match.js `retargetRows`, never by the id the plan was made with), and each
+ * review line of a slot carries that slot's `id`.
+ */
+export function assignmentsFromPlan({ slots, rows, materials, wantCover }) {
+  const names = Array.isArray(materials) ? materials : [];
+  const resumes = names.filter((n) => RESUME_NAME.test(n));
+  const covers = names.filter((n) => COVER_NAME.test(n));
+  const rowFor = new Map();
+  for (const row of Array.isArray(rows) ? rows : []) if (row && row.action === "attach" && typeof row.id === "string" && !rowFor.has(row.id)) rowFor.set(row.id, row);
+  const kindOf = (slot) => (slot.hiddenNoTwin === true || !rowFor.has(slot.id) ? null : planKind(rowFor.get(slot.id).file));
+  const count = (kind) => slots.filter((slot) => kindOf(slot) === kind).length;
+  const assignments = [];
+  const review = [];
+  slots.forEach((slot) => {
+    const row = rowFor.get(slot.id);
+    if (!row) return;
+    const note = (reason) => review.push({ label: slot.label || "(file upload)", reason, id: slot.id }); // the id lets the caller tie the line to its plan row
+    if (slot.hiddenNoTwin === true) return note("a hidden upload field with nothing visible to go with it: attach it yourself");
+    const kind = kindOf(slot);
+    if (kind === null) return note("not a resume or cover letter file: attach it yourself");
+    if (slot.hasFile) return note("already has a file");
+    if (count(kind) > 1) return note(`more than one ${kind === "cover" ? "cover letter" : "resume"} field: attach it yourself`);
+    if (kind === "cover" && !wantCover) return note("skipped: you chose to skip the cover letter");
+    const choice = plannedChoice(slot, kind, row.file, resumes, covers);
+    if (choice.name) return assignments.push({ id: slot.id, label: slot.label, kind, name: choice.name });
+    return note(choice.reason);
+  });
+  const onPage = new Set(slots.map((slot) => slot.id));
+  for (const id of rowFor.keys()) if (!onPage.has(id)) review.push({ label: "(file upload)", reason: STALE_PLAN_WORDS });
   return { assignments, review };
 }
 

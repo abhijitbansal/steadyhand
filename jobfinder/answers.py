@@ -375,6 +375,9 @@ def _hold(job_dir: Path, n: int, max_chars: int) -> dict:
     return {"state": "held", "findings": [], "text": None, "max_chars": max_chars, "own": False}
 
 
+read_text, comp_held, shown, normalise = _read_text, _comp_held, _shown, _normalise  # public names for `jf form-plan` (formplan_check.py, formplan_user.py), which judge drafts with the same code
+
+
 def cmd_answer_status(root: Path, args) -> int:
     print(json.dumps(check_answer(root, args.job, args.n)))
     return EXIT_OK

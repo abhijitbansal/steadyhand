@@ -2,19 +2,21 @@
 
 This guide covers the daily use of the job search workspace through its three doors: the local manager in the browser, the Chrome extension side panel, and the command line (the `jf` CLI plus Claude slash commands).
 
-Also as a one-page visual explainer, `docs/user-guide/user-guide.html` (open it in any browser), a narrated video tour of about 100 seconds, `docs/user-guide/steadyhand-tour.mp4`, and two interactive diagrams: `docs/user-guide/tailor-pipeline.html` and `docs/user-guide/site-architecture.html`. To rebuild them after editing their specs (`explainer.json`, `motion.json` with the narration in `voice/`, `tailor-pipeline.json`, `site-architecture.json`, all in the same folder), use the portable-artifacts make-explainer, make-motion and make-diagram skills. The narration audio (`voice/*.wav`) is not committed; regenerate each clip from its `voice/<scene>.txt` with make-motion's `voice.mjs --text-file voice/<scene>.txt --out voice/<scene>.wav --voice af_heart` before re-rendering the video.
+New here? Start with [getting-started.md](getting-started.md): it takes you from a private copy to a first scored search with `/jf-start`. This guide is the everyday reference after that.
+
+Also as a one-page visual explainer, `docs/user-guide/user-guide.html` (open it in any browser), a narrated video tour of about 100 seconds, `docs/user-guide/steadyhand-tour.mp4`, and two interactive diagrams: `docs/user-guide/tailor-pipeline.html` and `docs/user-guide/site-architecture.html`.
 
 Deeper docs, by path:
 
 - `AGENTS.md`: the rules every agent follows. The authority when this guide and a rule differ.
+- `docs/getting-started.md`: the first session, protecting your copy, updates, platforms and cost.
+- `docs/privacy.md`: what stays on your machine and what each outside service sees.
 - `docs/local/README.md`: the local manager (start, security model, runner containment, troubleshooting).
+- `docs/local/form-plan-run.md` and `docs/local/answer-run.md`: Plan with Claude and Draft answer in depth.
 - `extension/README.md`: the Chrome extension (install, pairing, gates, limits).
 - `docs/site/runbook.md`: Cloudflare setup, the deploy gate, minting and revoking case-study links.
-- `docs/test-checklists/2026-10-21-local-manager-extension-test-checklist.html`: manual checks (device and browser flows that tests cannot cover).
-- `docs/follow-ups/local-manager-and-extension.md`: known gaps.
-- `docs/superpowers/specs/2026-10-10-job-search-system-design.md`: the system spec.
 
-Evidence note: this guide was written from the command help (`uv run jf <cmd> --help`), `jobfinder/cli.py`, the `local/` and `extension/` source, `.claude/commands/*.md` and the docs above. Billing figures are the configured defaults, not measured spend. Nothing here was verified by driving a real Chrome.
+Billing figures in this guide are the configured limits (caps), not measured spend.
 
 ---
 
@@ -22,8 +24,8 @@ Evidence note: this guide was written from the command help (`uv run jf <cmd> --
 
 - A tracker of jobs in `tracker/jobs/<job>/` with a generated `tracker/INDEX.md`. Every write goes through `uv run jf ...`, which validates it.
 - Discovery lands **candidates** for you to review. A candidate becomes a job only when you press Add.
-- Tailoring drafts a resume and cover letter per job, then mints a private case-study link for that company.
-- The case-study link points at a small site hosted on Cloudflare (your `site_url` in `profile/owner.yaml`, for example `build.example.com`). The link is unique and unguessable, stays valid until you revoke it (it is not one-time), and shows you when it was opened. Section 2 explains the hosting, the links and the one-time Cloudflare setup.
+- Tailoring drafts a resume and cover letter per job. If you turned on the optional case-study site, it also mints a private case-study link for that company.
+- The case-study site is optional and ships switched off (`site_url: null` in `profile/owner.yaml`). When you turn it on, a link points at a small site you host on Cloudflare at your own address (for example `build.example.com`). The link is unique and unguessable, stays valid until you revoke it (it is not one-time), and shows you when it was opened. Section 2 explains the hosting, the links and the one-time Cloudflare setup; everywhere below that mentions a link assumes the site is on.
 - Applying is assisted, never automatic. You submit every application yourself.
 - Outbound text goes through a leak guard. Every claim traces to `profile/fact-sheet.md`.
 
@@ -36,7 +38,7 @@ Where to read next:
 | Door | What it is | Pick it when |
 |---|---|---|
 | Local manager | Browser app at `http://127.0.0.1:4827` (`uv run jf local`). Pages: Dashboard, Queue, Find jobs, Contacts, Answer bank, Doctor, Pair, plus a job page and a Commit page. | Daily review, stage changes, reminders, finding jobs, generating and approving documents, the answer bank, drafting an answer to one question, recording an application, committing. The default door. |
-| Chrome extension | Side panel "Job Finder Apply Panel" (paired to the manager). | You are on an application page: match the job, fill, attach, record, look up an answer (Answers tab), draft an answer to a free-text question. Also quick searches and Add this page as a job. |
+| Chrome extension | The Steadyhand side panel (Chrome lists it as "Job Finder Apply Panel"; paired to the manager). | You are on an application page: match the job, fill, attach, record, look up an answer (Answers tab), draft an answer to a free-text question. Also quick searches and Add this page as a job. |
 | CLI and slash commands | `uv run jf ...` in a terminal, and `/jf-status`, `/jf-tailor` and the rest in a Claude Code session. | Scripting, one-off fixes, the interactive versions of find, tailor, apply, outreach and email sweeps. |
 
 Cost rule of thumb:
@@ -55,7 +57,7 @@ Cross-cutting rules:
 - You decide at every gate: find (Add or Ignore), score (pursue or skip), tailor (Approve documents), apply (you click Submit), follow-up (you read and send every draft).
 - `profile/private-comp.md` is never read by an agent. The salary answer is a `comp: true` bank entry whose value lives only in `<config>/jf-local/private-answers.yaml` (outside the repository; `uv run jf bank privatize-comp` moves it there). It never reaches outbound text, resumes, the export or the guard. Only `jf tailor-finalize` scans drafts for it (`jobfinder/comp_scan.py`).
 - Status machine (`jobfinder/model.py`): 14 statuses, grouped into five stages by `jobfinder/stages.py` (table in section 4).
-- Billed means Claude usage only: headless `claude -p` runs (tailor $5 and 40 turns, check email $3 and 30, find $4 and 60, doctor $0.50 and 8, answer $1 and 12, defaults in `local/lib/runner-config.ts`) and interactive Claude sessions. Those figures are caps, not measured spend.
+- Billed means Claude usage only: headless `claude -p` runs (tailor $5 and 40 turns, check email $3 and 30, find $4 and 60, plan a form $1.50 and 20, doctor $0.50 and 8, answer $1 and 12, defaults in `local/lib/runner-config.ts`) and interactive Claude sessions. Those figures are caps, not measured spend.
 - Free means local: every `uv run jf` command, the Chrome PDF render, the extension fill, and `jf fetch-ats` (public Greenhouse, Lever and Ashby board APIs, `jobfinder/sources/ats.py`).
 - Cloudflare: the runbook says the R2 free tier (10 GB, 1M class-A operations a month) covers this use, and that enabling R2 may ask for a payment method (`docs/site/runbook.md` section 3b). The repo states no plan limits or prices for Workers, D1 or Access, and no Cloudflare cost was measured.
 
@@ -65,7 +67,7 @@ Cross-cutting rules:
 |---|---|---|---|---|
 | Find | Comp-free criteria copy (`profile/search-criteria.public.md`), `research/companies.yaml`, Gmail alert mail, the web | `jf fetch-ats` (free) or a headless find run (billed) | Candidates in `tracker/candidates/<run>/candidates.json` | You: Add or Ignore |
 | Score | Job folder (`job.md`, `jd.md`), criteria, fact sheet | `/jf-score` (billed session) plus deterministic `jf score` | Score, band, reasons; status `scored` | You: pursue or skip |
-| Tailor | Fact sheet, archetype and master resumes, `jd.md`, `job.md` | Headless draft run (billed), then `jf tailor-finalize` (free) | Six draft files, then link, PDF, cover `.txt`; status `tailored` | You: read drafts, press Approve documents |
+| Tailor | Fact sheet, archetype and master resumes, `jd.md`, `job.md` | Headless draft run (billed), then `jf tailor-finalize` (free) | Six draft files (four with the site off), then link (none with the site off), PDF, cover `.txt`; status `tailored` | You: read drafts, press Approve documents |
 | Publish | `tracker/links.yaml` and job folder on `main` | Deploy workflow on GitHub Actions | Case-study page and PDF live on Cloudflare | You: merge the PR |
 | Apply | Tailored job, answer bank, live link | Extension fill (free) or interactive `/jf-apply` (billed) | Filled form, files attached, nothing submitted | You: click Submit |
 | Record | The submitted form | `jf apply-record` | `fields.yaml`, logged message, status `applied` | You: confirm it was submitted |
@@ -74,7 +76,7 @@ Cross-cutting rules:
 ### 2.2 Find
 
 - Every path lands candidates, never a job (`jobfinder/candidates.py`). Nothing is a job until you press Add.
-- The manager mints the run first: `uv run jf candidates new-run --mode <alerts|boards|free|score|link>` prints an id like `<yyyy-mm-dd>-find-<8hex>` and writes `request.json` (`page` runs are the manager's own).
+- The manager mints the run first: `uv run jf candidates new-run --mode <alerts|boards|free|score|link|links|page>` prints an id like `<yyyy-mm-dd>-find-<8hex>` and writes `request.json` (`links` and `page` runs are the manager's own).
 - Modes:
   - **boards**: `uv run jf fetch-ats --candidates <run>`. No model. Reads Greenhouse, Lever and Ashby APIs and keeps target titles in US or remote locations; a posting that misses either is dropped and counted as `filtered_out`. (Postings handed in through `jf candidates add`, in alerts and free mode, are kept instead and marked `filtered` for review.) Free.
   - **alerts**: Gmail search for LinkedIn alerts (headless: once, page size 20), at most 10 threads read into `mail-<n>.txt`, then `uv run jf linkedin-ids`. Posting addresses are stored without opening them. Billed.
@@ -87,12 +89,12 @@ Cross-cutting rules:
 - Review: the manager Find jobs page. **Add** runs `jf candidates accept`: a job at `scored` (band recomputed by `jf` from the subscores and the job's own pay check) when the candidate carries scores, else `found`. **Ignore** runs `jf candidates ignore`.
 - Finish: `uv run jf candidates finish <run>` removes scratch files and keeps the candidates. A leftover scratch file fails `jf validate`.
 - Containment of headless find runs: exact `jf` commands only, no `upsert`, `update`, `ignore` or `set-status`, no fact sheet, bank or comp read, no git, no LinkedIn. The manager counts results from `candidates.json`, not from the model's last line.
-- No scheduled run since 2026-11-17 (owner ruling): the Claude cloud routine that ran `/jf-find-jobs` and the email sweep on Mon and Thu 13:00 UTC is turned off. Run `/jf-find-jobs` or the manager's Find jobs when you want a search. Turned back on, it would work on a `bot/run-<date>` branch, commit only `tracker/` and `research/learnings.md` and never touch `main`.
+- Nothing searches on a schedule by itself. Run `/jf-find-jobs` or the manager's Find jobs when you want a search. (The only thing that runs by itself is the daily Doctor check, section 4.10.)
 
 ### 2.3 Score
 
 - `/jf-score <job|new>` is a single interactive session. It reads `profile/search-criteria.md`, the fact sheet and the job's `job.md` and `jd.md`.
-- The pay check starts deterministic: at upsert, `jf` parses the posted base range and sets a flag: `pass`, `review`, `below-floor` or `unknown`. When the flag is `below-floor` or `review`, `/jf-score` has the model re-read `jd.md` for the highest posted base top and correct `base_min`, `base_max` and `comp_flag` with `jf update` before scoring. The floors are constants in `jobfinder/comp.py` (also quoted in `.agents/skills/jf-score/SKILL.md`) and are never printed in outbound text.
+- The pay check starts deterministic: at upsert, `jf` parses the posted base range and sets a flag: `pass`, `review`, `below-floor` or `unknown`. When the flag is `below-floor` or `review`, `/jf-score` has the model re-read `jd.md` for the highest posted base top and correct `base_min`, `base_max` and `comp_flag` with `jf update` before scoring. Your pay floors are optional and are yours to set: you type them in your own terminal window with `uv run jf floors set` (hidden input), and they are stored in your private answers file, never in code, a tracked file or chat. With none set, nothing is screened. `uv run jf floors restamp` recomputes every stored flag after you change them (it prints counts only). The floors are never printed in outbound text.
 - The model assigns five subscores in {0, 0.25, 0.5, 0.75, 1}: function, company, title, location, team, plus two or three reason lines.
 - `jf score` combines them. Weights: function 25, company 20, title 20, comp 15, location 10, team 10. The comp subscore comes from the flag (pass 1.0, review 0.5, unknown 0.5, below-floor 0).
 - Bands: 70 or more is `pursue`, 50 or more is `review`, else `skip`. Location 0 or a `below-floor` flag forces `skip`.
@@ -120,6 +122,7 @@ Diagram: docs/user-guide/tailor-pipeline.html
   8. Guard 2: one fresh-context reviewer agent (general-purpose, Opus, report-only) checks fact tracing, verbatim sources, budgets, tone, and any pay or grievance wording, even a figure like "250K". Findings are fixed, then validate and guard rerun.
   9. Record `resume_version=<archetype>` with `jf update`, run `jf validate` and `jf index`, and print `TAILOR_RESULT: ok` or `TAILOR_RESULT: failed <reason>`.
 - Files produced, all uncommitted: `resume.html`, `resume.md`, `cover.md`, `claims.md`, `case.yaml`, `link-intro.txt`. No link and no PDF yet.
+- With the case-study site off (`site_url: null` in `profile/owner.yaml`) the run is told so in its system prompt: it skips steps 2 and 3, writes no `{{CASE_LINK}}` anywhere and leaves `case.yaml` and `link-intro.txt` unwritten, so four files are produced. With no archetype folder (archetypes are optional) it starts from the master `resume.html` in step 4, whose top section is the `Highlights for {{TARGET_ROLE}}` heading, and skips step 9.
 - Containment: Write and Edit only those six files of that one job; Bash only `tailor-guard <job>`, `validate`, `index` and `update <job> --field resume_version=<archetype>`; no link create, render, set-status, git, email or browser. Budget $5, 40 turns, 20 minute timeout. The runner refuses on `main`, `master` or a detached HEAD, queues the run while 3 tailor runs or a find, check-email or doctor run are active, when the workspace is not the repository folder, or when its settings or hook are missing.
 
 **The guards in detail.**
@@ -130,12 +133,12 @@ Diagram: docs/user-guide/tailor-pipeline.html
 
 **Stage B: Approve documents (free, no model).** This runs `uv run jf tailor-finalize <job> --alias "<Company>"`, in this order:
 
-1. Precheck: status `pursue` or `tailored`, all six files present and UTF-8, the placeholder present, the HTML check passes.
+1. Precheck: status `pursue` or `tailored`, all six files present and UTF-8, the placeholder present, the HTML check passes. With the site off only `resume.html`, `resume.md`, `cover.md` and `claims.md` are needed (`case.yaml` and `link-intro.txt` are checked when present), and no placeholder is required.
 2. Draft guard with a stand-in URL, plus the comp scan of all six files against the `comp: true` bank value. A hit reports only `compensation value found in <file>`, never the value. A missing or unreadable bank fails closed.
 3. Tracker validation (tree, links, cases, dossiers, bank). The job's own missing-PDF error is excused because this run renders it.
 4. Exactly one resume PDF allowed.
 5. Mint the link if none is active (see 2.6). A rerun reuses the existing token.
-6. Replace `{{CASE_LINK}}` with `https://build.example.com/c/<token>` in `resume.html`, `resume.md` and `cover.md`, then run the guard once more; a finding here is printed as a `note:` line, not a failure (the real gate was step 2).
+6. Replace `{{CASE_LINK}}` with `https://<your site address>/c/<token>` in `resume.html`, `resume.md` and `cover.md`, then run the guard once more; a finding here is printed as a `note:` line, not a failure (the real gate was step 2). With the site off, steps 5 and 6 mint nothing: a leftover `{{CASE_LINK}}` (and a redraft's old link address) is removed with its markup, a listed label (`Case study:`, `Case-study:` or `How this application was put together:`), one separator beside it and a line break that ends the block, any other placement keeps the text around it, loses the link alone and is printed as a `note:` line naming the line to read (so is a lead-in left ending in a colon; only the exact `{{CASE_LINK}}` is removed), and the output has no `link:` line.
 7. Render the PDF through the locked-down path: static HTML check, a loopback server on 127.0.0.1 with one random path and a restrictive CSP header, then headless Chrome print-to-PDF. It never uses `file://` and fails closed if Chrome did not fetch the page. Needs Chrome (`JF_CHROME` overrides the path).
 8. At most 2 pages. Output `<file stem>-Resume-<Company>.pdf`.
 9. Write `<file stem>-Cover-Letter-<Company>.txt`, a copy of `cover.md`.
@@ -145,13 +148,13 @@ If any check fails (steps 1 to 5, a refused render in step 7, or more than 2 pag
 
 **After approval.**
 
-- Commit and push on the session branch, open a PR, wait for CI check `test`, then you merge (section 4.9). The link goes live only after the merge and the deploy (2.5).
+- Commit and push on the session branch, open a PR, wait for the CI checks (`test`, `site`, `local` and `extension`), then you merge (section 4.9). The link goes live only after the merge and the deploy (2.5).
 - Gate before any upload: `/c/<token>?preview=1` and `/c/<token>/resume.pdf?preview=1` must both return 200 (the second as `application/pdf`). **Check again** does this.
 - Billed: the Generate run, including the reviewer agent. Free: Approve documents and the Chrome render.
 
 ### 2.5 The hosted site
 
-The hosted site is `https://build.example.com`, a Next.js app on Cloudflare. It exists so a recruiter or hiring manager can open a private page and download a PDF without a login, and so you can see who opened what.
+The hosted site is optional and ships off. When you turn it on it lives at your own address (`site_url` in `profile/owner.yaml`; this guide uses `build.example.com` as the example). It is a Next.js app on Cloudflare. It exists so a recruiter or hiring manager can open a private page and download a PDF without a login, and so you can see who opened what. The guided setup is `/jf-site-setup`; the reference is `docs/site/runbook.md`. With the site off, nothing here applies: no link is minted and nothing is published.
 
 Diagram: docs/user-guide/site-architecture.html
 
@@ -160,11 +163,11 @@ Diagram: docs/user-guide/site-architecture.html
 | Product | What it does here | Config |
 |---|---|---|
 | Workers (with static assets) | Runs the Next.js app, built with OpenNext. It is a Worker, not Pages. | Worker `jf-site`, `site/wrangler.jsonc` |
-| Custom domain on the Worker | Serves your site address (here `build.example.com`); the deploy creates the `build` DNS record. | `workers_dev` and `preview_urls` are off, so there is no workers.dev door around Access |
+| Custom domain on the Worker | Serves your site address (here `build.example.com`); the deploy creates the `build` DNS record. You add one `routes` entry for it in `site/wrangler.jsonc` (the template ships none). | `workers_dev` and `preview_urls` are off, so there is no workers.dev door around Access |
 | D1 (SQLite) | Links, dossiers (why, resume Highlights, fit rows, timeline, resume and cover text) and the open and download log. | Database `jf-site`, binding `DB`, migrations in `site/migrations/` |
 | R2 (object storage) | One resume PDF per active link, key = `sha256(token)`. The raw token is never in the bucket. | Bucket `jf-site-docs`, binding `DOCS` |
 | Access (Zero Trust) | Keeps everything private except `/c/*`, static assets and the favicon. `/mc` is owner-only. | Three apps on the host: `jf-site`, `jf-case`, `jf-static` |
-| DNS | your domain (here `example.com`) moved to Cloudflare (Free plan) so the Worker can own the `build` hostname. GitHub Pages records and `www` stay DNS-only; mail records are copied unchanged. | Runbook section 2 |
+| DNS | If your domain's DNS is not on Cloudflare yet, you move it there (Free plan) so the Worker can own the `build` hostname. Records that must stay as they are (for example a web host that renews its own certificate) are set to DNS only; mail records are copied unchanged. Skip this for a domain already on Cloudflare. | Runbook section 2 |
 
 Not used: Pages, KV, Queues, Durable Objects.
 
@@ -219,7 +222,7 @@ A case-study link is a private page at `https://build.example.com/c/<token>` mad
 - A top bar ("For <Company>" and the month), a contact banner, the company and role, and the intro (required on a company link, optional on the general one).
 - In this order: **Why**, **Highlights**, **Fit**, then **Documents**, then two closed rows. The general page shows Now instead of Why, and has no Highlights or Fit row.
 - **Highlights** (company links only): the tailored resume's `Highlights for <role>` bullets, read from the job's `resume.md`. A link whose resume has no Highlights heading shows no Highlights row, and so does a link whose dossier has not been rebuilt since the row was added (see the runbook, section 9).
-- **Highlights from `case.yaml`** (optional): a `highlights:` list of 4 or 5 items, each `{text, source}`, replaces the resume's bullets on that page only. `text` is one claim ending with the employer it comes from, in parentheses, as the fact sheet's role heading names it (the company, or its first word), or two employers joined with a comma, with every number in it also in its `source`; `source` is a verbatim line of `profile/fact-sheet.md`, and its tag matches that line's fact-sheet section. The employers are the company part of each role heading (`## <Company> — <Title>. <dates>, <place>`) in `profile/fact-sheet.md`; with no role headings the tag is not checked against the sheet. No item may repeat a Fit row. `jf validate` checks all of it. Owner ruling 2026-11-28: this is allowed for an applied job that is not withdrawn, so its page may differ from the resume that was sent. The submitted `resume.md`, `resume.html`, `cover.md` and PDFs are never edited. A tailor run does not write `highlights:`; you add it by hand.
+- **Highlights from `case.yaml`** (optional): a `highlights:` list of 4 or 5 items, each `{text, source}`, replaces the resume's bullets on that page only. `text` is one claim ending with the employer it comes from, in parentheses, as the fact sheet's role heading names it (the company, or its first word), or two employers joined with a comma, with every number in it also in its `source`; `source` is a verbatim line of `profile/fact-sheet.md`, and its tag matches that line's fact-sheet section. The employers are the company part of each role heading (`## <Company> — <Title>. <dates>, <place>`) in `profile/fact-sheet.md`; with no role headings the tag is not checked against the sheet. No item may repeat a Fit row. `jf validate` checks all of it. This is allowed for an applied job that is not withdrawn, so its page may differ from the resume that was sent. The submitted `resume.md`, `resume.html`, `cover.md` and PDFs are never edited. A tailor run does not write `highlights:`; you add it by hand.
 - **Documents**: Resume and Cover letter tabs (cover letter only on company links) and **Download PDF**.
 - Two rows at the end, both closed until opened: **How this application moved** (the dated timeline; on the general page, the replay steps) and **The system behind this application** (an animated pipeline diagram in a lazy-loaded frame, four public counts and three rules). A job whose `case.yaml` sets `show_system: false` shows neither row.
 - A footer with the site, LinkedIn and an email link. Your city is removed from web copy. There is no numeric score and no gap rows.
@@ -250,14 +253,14 @@ Lifecycle order, as in `AGENTS.md`: mint after the documents are approved; befor
 
 Precondition: status `tailored`. `/jf-apply <job>` is typed by you only; in practice you use the manager's **Apply** button and the extension panel.
 
-1. Referral check: `uv run jf contacts "<company>"`. If a contact exists, a Gmail draft only, and you choose wait or apply. Never to colleagues at your current employer unless `profile/rules.md` records that it is cleared.
+1. Referral check: `uv run jf contacts "<company>"`. If a contact exists, a Gmail draft only, and you choose wait or apply. Never to colleagues at your current employer unless both `profile/rules.md` (`Outreach cleared: yes`) and `profile/employer.json` (`outreach_cleared: true`) record that it is cleared.
 2. ATS: `uv run jf ats-detect <job>` picks the first non-LinkedIn URL and a vendor from the host. For a recognised company ATS (not LinkedIn, not `custom`) it stores the link as `apply_url` only if none is set, and never overwrites one; for Ashby and Lever it stores the form page, for every other vendor the posting. Per-ATS skills cover Greenhouse, Ashby and Workday; others use the generic skill.
 3. Preflight: session branch, posting still open, exactly one resume PDF and the cover files, the link gate passes. A login wall means you sign in; the agent never sees passwords.
 4. Answers: `jf bank resolve` returns `exact`, `fuzzy` or `needs-human` per label. Only `exact` releases a value. Fuzzy gives a suggestion that is never typed.
 5. Fill plan (`jf fill-plan`): each field is `fill` (exact match, `fill` policy, text, textarea, select or radio), `copy` (consents, pay, `always-ask`, `never-fill`, `fill-if-preauthorised`; the plan holds no value), `suggest` or `manual`.
 6. Panel: **Scan page and plan**, **Fill and attach**. It reads each field back and skips a field already holding a different value. It attaches the resume PDF and cover letter only when the job is `tailored`, readiness is clear and, when the site is on, the case-study link is live. Never on LinkedIn. It stops at "Not submitted". It also reads a form embedded in an iframe (see 4.4).
 7. Free-text screening questions are drafted from the fact sheet, guarded, shown to you, then typed. In the panel this is **Draft answer** under a free-text field (a billed answer run, section 4.4a); in the manager it is **Answer a question** on the job page.
-8. A hook (`scripts/hooks/apply_guard.py`) blocks clicks and key presses on Submit, Send, Finish, Complete and Confirm wording and on Next or Continue at a final review step, on LinkedIn Easy Apply, Connect, Connections, Message, Messaging, InMail and Follow, on JS-driven submits, and on `javascript:` URLs. LinkedIn Apply passes only when the click summary says "external".
+8. A hook (`scripts/hooks/apply_guard.py`) blocks clicks and key presses on Submit, Send, Finish, Complete and Confirm wording and on Next or Continue at a final review step, on LinkedIn Easy Apply, Connect, Connections, Message, Messaging, InMail and Follow, on JS-driven submits, and on `javascript:` URLs. LinkedIn Apply passes only when the click summary says "external". For any browser tool other than Claude in Chrome the hook denies every click, mouse, tap, drag and key press, whatever the call carries, every script, and every typing call with a submit flag or a checkbox, radio or dropdown choice in a form fill that names its field type. It is a backstop judged by tool name (see section 9), not a guarantee.
 9. Hand over: a final-review screenshot and "Ready - please review and click Submit yourself." You click Submit.
 10. Truthfulness, terms, SMS, criminal-history, conflict-of-interest, AI-use and employment-agreement answers stay yours. A plain privacy acknowledgment may be ticked only on an exact `fill-if-preauthorised` bank match.
 
@@ -285,17 +288,17 @@ Billed: an interactive `/jf-apply` session. Free: the extension fill.
 
 ### 2.10 Known gaps
 
-- Whether the real `claude` CLI folds case in permission rules, binds subagents to the run's tool lists, and expands project slash commands is unverified (`docs/local/README.md`, checklist section 14).
+- Whether the real `claude` CLI folds case in permission rules and binds subagents to the run's tool lists is unverified (see "Security model" in `docs/local/README.md`). That `claude -p` still expands a command marked `disable-model-invocation: true` was measured once in December 2026, with the Doctor's command only; the other five commands have not been run live.
 - Dollar figures are caps, not measured spend. Cloudflare cost beyond the R2 free-tier note is not measured.
-- This part was written from the source and docs. It was not checked against a live Cloudflare deploy.
+- The Cloudflare parts of this guide were written from the source and the runbook, not checked against a live deploy.
 
 ### 2.11 One-time Cloudflare setup
 
 Do this once. Details and exact commands are in `docs/site/runbook.md`; section numbers below are the runbook's. Secrets are named here only; never paste a value into a note, chat or commit.
 
 1. **Account and login** (runbook 1). Create a free Cloudflare account. Run `(cd site && npx wrangler login)`.
-2. **DNS** (runbook 2). Add your domain on the Free plan and compare the imported records to the runbook table. Set the GitHub Pages A, AAAA and `www` records to DNS only. Prove the copy with `dig` against both name servers, check DNSSEC, then swap the registrar's name servers. Send a test email. The runbook has the rollback.
-3. **D1** (runbook 3). `(cd site && npx wrangler d1 create jf-site)`. Put the printed database id into the existing `DB` entry in `site/wrangler.jsonc` and commit it by PR. Answer no if wrangler offers to add the binding itself.
+2. **DNS** (runbook 2, custom domain only; skip it for a domain already on Cloudflare or a `*.workers.dev` address). Add your domain on the Free plan and compare the imported records to the ones you wrote down. Set any record that must stay as it is (for example a web host that renews its own certificate) to DNS only. Prove the copy with `dig` against both name servers, check DNSSEC, then swap the registrar's name servers. Send a test email. The runbook has the rollback.
+3. **D1 and the address** (runbook 3). `(cd site && npx wrangler d1 create jf-site)`. Put the printed database id into the existing `DB` entry in `site/wrangler.jsonc` and commit it by PR. Answer no if wrangler offers to add the binding itself. Then add one `routes` entry for your domain to the same file (the template ships none) and set `site_url` in `profile/owner.yaml` to `https://<your domain>`.
 4. **R2** (runbook 3b). Enable R2 in the dashboard first (it may ask for a payment method; the free tier covers this use), then `(cd site && npx wrangler r2 bucket create jf-site-docs)`.
 5. **Access** (runbook 4). Set a team name, turn on One-time PIN, create the policies `owner-only` (Allow) and `everyone-bypass` (Bypass), and the three apps: `jf-site` (whole host, owner-only, copy its AUD tag), `jf-case` (path `c`, bypass) and `jf-static` (`_next/static` and `favicon.ico`, bypass). The most specific path wins, so `/c` stays public. The bypass list must match `BYPASSED` in `site/e2e/site.spec.ts`.
 6. **API token and GitHub secrets** (runbook 5). Create a custom token with Workers Scripts Edit, D1 Edit, Workers R2 Storage Edit, Zone Workers Routes Edit and Zone DNS Edit. Store it with `gh secret set CLOUDFLARE_API_TOKEN` and `gh secret set CLOUDFLARE_ACCOUNT_ID`, typing the values yourself. The token is passed only to the wrangler steps.
@@ -309,12 +312,15 @@ Day to day (runbook 9 to 11): minting and revoking links, immediate revoke, loca
 
 ## 3. One-time setup
 
+First time here: make your own private copy and run `/jf-start` ([getting-started.md](getting-started.md)). It walks the setup below and your profile one step at a time. `uv run jf onboard status` (free, read-only) shows the steps and which are `done`, `todo`, `optional` or `unknown` (each `todo` or `unknown` step prints a `do:` line with the command that does it; `--json` carries it too); it lists 15 steps, starting with your machine, a private repository and a session branch. `/jf-start` stops and resumes from it, so you can leave at any point.
+
 Shortcut: `uv run jf setup check` lists what is missing and the fix for each, `uv run jf setup install` runs `uv sync` and `npm ci`, `uv run jf extension info` prints the extension folder and id, and `uv run jf extension open` opens Chrome's extensions page. In an agent session the skills do this for you: `/jf-setup`, `/jf-local` (starts the manager without printing its sign-in link or pairing token) and `/jf-extension`. `/jf-help` lists every skill.
 
 Prerequisites:
 
 - `uv` (then `uv sync` in the repo).
 - Node 24 with npm (24.15 or newer if you run the extension tests). `git` and `python3` on PATH.
+- The GitHub CLI `gh`, signed in (`gh auth login`). `uv run jf setup check` fails without it, and `jf repo visibility` and every pull-request step need it.
 - Google Chrome, or set `JF_CHROME` to its binary. Needed for Approve documents and `jf cover-pdf`.
 - The `claude` CLI on PATH. Needed for Generate, Check email, Find searches and the billed Doctor check.
 
@@ -344,9 +350,19 @@ Other launcher flags:
 | `--no-branch` | Skip the session-branch switch. |
 | `--agent` | For a coding agent: print neither the sign-in link nor the pairing token; the browser opens the link itself. Refuses `--no-open` and `--ui-token`. |
 
-Try it on fictional data first: `uv run jf init ~/jf-demo`, then `JF_ROOT=~/jf-demo uv run jf local`. The example workspace has no headless Claude runs (Generate, Check email, Find searches, billed Doctor check).
+Try it on fictional data first: `uv run jf init ~/jf-demo`, then `JF_PRIVATE_ANSWERS=~/jf-demo/private-answers.example.yaml JF_ROOT=~/jf-demo uv run jf local` (the prefix points at the example's fictional salary file; keep it on that one command and never `export` it, or a `jf` in your real copy would read it; without it the manager's pages stay empty). The example workspace has no headless Claude runs (Generate, Check email, Find searches, billed Doctor check).
 
 Stop the manager with Ctrl-C.
+
+### 3.1 Your salary figure and pay floors
+
+You type these yourself, in your own terminal window (not through Claude Code's `!` prefix, which gives no terminal): `uv run jf bank set-comp` for the salary answer and `uv run jf floors set` for the optional pay floors. Input is hidden. Both are saved in `<config>/jf-local/private-answers.yaml`, outside the repository. No agent reads that file, and neither number goes into chat, a tracked file or outbound text. Two `jf` commands can print the salary figure (`jf bank show`, denied to agents, and `jf bank resolve` when you set the comp entry's policy to `fill`; the starter ships it as `always-ask`): see [privacy.md](privacy.md).
+
+No salary figure to give? Run `uv run jf bank set-comp --none` in your own terminal window and type the word `none`. It records that choice (the pay checks then run with nothing to match, and the manager and the answer bank stop waiting for a figure). It never replaces a saved figure, and you can type a figure later with `uv run jf bank set-comp`.
+
+### 3.2 Updating Steadyhand
+
+`/jf-update` (or `uv run jf upstream sync` on a session branch) merges the newest template version into your copy. It never touches your data (`profile/`, `tracker/`, `research/`) and never pushes. It refuses on `main`, with a dirty tree, with no `upstream` remote, or when the update would touch your data, and it stops on a conflict without changing anything. Afterwards it runs the tests and summarises what changed. Open the pull request and **merge it with a merge commit, not a squash**: a squash makes the next update conflict. Details: "Updating the template" in [getting-started.md](getting-started.md).
 
 ---
 
@@ -356,7 +372,7 @@ Every tracker write ends with `uv run jf validate` and `uv run jf index`. The ma
 
 Inputs you edit by hand: `profile/fact-sheet.md` (the source for every outbound claim), `profile/search-criteria.md` (then `uv run jf criteria render`), `profile/answer-bank.yaml` (or the Answer bank page), and the master resumes in `profile/resumes/`. Generated files (`application-answers.md`, `search-criteria.public.md`, `tracker/INDEX.md`) are never hand-edited.
 
-CLI work starts on its own branch: `git fetch origin && git switch -c jobs/<yyyy-mm-dd> origin/main`. The manager does this for you when the checkout is on `main`.
+CLI work starts on its own branch: `uv run jf session start --prefix jobs`, or by hand `git fetch origin && git switch -c jobs/<yyyy-mm-dd> --no-track origin/main`. Use `--no-track`: a branch that tracks `origin/main` cannot be pushed by the manager. The manager makes a branch for you when its checkout is on `main`.
 
 Statuses: found, scored, skip, pursue, tailored, applied, screen, interview, offer, accepted, declined, rejected, ghosted, withdrawn. The manager groups them into five stages:
 
@@ -395,7 +411,7 @@ Every discovery path writes candidates to `tracker/candidates/<run>/candidates.j
 Notes:
 
 - **Filtered by title** results can be cleared with **Ignore all**. It uses the reason "title filter" and stops at the first failure.
-- Search runs on demand only: the scheduled Mon and Thu run is turned off (2026-11-17). If a `bot/run-*` branch ever appears, land its PR before you start new work.
+- Searches run only when you start them. Nothing is scheduled.
 - After editing `profile/search-criteria.md`, run `uv run jf criteria render`. The web-connected runs read only the comp-free copy, and `jf validate` fails on drift.
 - The panel shows at most 30 results; the rest wait in the manager.
 
@@ -415,21 +431,23 @@ Notes:
 
 There is no delete. A job you no longer want goes to `skip` (Closed); `skip` to `pursue` reopens it.
 
-Pay screening uses constants inside `jf`. You never see or edit them from outbound text.
+Pay screening uses the floors you typed with `uv run jf floors set` (section 2.3), applied by `jf` to a posted pay range. They never appear in outbound text.
 
 ### 4.3 Tailor, approve, and the case-study link
 
 Only jobs at `pursue` (or already `tailored`) get documents.
 
-1. **Generate.** Manager job page, Timeline step "Documents generated", **Generate resume and cover letter**. The extension has the same button in Step 2 (**Generate resume and cover letter**, then **Yes, generate**). Billed: a headless `/jf-tailor-headless <job>` run, default $5 and 40 turns, 20 minute timeout. It writes six draft files in the job folder: `resume.html`, `resume.md`, `cover.md`, `claims.md`, `case.yaml`, `link-intro.txt`. It never commits, pushes or sends. Generating again replaces the draft. In the manager only (the extension's Generate stays `pursue`-only), a job that is already `tailored` and not applied shows **Generate again** on its job page and in the Dashboard's batch picker, so a resume can be redrafted (for example into the Highlights format): the confirm says the current drafts are replaced and the documents must be approved again, the job stays `tailored`, and **Approve documents again** reuses the job's one case-study link.
+1. **Generate.** Manager job page, Timeline step "Documents generated", **Generate resume and cover letter**. The extension has the same button in Step 2 (**Generate resume and cover letter**, then **Yes, generate**). Billed: a headless `/jf-tailor-headless <job>` run, default $5 and 40 turns, 20 minute timeout. It writes six draft files in the job folder: `resume.html`, `resume.md`, `cover.md`, `claims.md`, `case.yaml`, `link-intro.txt` (four of them, without `case.yaml` and `link-intro.txt`, when the case-study site is off, and the draft counts as complete with those four). It never commits, pushes or sends. Generating again replaces the draft. In the manager only (the extension's Generate stays `pursue`-only), a job that is already `tailored` and not applied shows **Generate again** on its job page and in the Dashboard's batch picker, so a resume can be redrafted (for example into the Highlights format): the confirm says the current drafts are replaced and the documents must be approved again, the job stays `tailored`, and **Approve documents again** reuses the job's one case-study link.
 2. **Read the drafts.** Open each file (**Open** in the panel, or open the job folder). Every claim must trace to `profile/fact-sheet.md`. Edit files by hand if needed.
-3. **Approve documents.** Manager job page or panel Step 2, **Approve documents** (then **Yes, approve** in the panel). Free, no model. It runs `uv run jf tailor-finalize <job> --alias "<Company>"`: guards the draft (including a scan for the comp value), mints the company link, puts the URL where `{{CASE_LINK}}` stands, renders the resume PDF and plain-text cover letter, sets `tailored`, re-indexes. It never commits. Needs Chrome.
+3. **Approve documents.** Manager job page or panel Step 2, **Approve documents** (then **Yes, approve** in the panel). Free, no model. It runs `uv run jf tailor-finalize <job> --alias "<Company>"`: guards the draft (including a scan for the comp value), mints the company link, puts the URL where `{{CASE_LINK}}` stands, renders the resume PDF and plain-text cover letter, sets `tailored`, re-indexes. It never commits. Needs Chrome. With the site off it mints no link and the confirm says "Nothing is published" in place of the link, merge and deploy words.
 4. **Commit, push, open a PR, merge** (4.9). The link goes live only after you merge and the site deploys.
 5. **Check again.** Manager job page or panel Step 2 **Check again**. It makes two checks and wants 200 on both: `/c/<token>?preview=1` and `/c/<token>/resume.pdf?preview=1`. There is no override. Fill and attach will not attach your resume until both pass.
 
+With the case-study site off (`site_url: null`), steps 4 and 5 about the link do not apply: the Documents step has no Case page link, no stand-in address hint, no link line and no Check again (the manager answers it with "the case-study site is off"), and Fill and attach skips the link condition.
+
 Reaching the files:
 
-- Manager job page, Documents section. Before Approve it opens a draft as it will look (**Resume PDF**, **Cover letter PDF**, **Case page**). On a `tailored` job it lists **Resume PDF (approved)**, **Resume PDF (current draft)**, **Cover letter PDF (approved)**, **Cover letter PDF (current draft)** and **Case page**. An approved link opens the file on disk under its own name; there is no approved cover link when the folder has no cover PDF. Each approved file has **Show in Finder** (macOS only; it opens Finder and the page never learns the path).
+- Manager job page, Documents section. Before Approve it opens a draft as it will look (**Resume PDF**, **Cover letter PDF**, **Case page**). On a `tailored` job it lists **Resume PDF (approved)**, **Resume PDF (current draft)**, **Cover letter PDF (approved)**, **Cover letter PDF (current draft)** and **Case page** (no Case page with the site off: `jf draft-preview --doc case` exits 2, and `/jobs/<id>/case-preview` answers not found). An approved link opens the file on disk under its own name; there is no approved cover link when the folder has no cover PDF. Each approved file has **Show in Finder** (macOS only; it opens Finder and the page never learns the path).
 - Panel, Step 2, on the approved resume and cover letter: **Download** (saves the file under its own name, no Save as dialog), **Show in Finder** and **Copy path** (copies the full path of that one file, for an upload dialog). They follow the Fill and attach gate: the job is `tailored`, its record is clear and (when the site is on) the case-study link is live, so a file saved for a manual upload is never one whose link is dead. Only the resume PDF and the cover letter PDF or text can be reached this way.
 
 | Task | Manager | Extension | CLI |
@@ -441,7 +459,7 @@ Reaching the files:
 
 Link lifecycle rules (`AGENTS.md`):
 
-- Mint a link only after `case.yaml`, `resume.md`, `cover.md` and `claims.md` are approved.
+- Mint a link only after `case.yaml`, `resume.md`, `cover.md` and `claims.md` are approved. With the site off nothing is minted, and `jf validate` reports a leftover `{{CASE_LINK}}` in a job's materials (an error for an applied job, and for a tailored job that has an applied date; a warning for a pursue job and for a tailored redraft with no applied date). It also reports an error when an active general link serves a master resume that still holds `{{TARGET_ROLE}}`.
 - Before the application is submitted, the URL goes into `resume.md`, `resume.html` and the cover, and the PDF is rendered once after that.
 - After submission, never edit `resume.md`, `resume.html`, `cover.md` or the PDF. The folder must keep exactly what the employer received.
 - General links (recruiters and referrers): `uv run jf link create --general --alias "<where shared>"`.
@@ -470,7 +488,8 @@ The system fills and attaches. You read the form and press Submit yourself.
 | Resolve answers | not available | Review step | `uv run jf bank resolve --fields labels.json [--ats <vendor>]` |
 | Plan fill vs copy | not available | **Scan page and plan** | `uv run jf fill-plan --fields F.json [--ats <vendor>]` |
 | Draft an answer | **Answer a question** (job page) | **Draft answer** (Review) | not available (the answer run starts only from the manager's runner) |
-| Look up a bank answer | **Answer bank** page | **Answers** tab | `uv run jf bank show` |
+| Plan a whole form with Claude | not available | **Plan with Claude**, then **Fill with plan** (4.4b) | not available (it starts only from the panel) |
+| Look up a bank answer | **Answer bank** page | **Answers** tab | use the Answer bank page (see 4.8) |
 | Get the resume or cover letter | Documents section links, **Show in Finder** | **Download**, **Show in Finder**, **Copy path** (Step 2) | the job folder |
 
 What the panel will and will not do:
@@ -502,12 +521,29 @@ For a question the answer bank cannot answer, Claude drafts one from the posting
 Notes:
 
 - Claude's text always meets every check: the outbound guard, pronoun, length and compensation checks, and the claims-based ones (every claim carries a verbatim fact-sheet quote that the check verifies).
-- Your edit is your own text only while it really differs from Claude's. The comparison folds compatibility forms, removes invisible characters and collapses whitespace. While it differs, the claims-based checks are skipped for it (no tracing to the fact sheet, so your own reading is the check), the guard, pronoun, length and compensation checks still run, and it is recorded as `source: user`. Undoing the edit, or a change of whitespace only, brings every check back for Claude's text. Owner decision 2026-11-28: a one-character change lifts tracing for that text.
+- Your edit is your own text only while it really differs from Claude's. The comparison folds compatibility forms, removes invisible characters and collapses whitespace. While it differs, the claims-based checks are skipped for it (no tracing to the fact sheet, so your own reading is the check), the guard, pronoun, length and compensation checks still run, and it is recorded as `source: user`. Undoing the edit, or a change of whitespace only, brings every check back for Claude's text. So a one-character change lifts tracing for that text.
 - Files: `tracker/jobs/<job>/answers/request-<n>.json`, `draft-<n>.md` (Claude's text, never changed by your edit), `draft-<n>.claims.yaml` and, once you edit, `draft-<n>.user.md` (your text; written only by `jf answer-edit`, never by the run). They stay in the job folder and are committed with it. A draft you put in and left unchanged, when the manager last said it was Claude's text, is recorded as a `generated` row; any other text is a `user` row.
 - Panel-started answers take their own daily count, `JF_EXT_ANSWERS_PER_DAY` (default 20, at most 100, `0` or a bad value turns them off), apart from `JF_EXT_RUNS_PER_DAY`. The slot is reserved before the run starts. A question the mask withholds whole is refused with no run, and still uses a draft slot. Each **Check my edit** from the panel takes one slot of a separate daily count, `JF_EXT_ANSWER_CHECKS_PER_DAY` (default 60, at most 500, `0` or a bad value turns panel checks off), reserved before `jf` runs and never given back, whatever the check answers. A full day answers 429. The manager's own box has no daily count beyond the run's budget.
 - `JF_RUN_BUDGET_USD` and `JF_RUN_MAX_TURNS` can only lower the answer run's $1 and 12 turns.
 - An answer run writes only its own draft files, so it does not block Mark applied, Approve documents or a link save. Press Commit after the draft has finished.
 - Full detail: `docs/local/answer-run.md`.
+
+### 4.4b Plan with Claude
+
+Forms word the same question many ways: a resume slot may say "CV" or nothing, a dropdown may offer "Yes, I am authorized" where your bank says "Yes". For those forms Claude can plan the whole page before anything is typed. Billed (a headless form-plan run, `/jf-form-plan-headless`: $1.50 and 20 turns). Panel only, for a `tailored` job, never on LinkedIn.
+
+1. In the panel, step 3, press **Plan with Claude**, then **Yes, plan it**. The panel reads the form (it writes nothing) and sends every field and file slot to the manager (up to 150 fields and 20 file slots). Press **Cancel plan** to stop it.
+2. Wait. The plan shows row by row: what Claude would fill from your answer bank, what it would copy, what it drafts, what it asks you, what it attaches and what stays yours (every checkbox, consent, pay and sensitive question is always yours).
+3. Answer its questions and read its drafts. Approve each draft you want used; a draft you edit needs a fresh approval, and an edit is checked like a Draft answer (4.4a).
+4. Press **Fill with plan**. It attaches the files first, then types, picks and puts in the rows of the checked plan, and reports each row. It never clicks anything on the page, never ticks a checkbox and never submits.
+5. Review the page, submit it yourself, then record it (4.5).
+
+Notes:
+
+- The run sees the form's labels and options, your bank's keys and questions (never a value for a text field), your fact sheet and the job's posting. It never sees your salary figure. A form with a label that holds a withheld value is refused whole.
+- Plans take their own daily count, `JF_EXT_FORM_PLANS_PER_DAY` (default 20, at most 100, `0` turns them off), apart from the run and answer counts.
+- A plan that fails its own check cannot be edited into shape: the panel says so and offers **Plan again**.
+- Plan files live in `tracker/jobs/<job>/form-plans/<n>/` and are git-ignored. Full detail: `docs/local/form-plan-run.md`.
 
 ### 4.5 The application record
 
@@ -545,7 +581,7 @@ Rules:
 | Sweep everything | not available | not available | `/jf-check-email` (interactive; uses `uv run jf gmail-query replies` and `recruiters`) |
 | Log a call or LinkedIn reply | **Add a message by hand** (job page, More) | not available | `/jf-log-response <job-id> <description>` or `uv run jf add-message <job> --direction D --channel CH --date YYYY-MM-DD --counterpart C --subject S --body-file F` |
 | Add a contact | Contacts page is read-only | not available | `uv run jf add-contact --name N --kind KIND [--company C] [--email E] [--job JOB]` |
-| Draft outreach | not available | not available | `/jf-outreach <contact name or new> [job-id]` (draft only; at most 120 words; never to colleagues at your current employer until `profile/rules.md` records employment-lawyer clearance) |
+| Draft outreach | not available | not available | `/jf-outreach <contact name or new> [job-id]` (draft only; at most 120 words; never to colleagues at your current employer until both `profile/rules.md` (`Outreach cleared: yes`) and `profile/employer.json` (`outreach_cleared: true`) record that it is cleared) |
 
 Never fan out Gmail work, and do not run an interactive `/jf-check-email` while a manager run is active.
 
@@ -585,8 +621,8 @@ Details:
 
 | Task | Manager | Extension | CLI |
 |---|---|---|---|
-| List entries | **Answer bank** page (search box) | **Answers** tab (search box; question, key, labels and policy, never a value; the pay entry is not listed) | `uv run jf bank show` (prints every value, the comp entry included: private terminal only, never paste its output) |
-| See one value | **Show**, then **Hide** | **Copy** on a Review row or on an Answers tab entry (fetched at click time, one value per request, never kept) | `uv run jf bank show --key K --value-only` (never for the comp entry; its value prints too) |
+| List entries | **Answer bank** page (search box) | **Answers** tab (search box; question, key, labels and policy, never a value; the pay entry is not listed) | The Answer bank page. `uv run jf bank count` prints how many entries there are and how many hold no answer (numbers only). |
+| See one value | **Show**, then **Hide** | **Copy** on a Review row or on an Answers tab entry (fetched at click time, one value per request, never kept) | The Answer bank page. `uv run jf bank show` also exists, but it prints every value, the pay entry included, and agents are blocked from running it. Run it only yourself, in a terminal window outside Claude Code, and never paste its output anywhere. |
 | Add | **Add an answer** form | not available | `uv run jf bank add --key K --question Q --value V --policy P --label-text "<label>"` |
 | Edit | **Edit**, then **Save** | not available | `uv run jf bank set <key> [--value V] [--policy P] [--label-text T]` |
 | Remove | **Remove**, then **Confirm remove** | not available | `uv run jf bank remove <key>` |
@@ -606,20 +642,20 @@ The manager commits for you through `jf git`. No diff is ever shown.
 4. Press **Commit and push (N files)**. **Push N commits** appears when commits are waiting and no file is ticked. The limit is 200 files at a time.
 5. Open the PR and merge outside the manager:
    - `gh pr create` (agents open the PR; they never merge).
-   - You merge with `gh pr merge <N> --squash --admin` after CI check `test` is green.
+   - You merge it yourself after the CI checks (`test`, `site`, `local` and `extension`) are green, in GitHub or with `gh pr merge <N> --squash`. (Merge a template update, `/jf-update`, with a merge commit instead: section 3.2.) If your repository's branch protection blocks you from merging your own pull request, GitHub offers an admin override; use it only on your own repository.
 6. After the squash merge, delete the local branch and start the next session from a fresh `origin/main`. Check real drift with `git diff --stat origin/main HEAD`; the "N commits ahead" count lies after a squash.
 
 | Task | Manager | Extension | CLI |
 |---|---|---|---|
 | Commit and push | Commit page | not available (the record step only prints a `git add` line) | `uv run jf git status`, `uv run jf git commit --paths-file F --message-file F`, `uv run jf git push`; or plain `git` on your session branch |
 
-The commit and push refuse on `main`, `master` and a detached HEAD, never force, merge or open a PR, and refuse while a headless run (other than the Doctor check) is active. Session start: `git fetch origin`, then check `git branch -r | grep origin/bot/` and `gh pr list`.
+The commit and push refuse on `main`, `master` and a detached HEAD, never force, merge or open a PR, and refuse while a headless run (other than the Doctor check) is active. Session start: `uv run jf session start --prefix jobs` (it fetches `origin`, then branches off `origin/main`).
 
 ### 4.10 Doctor
 
 Manager, **Doctor** page.
 
-1. The **Free checks** table runs on open (**Check again** to rerun, cached 60 seconds). It covers uv, Node, git, Python, Chrome, the claude CLI, workspace and branch, GitHub login, PR and last deploy, extension pairing, case-study link checks, tracker validation, the answer bank and "Panel runs today". Status values: OK, Warning, Failing, Not checked. Nothing here uses Claude or changes a file.
+1. The **Free checks** table runs on open (**Check again** to rerun, cached 60 seconds). It covers uv, Node, git, Python, Chrome, the claude CLI, workspace and branch, GitHub login, PR and last deploy, extension pairing, case-study link checks, tracker validation, the answer bank and "Panel runs today". With the case-study site off (`site_url: null`) the last deploy, Cloudflare setup and case-study link rows each show OK with "the case-study site is off (site_url is not set); nothing to check", and nothing is asked of GitHub or the site. Status values: OK, Warning, Failing, Not checked. Nothing here uses Claude or changes a file.
 2. **Check Gmail and Claude** is the billed check: one headless `/jf-doctor` run, one Gmail search for `newer_than:1d`, no message read. Default $0.50 and 8 turns, 3 minute timeout. Result saved as `doctor-last.json` outside the repo.
 3. In a built server (`NODE_ENV=production`) the same check runs by itself once a day. See section 8 to turn it off.
 
@@ -639,13 +675,23 @@ All `jf` commands are local and free. After any tracker change: `uv run jf valid
 
 | Command | What it does | Example |
 |---|---|---|
+| `jf onboard status [--json]` | The onboarding checklist `/jf-start` works from: the setup steps, 15 in all, each `done`, `todo`, `optional` or `unknown`; every `todo` or `unknown` step prints a `do:` line with the command that does it (`--json` has it too). Read-only and free. | `uv run jf onboard status` |
+| `jf init --here --starter` | Write empty, valid starter files into this copy (never overwrites). With `jf init --starter <dir>` it writes them into another folder. | `uv run jf init --here --starter` |
 | `jf init <dir>` | Scaffold a fictional example workspace. Ignores `--root`. | `uv run jf init ~/jf-demo` |
+| `jf repo visibility [--json]` | Is this copy's GitHub repository `private`, `public`, `no-remote` or `unknown`? Exit 0 only for `private`. | `uv run jf repo visibility` |
+| `jf upstream sync [--no-fetch]` | Merge the template's newest version into the current session branch. Never touches your data, never pushes. See 3.2. | `uv run jf upstream sync` |
+| `jf help open [--port N]` | Open the manager's Help page when it is running. | `uv run jf help open` |
+| `jf owner show --json` | Print the fields of `profile/owner.yaml` the manager and the site need (name, file stem, site address, contact links) as JSON. | `uv run jf owner show --json` |
+| `jf employer check` | Check your current-employer block (`profile/employer.json`): exit 1 when it is invalid, or required and missing. | `uv run jf employer check` |
+| `jf companies check [--json]` | Probe each company's job board in `research/companies.yaml`: `valid`, `invalid` or `unknown`; exit 1 on any `invalid`. | `uv run jf companies check` |
+| `jf site status [--json]` | The case-study site's setup steps, each `done`, `todo`, `optional` or `unknown` (names only, never a secret). | `uv run jf site status` |
 | `jf local [flags]` | Run the local manager and print the pairing token. | `uv run jf local --port 4827` |
-| `jf setup check [--json]` | Read-only probe of uv, Node, npm, git, python3, Chrome, `claude`, dependencies and the port; exit 1 only when something required is missing. | `uv run jf setup check` |
+| `jf setup check [--json]` | Read-only probe of uv, Node, npm, git, `gh` (and whether it is signed in), python3, Chrome, `claude`, dependencies and the port; exit 1 only when something required is missing (`gh` is required). | `uv run jf setup check` |
 | `jf setup install [--with-tests]` | `uv sync` and `npm ci` (never `npm install`); `--with-tests` adds the extension and site. | `uv run jf setup install` |
 | `jf extension info [--json]` | Extension folder, id (checked against the pinned one), minimum Chrome and the install steps. | `uv run jf extension info` |
 | `jf extension open` | Open `chrome://extensions` in Chrome (macOS). | `uv run jf extension open` |
-| `jf session start --prefix jobs\|feat\|docs` | Runs `git fetch`, refuses a dirty tree or unlanded `bot/run-*` work, then branches off `origin/main`. | `uv run jf session start --prefix feat --topic skills` |
+| `jf extension status [--json] [--no-fetch]` | After a `git fetch origin`, do the files Chrome loads match `origin/main`, and does Chrome have the extension from this folder, turned on? Exit 0 ready, 1 with next steps, 2 could not tell. | `uv run jf extension status` |
+| `jf session start --prefix jobs\|feat\|docs` | Runs `git fetch`, refuses a dirty tree, then branches off `origin/main` with no upstream (so the manager can push it). | `uv run jf session start --prefix feat --topic skills` |
 | `jf skills list [--markdown]` | Every `jf-` skill and command with its summary. | `uv run jf skills list` |
 | `jf validate` | Check the tracker. Prints `warning:` lines that do not change the exit code. | `uv run jf validate` |
 | `jf index` | Regenerate `tracker/INDEX.md`. | `uv run jf index` |
@@ -660,6 +706,7 @@ All `jf` commands are local and free. After any tracker change: `uv run jf valid
 | `jf set-status <job> <status> [--note N] [--via V] [--field k=v]` | Move a job along the allowed transitions. `--via` is manager, panel, check-email, cli or find-jobs. See `--help` for the rest. | `uv run jf set-status acme-vp applied --field apply_method=ats` |
 | `jf score <job> --function F --company C --title T --location L --team M [--reasons-file F]` | Record subscores; `jf` computes score, band and pay check. | called by `/jf-score` |
 | `jf match "<text>"` | Find jobs matching free text. Exit 1 when none. | `uv run jf match "acme vp"` |
+| `jf revalidate [--job J] [--json] [--no-fetch]` | For each open job: does its posting still answer, and does it still fit your title and location filters? Reports only, changes nothing, exit 1 on a finding. The manager's **Validate and recheck jobs** runs it with `jf validate`. | `uv run jf revalidate` |
 | `jf contacts <company>` | List contact files at a company. | `uv run jf contacts Acme` |
 | `jf add-contact --name N --kind K [--company C] [--email E] [--job JOB] [--new-only]` | Add or merge a contact. `--new-only` exits 1 on an existing one. See `--help` for the rest. | `uv run jf add-contact --name Jane Doe --kind recruiter --company Acme` |
 | `jf add-message <job> --direction D --channel CH --date D --counterpart C [--subject S] [--body-file F]` | Log a message. Channels: phone, linkedin, email, ats-form. See `--help` for `--subject-first-line` and the rest. | see section 4.6 |
@@ -671,7 +718,8 @@ All `jf` commands are local and free. After any tracker change: `uv run jf valid
 | `jf dismiss <job> --reason R` | Clear a reminder and log it. | `uv run jf dismiss acme-vp --reason "No response"` |
 | `jf snooze <job> --to D [--reason R]` | Move the reminder to today or later. | `uv run jf snooze acme-vp --to 2026-11-14` |
 | `jf followed-up <job> [--note N] [--next-due D]` | Log a follow-up. Default next due is 7 days out. | `uv run jf followed-up acme-vp` |
-| `jf undo <job> <entry>` | Reverse a dismissal or snooze by history entry index. | `uv run jf undo acme-vp 3` |
+| `jf comment <job> --note <text>` | Add a comment (up to 2000 characters) to any job, closed ones included. Nothing else on the job changes. The manager's job page **Comments** card does the same. | `uv run jf comment acme-vp --note "Called the recruiter"` |
+| `jf undo <job> <entry>` | Reverse a dismissal or snooze, or delete a comment, by history entry index. | `uv run jf undo acme-vp 3` |
 | `jf history backfill` | Add `reconstructed` history to jobs that have none. One-off. | `uv run jf history backfill` |
 
 ### 5.4 Finding jobs
@@ -691,12 +739,12 @@ All `jf` commands are local and free. After any tracker change: `uv run jf valid
 
 | Command | What it does | Example |
 |---|---|---|
-| `jf tailor-finalize <job> --alias "<Company>"` | Guard, mint link, render PDF and cover text, set `tailored`. Never commits. | `uv run jf tailor-finalize acme-vp --alias "Acme"` |
+| `jf tailor-finalize <job> --alias "<Company>"` | Guard, mint link, render PDF and cover text, set `tailored`. Never commits. With `site_url: null` it mints nothing, prints no `link:` line and needs no `case.yaml` or `link-intro.txt`. | `uv run jf tailor-finalize acme-vp --alias "Acme"` |
 | `jf guard [--quiet-terms] <files...>` | Leak guard for outbound text. Term and currency check only. Prints `guard: clean`. | `uv run jf guard tracker/jobs/acme-vp/cover.md` |
 | `jf render <html> [--pdf OUT] [--max-pages N] [--trusted]` | Render HTML to PDF in headless Chrome, locked down by default. | `uv run jf render resume.html --pdf out.pdf --max-pages 2` |
 | `jf cover-pdf <job>` | Render `cover.md` to a PDF next to the resume. | `uv run jf cover-pdf acme-vp` |
 | `jf link create [<job>] --alias A [--intro-file F] [--general]` | Mint a case-study link. Refuses without a valid `case.yaml`, `resume.md`, `cover.md`, `claims.md`. | `uv run jf link create acme-vp --alias "Acme" --intro-file intro.txt` |
-| `jf link list` / `jf link revoke <token>` | List or permanently revoke links. | `uv run jf link revoke <token>` |
+| `jf link list` / `jf link revoke <token>` | List or permanently revoke links. With `site_url: null` the list's address column prints `-`. | `uv run jf link revoke <token>` |
 
 ### 5.6 Applying
 
@@ -705,7 +753,10 @@ All `jf` commands are local and free. After any tracker change: `uv run jf valid
 | `jf ats-detect <job>` | Detect and store the ATS vendor. | `uv run jf ats-detect acme-vp` |
 | `jf form-inventory <file.html> [--labels-only]` | Fields of a saved form as JSON. | `uv run jf form-inventory form.html --labels-only` |
 | `jf apply-record <job> --fields-file F --method M [--date D]` | Record a confirmed submission. Does not commit. | see section 4.5 |
-| `jf bank show\|resolve\|add\|set\|remove\|render\|check` | The answer bank (section 4.8). | `uv run jf bank check` |
+| `jf bank resolve\|add\|set\|remove\|render\|check\|count` | The answer bank (section 4.8). `jf bank show` also exists but prints every value, so agents are blocked from it; use the Answer bank page. | `uv run jf bank check` |
+| `jf bank set-comp [--none]` | Type your salary figure into the private answers file (hidden input; refused without a terminal; run it yourself). With `--none` you type the word `none` instead, to record that you have no figure (also refused without a terminal; it never replaces a saved figure). | `uv run jf bank set-comp` |
+| `jf bank privatize-comp` | Move a salary value that sits in the tracked bank into the private answers file and blank it. | `uv run jf bank privatize-comp` |
+| `jf floors set\|restamp\|scan` | `set`: type your pay floors (hidden input, run it yourself). `restamp`: recompute every job's stored pay flag (counts only). `scan <paths>`: which tracked files hold a floor (paths only). | `uv run jf floors set` |
 
 ### 5.7 Git
 
@@ -734,6 +785,7 @@ All `jf` commands are local and free. After any tracker change: `uv run jf valid
 | `jf gmail-query alerts\|recruiters\|replies` | `/jf-find-jobs`, `/jf-check-email` |
 | `jf state get\|set <key> [value]` | `/jf-find-jobs`, `/jf-check-email` (cutoff times) |
 | `jf linkedin-ids [source]` | `/jf-find-jobs` (alert email parsing) |
+| `jf form-plan request\|values\|check\|status\|edit\|resolve\|clear` | Plan with Claude (4.4b): the manager writes the request and checks the plan; `check` and `values` are the only `jf` commands the run itself may call |
 | `jf fill-plan --fields F [--ats V]` | The extension and manager |
 | `jf local-data` | The manager (comp-masked JSON; do not paste its output into shared text) |
 | `jf comp "<text>"` | Parses a posted pay range. For editing `jf`, never for outbound text. |
@@ -743,10 +795,22 @@ All `jf` commands are local and free. After any tracker change: `uv run jf valid
 
 ## 6. Slash commands reference
 
-Type these in a Claude Code session in this repo. Interactive commands bill your Claude usage. Headless commands start only through the manager's runner and never commit, push or send.
+Type these in a Claude Code session in this repo. Interactive commands bill your Claude usage. Headless commands start only through the manager's runner and never commit, push or send. Type `/jf-` to see them all, or ask `/jf-help`.
 
 | Command | What it does | Mode |
 |---|---|---|
+| `/jf-start` | The guided first session, in the order of `uv run jf onboard status`: machine and private repository, a session branch, starter files, your facts, search criteria, companies, your salary figure (or none), standing answers, the current-employer block, validate, a commit and push of the setup branch (you open the pull request and merge it), then a first scored search. Resumes from the checklist. | interactive |
+| `/jf-setup` | Check that this machine can run the manager (uv, Node, git, Chrome, Claude Code, dependencies, port) and install what is missing. | interactive |
+| `/jf-local` | Start the local manager without printing its sign-in link or pairing token (for your copy or the fictional demo). You invoke it yourself. | interactive |
+| `/jf-extension` | Install and pair the Chrome extension (unpacked) and fix Not paired, Token rejected or "jf local is not running". You invoke it yourself. | interactive |
+| `/jf-session` | Start a working session on a clean branch off fresh `origin/main`. | interactive |
+| `/jf-profile` | Update your profile later: import a newer resume, add a fact, edit an archetype resume or change your search criteria. | interactive |
+| `/jf-bank` | Add or edit standing answers, and learn new ones from a form you just filled. | interactive |
+| `/jf-companies` | Add, prune or retier the target companies in `research/companies.yaml`, then check each board answers. | interactive |
+| `/jf-revalidate` | Recheck open jobs: does the posting still exist, still fit the filters, what does it score now. Asks before changing a status. | interactive |
+| `/jf-update` | Merge the latest Steadyhand version into your copy on a session branch, run the tests, summarise what changed. | interactive |
+| `/jf-site-setup` | Guided, resumable setup of the optional case-study site on Cloudflare. | interactive |
+| `/jf-help` | Answer questions from the docs, say what is left to set up, open the manager's Help page, or list the skills. | interactive |
 | `/jf-status` | Runs validate, index, status. Prints problems first. | interactive |
 | `/jf-add-job <url or "paste">` | Add one job via `jf upsert`; offers `/jf-score`. | interactive |
 | `/jf-score <job-id\|new>` | Judge five subscores, check pay, record with `jf score`, ask pursue or skip. | interactive |
@@ -760,13 +824,14 @@ Type these in a Claude Code session in this repo. Interactive commands bill your
 | `/jf-tailor-headless <job-id>` | Drafting half of `/jf-tailor`; leaves `{{CASE_LINK}}` for `jf tailor-finalize`. | headless |
 | `/jf-check-email-job <job-id>` | Per-job contained email sweep (limits in 2.9 and 4.6). | headless |
 | `/jf-answer-headless <job-id> <n>` | Draft one answer to one application question (4.4a). Default $1 and 12 turns. Do not type it: the manager writes the request first. | headless |
+| `/jf-form-plan-headless <job-id> <n>` | Plan one application form: reads a scanned form inventory, writes a plan and drafts in the job's `form-plans/<n>/` folder. Default $1.50 and 20 turns. Do not type it: the panel's Plan with Claude starts it (4.4b). | headless |
 | `/jf-doctor <run-id>` | One Gmail search, one result line. | headless |
 
 ---
 
 ## 7. Extension reference
 
-Panel layout, top to bottom: header (Job Finder, status line, **Help**), an **Apply | Answers** switch, then numbered steps, then a collapsed **More**. **Apply** is the numbered steps; **Answers** swaps them for the answer-bank list (see "Answers tab"). One solid (primary) button shows at a time.
+Panel layout, top to bottom: header (the panel's title still reads "Job Finder", then the status line and **Help**), an **Apply | Answers** switch, then numbered steps, then a collapsed **More**. **Apply** is the numbered steps; **Answers** swaps them for the answer-bank list (see "Answers tab"). One solid (primary) button shows at a time.
 
 Primary button by state:
 
@@ -791,8 +856,8 @@ Primary button by state:
 | **Generate resume and cover letter** / **Generate again** | Two-step: **Yes, generate** / **Not now**. Starts a billed tailor run. | Only for `pursue`. Joins the queue when 3 tailor runs or another kind of run are active. Counts against `JF_EXT_RUNS_PER_DAY`. |
 | **Cancel** | Stops the current drafting run of that job, whoever started it. | none |
 | **Open** | Shows a draft or final file as plain text. | "That file is too large to open here." |
-| **Approve documents** | Two-step: **Yes, approve** / **Not now**. Runs the free finalize. Waits up to 330 seconds. | Only shown when all six drafts exist. Busy while another run is active. |
-| **Check again** | Re-checks that the case-study link is live. | "Still not live: <reason>". |
+| **Approve documents** | Two-step: **Yes, approve** / **Not now**. Runs the free finalize. Waits up to 330 seconds. | Only shown when all six drafts exist (four with the site off: `case.yaml` and `link-intro.txt` are not needed). Busy while another run is active. |
+| **Check again** | Re-checks that the case-study link is live. Not shown with the site off (the manager would answer "the case-study site is off"). | "Still not live: <reason>". |
 | **Open in manager** | Opens the job's documents section in the manager, in a new tab. | none |
 | **Download** (resume and cover letter files) | Saves the file in the browser's download folder under its own name, no Save as dialog. | The manager refuses, with its reason, unless the job is `tailored`, its record is clear and (when the site is on) its case-study link is live. Only `<file stem>-Resume-*.pdf` and `<file stem>-Cover-Letter-*.pdf` or `.txt`. |
 | **Show in Finder** | Asks the manager to reveal that file in the job folder (macOS only). The panel never sees the path. | Not on macOS ("unsupported"), or the file is missing. |
@@ -806,6 +871,8 @@ Every manager link in the panel (the matched job's name, **Open in manager** bes
 |---|---|---|
 | **Fill and attach** | Attaches resume and cover letter, rescans, fills exact matches, stops. | Files attach only when the job is `tailored`, readiness is clear, and (when the site is on) the link is live; otherwise the rest still runs and the panel says why. Refused on LinkedIn. |
 | **Allow <host>** | Shown when the page embeds a large form frame from a host that is not a known application system ("This page embeds a form from <host>"). Asks Chrome for access to that one site, then scans again. | Never offered for a small frame, a LinkedIn frame or a non-`https` address; never asks for all sites. Known application systems are asked for by Fill and attach itself. |
+| **Plan with Claude** | Two-step: **Yes, plan it**. Starts a billed form-plan run (4.4b) that plans every field and file slot; shows the plan row by row. **Cancel plan** stops it, **Plan again** redoes a plan that failed its check. | Only for a `tailored` job whose upload gate is clear. Never on LinkedIn. A form of more than 150 fields or 20 file slots is refused. Counts against `JF_EXT_FORM_PLANS_PER_DAY`. A form with a label that holds a withheld value is refused whole. |
+| **Fill with plan** | Attaches the files the plan names, then types, picks and puts in the rows of the checked plan, and reports each row. Clicks nothing, ticks nothing, submits nothing. | Enabled only for a plan whose state is `ready` (questions answered, drafts approved). A field the page no longer has is skipped as stale and nothing is typed there. |
 | **Skip the cover letter (resume only)** | Attaches only the resume. | none |
 | **Scan page and plan** / **Rescan page** | Read-only scan of fields. Does not touch file inputs. | Works on LinkedIn (read-only). |
 | **Fill N exact match(es)** | Fills exact matches without attaching files. | Refused on LinkedIn. Not offered at zero matches. |
@@ -887,11 +954,12 @@ Environment variables you may set:
 | `JF_ROOT` | current directory | Workspace folder for `jf`. |
 | `JF_CHROME` | auto-detected Chrome | Chrome binary for rendering. |
 | `JF_CONFIG_DIR`, else `XDG_CONFIG_HOME`, else `~/.config` | `~/.config` | Holds `jf-local/pair-token` and `jf-local/runs/` (logs: 10 newest plus 2 newest Doctor logs). |
-| `JF_RUN_BUDGET_USD` | per kind (below) | Per-run budget override. Valid: greater than 0, at most 50; otherwise ignored. Can only lower the Doctor's and the answer run's. |
-| `JF_RUN_MAX_TURNS` | per kind (below) | Per-run turn cap. Valid: integer 1 to 200; otherwise ignored. Can only lower the Doctor's and the answer run's. |
+| `JF_RUN_BUDGET_USD` | per kind (below) | Per-run budget override. Valid: greater than 0, at most 50; otherwise ignored. Raises or lowers the tailor, Check email and Find jobs caps; can only lower the Doctor's, the answer run's and the form-plan run's. |
+| `JF_RUN_MAX_TURNS` | per kind (below) | Per-run turn cap. Valid: integer 1 to 200; otherwise ignored. Raises or lowers the tailor, Check email and Find jobs caps; can only lower the Doctor's, the answer run's and the form-plan run's. |
 | `JF_EXT_RUNS_PER_DAY` | 8 | Panel-started billed runs a day (tailor and find share it). Maximum 100. `0` or a bad value turns them off. |
 | `JF_EXT_ANSWERS_PER_DAY` | 20 | Panel **Draft answer** runs a day (billed, counted apart from `JF_EXT_RUNS_PER_DAY`). Maximum 100. `0` or a bad value turns them off. The slot is reserved before the run starts; a question withheld whole is refused and still uses one; a full day is a 429. The manager's own **Answer a question** has no daily count. |
 | `JF_EXT_ANSWER_CHECKS_PER_DAY` | 60 | Panel **Check my edit** presses a day (each takes a slot before the check runs, none is given back; counted apart from the drafts). Maximum 500. `0` or a bad value turns panel checks off. The manager's own **Check again** has no daily count. |
+| `JF_EXT_FORM_PLANS_PER_DAY` | 20 | Panel **Plan with Claude** runs a day (billed, counted apart from the run and answer counts). Maximum 100. `0` or a bad value turns them off. |
 | `JF_EXT_PAGES_PER_DAY` | 50 | Panel "Add this page as a job" a day (not billed). Maximum 500. `0` or a bad value turns it off. |
 | `JF_DOCTOR_SCHEDULE` | on | Daily billed Doctor check. Unset, `1` or `on` keeps it; `0`, `off` or any other value turns it off. Production build only. |
 | `JF_DEBUG` | off | `1` prints the traceback instead of exit 2. |
@@ -904,7 +972,8 @@ Per-run budgets (defaults from `local/lib/runner-config.ts`; whether the real `c
 |---|---|---|---|
 | Tailor (Generate) | $5 | 40 | 20 minutes |
 | Check email (per job) | $3 | 30 | 20 minutes |
-| Find (alerts, boards, free, score, link) | $4 | 60 | 20 minutes |
+| Find (alerts, boards, free, score, link) | $4 each run (an alerts search can start a scoring run and a link lookup after it, each with its own $4 cap) | 60 | 20 minutes |
+| Plan with Claude (one form) | $1.50 | 20 | 8 minutes |
 | Doctor (billed check) | $0.50 | 8 | 3 minutes |
 | Answer (one drafted answer) | $1 | 12 | 5 minutes |
 
@@ -914,13 +983,14 @@ What is billed (uses Claude usage):
 - Check email.
 - Find application link.
 - Draft answer (panel) and Answer a question (manager).
+- Plan with Claude (panel).
 - Find jobs: Check job alert emails, Search company job boards, Search the web for..., Score.
 - Check Gmail and Claude (Doctor), including the automatic daily run.
 - Every interactive slash command.
 
 What is free:
 
-- Approve documents, Check again, Doctor free checks, Add this page as a job, Add and Ignore, all tracker edits (stage, dismiss, snooze, follow-up, undo, messages), the answer bank and the panel's Answers tab, Download, Show in Finder and Copy path, Commit and push, Apply, Fill and attach, Record (in the panel and in the manager).
+- Approve documents, Check again, Doctor free checks, Add this page as a job, Add and Ignore, all tracker edits (stage, dismiss, snooze, follow-up, undo, messages), the answer bank and the panel's Answers tab, Download, Show in Finder and Copy path, Commit and push, Apply, Fill and attach, Fill with plan (the planning is billed, the fill is not), Record (in the panel and in the manager), `jf upstream sync` and every other `jf` command.
 
 Other limits:
 
@@ -938,15 +1008,17 @@ Other limits:
 
 - Never sends email. Gmail `create_draft` only. No send, reply or forward.
 - Never clicks Submit on an application. Never clicks LinkedIn Easy Apply, Connect, Message or Follow. LinkedIn Apply only when it hands off to an external company ATS.
-- Never reads `profile/private-comp.md` (git-ignored, never committed). The salary answer goes in only from an exact bank match.
+- Never reads `profile/private-comp.md` or your private answers file (`<config>/jf-local/private-answers.yaml`), which hold your pay notes, salary figure and floors. Both are git-ignored and never committed. The salary answer goes in only from an exact bank match, and only `jf` reads the file. Two `jf` commands can print the figure: `jf bank show` and, when you set the comp entry's policy to `fill` (the starter ships `always-ask`), `jf bank resolve` ([privacy.md](privacy.md)).
+- Agents are blocked from `jf bank show`, which prints every bank value (a best-effort deny). Use the Answer bank page.
 - Never ticks truthfulness or terms certifications, SMS opt-ins, criminal-history, conflict-of-interest, AI-use, employment-agreement or post-employment questions, and never sees passwords. A plain privacy-notice acknowledgment may be ticked when the bank allows it.
 - Never invents numbers or titles. Every outbound claim traces to `profile/fact-sheet.md`.
 - Never puts the private motive for the search, your current employer's internal documents or unreleased figures in any file.
-- Never contacts colleagues at your current employer about joining until `profile/rules.md` records employment-lawyer clearance.
-- Agents never merge to `main`, push to `main`, force-push or delete branches. You merge: `gh pr merge <N> --squash --admin`.
+- Never contacts colleagues at your current employer about joining until both `profile/rules.md` (`Outreach cleared: yes`) and `profile/employer.json` (`outreach_cleared: true`) record that it is cleared. `jf validate` reports a problem when they disagree, and a mismatch also stops Check email.
+- Agents never merge to `main`, push to `main`, force-push or delete branches. You merge your own pull requests (section 4.9).
 - Headless runs never commit, push or send. The extension never commits or pushes.
 - `jf export` is fail-closed. `site/data/` is never committed. `local/` and `extension/` are never deployed.
-- Project settings deny Gmail send/reply/forward, iMessage reply, `gh pr merge`, force-push and reads of `private-comp.md`. These are backstops, not a security boundary. If a deny blocks a step, stop and tell the user.
+- Project settings deny Gmail send/reply/forward, iMessage reply, `gh pr merge`, force-push, `jf bank show`, reads of `private-comp.md`, the private answers file and the pairing token, edits of the private answers file and the pairing token, and `claude -p` from Bash (so an agent cannot start an uncontained headless run). These are best-effort backstops, not a security boundary: a Python or Node subprocess, an odd spelling or a `$JF_PRIVATE_ANSWERS` path outside a `jf-local` folder gets past them. If a deny blocks a step, stop and tell the user.
+- The Submit guard (`scripts/hooks/apply_guard.py`) is a backstop too. For any browser tool other than Claude in Chrome it denies every click, mouse, tap, drag and key press, every script, and every typing call with a submit flag or a checkbox, radio or dropdown choice in a form fill that names its field type, and allows read-only calls. It judges by tool name, so it does not catch a driver such as computer use, Selenium or WebDriver, a scripted fetch POST, spaces typed while a button has focus, a dropdown set by a chrome-devtools fill (it names no field type) or a ticked certification checkbox. Use Claude in Chrome for apply work and watch the form yourself.
 
 ---
 
@@ -966,12 +1038,12 @@ Other limits:
 | Generate or Check email unavailable | The `claude` CLI is not on PATH, or a command or settings file is missing. The Doctor page names what is missing. |
 | Check email refuses: "no company website" | Add the posting link on the company's own site, or a contact, then retry. Jobs at your current employer have no run at all. |
 | Approve documents fails | Chrome missing (set `JF_CHROME`), or the guard found a problem in a draft. Fix the draft and retry. A second run changes nothing if it already succeeded. |
-| Fill and attach does not attach files | The job must be `tailored`, readiness clear, and the case-study link live. Merge, wait for the deploy, then **Check again**. |
+| Fill and attach does not attach files | The job must be `tailored`, readiness clear, and the case-study link live. Merge, wait for the deploy, then **Check again**. With the case-study site off there is no link and that condition is skipped, so a refusal means `tailored` or readiness. |
 | Fill and attach, Overwrite or Add this page refuses | You are on LinkedIn. Use the company's own application page. |
 | Panel finds few or no fields | The form may be in an iframe. Press Scan page and plan, or Fill and attach, again: a known application system is asked for in that click. If the Fill section says "This page embeds a form from <host>", press **Allow <host>**. A frame inside a frame is not found: fill it yourself. |
 | Open in manager lands on Forbidden | Sign in to the manager in this browser (use the exact link `jf local` printed). Reload the extension after a pull: the panel now opens manager links with `chrome.tabs.create`, so an old copy still shows the plain-link behaviour. |
 | Record application says "Nothing to record yet" | The page has no fields (a thank-you page). Use **Record the saved answers** if it shows, else **Record without field values**, or **Record application** on the manager's job page. |
-| Download, Show in Finder or Copy path refused | The job must be `tailored`, its record clear and its case-study link live: merge, wait for the deploy, then **Check again**. Show in Finder works on macOS only. |
+| Download, Show in Finder or Copy path refused | The job must be `tailored`, its record clear and its case-study link live (with the site off, no link condition): merge, wait for the deploy, then **Check again**. Show in Finder works on macOS only. |
 | Record application refused | The job is not tailored (list shown) or already recorded. On the manager's job page the form is absent for a `pursue` job: approve its documents first. |
 | Draft answer or Check my edit answers 429 | The day's panel count is used up (`JF_EXT_ANSWERS_PER_DAY` for drafts, `JF_EXT_ANSWER_CHECKS_PER_DAY` for checks). Use the manager's **Answer a question** box, or wait for the next day. |
 | An edited answer seems unchecked | Text that really differs from Claude's is your own: the claims checks are skipped, the other checks still run. Undo the edit to bring every check back. |
@@ -987,7 +1059,11 @@ Other limits:
 | `jf validate` reports bank or criteria drift | `uv run jf bank render` or `uv run jf criteria render`. |
 | `jf validate` reports a missing or duplicated resume PDF | `uv run jf link pdfs` names the alias. Re-render so exactly one `<file stem>-Resume-*.pdf` exists. |
 | Push rejected | `git fetch origin && git merge --no-edit origin/main` on the session branch, resolve, push. Never rebase shared history. |
-| Two writers conflict on discovered jobs | Land open `bot/run-*` PRs first, then branch from fresh `origin/main`. |
+| Two sessions or branches conflict on discovered jobs | Merge the earlier branch's pull request first, then branch from fresh `origin/main` (`uv run jf session start`). |
+| `/jf-update` stops with a conflict | The last update was probably squash-merged. Merge update pull requests with a merge commit (section 3.2); for the conflict now, merge by hand with the agent's help. |
+| `jf validate` or Check email says `profile/rules.md` and `profile/employer.json` disagree about outreach | Make them agree: `profile/rules.md` is the authority and must carry `Outreach cleared: yes` (or `no`; only the words yes and no count, anything else reads as no) whenever `employer.json` says `outreach_cleared: true`. Run `uv run jf employer check`. |
+| `jf onboard status` shows a step `unknown` | `unknown` means `jf` could not tell (for example `gh` is signed out). Fix that and run it again. |
+| `jf local-data` or a manager page fails with exit 2 about the private answers file | Type your salary figure once in your own terminal window: `uv run jf bank set-comp`, or `uv run jf bank set-comp --none` if you have no figure (section 3.1). |
 
 Tests, when you change code:
 
@@ -995,4 +1071,4 @@ Tests, when you change code:
 - `(cd extension && npm test)`
 - `(cd local && npm run typecheck && npm test && npm run build)`
 
-Manual checks that tests cannot cover: `docs/test-checklists/2026-10-21-local-manager-extension-test-checklist.html`.
+What automated tests cannot cover is a real Chrome, a real application form and a live Cloudflare deploy. If something there behaves differently from this guide, believe the screen and report it (see `CONTRIBUTING.md`).

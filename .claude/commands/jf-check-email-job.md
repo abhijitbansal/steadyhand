@@ -1,6 +1,7 @@
 ---
 description: "Headless Gmail check for one job's company (run by the local manager): files messages, may draft replies, move the status and add contacts for that job; never sends, commits or pushes"
 argument-hint: <job-id>
+disable-model-invocation: true
 ---
 
 Job: $ARGUMENTS. This is a narrow, per-job version of `/jf-check-email`, run without a person watching. It looks for mail about this one company, files what it finds under this one job, and may leave Gmail drafts. The owner reads everything afterwards. It does not sweep the inbox, does not read or move the global Gmail cutoff, does not create jobs, and does not commit or push.

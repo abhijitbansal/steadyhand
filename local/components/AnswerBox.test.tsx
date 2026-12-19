@@ -6,7 +6,7 @@ import { AnswerBox, AnswerBoxView, ANSWER_BOX_JOB_STATUSES, ANSWER_ERROR_TEXT, A
 import { ANSWER_JOB_STATUSES, ANSWER_RULES, type AnswerStatus } from "@local/lib/answers";
 
 const JOB = "2026-10-21-acme-vp";
-const answer = (over: Partial<AnswerStatus> = {}): AnswerStatus => ({ job: JOB, n: 3, state: "ready", text: "I built a team to 27 people.", findings: [], error: null, max_chars: 600, own: false, ...over });
+const answer = (over: Partial<AnswerStatus> = {}): AnswerStatus => ({ job: JOB, n: 3, state: "ready", text: "I built a team to 31 people.", findings: [], error: null, max_chars: 600, own: false, ...over });
 
 const props = (over: Partial<AnswerBoxViewProps> = {}): AnswerBoxViewProps => ({
   jobId: JOB, question: "", length: "600", answer: null, text: "", dirty: false, busy: false, error: null, copied: false,
@@ -95,8 +95,8 @@ describe("AnswerBoxView, a draft in progress", () => {
 
 describe("AnswerBoxView, a draft to read", () => {
   it("a ready draft shows its text in an editable box with an enabled Copy and the place the file lives", () => {
-    const html = render({ answer: answer(), text: "I built a team to 27 people." });
-    expect(html).toContain("I built a team to 27 people.");
+    const html = render({ answer: answer(), text: "I built a team to 31 people." });
+    expect(html).toContain("I built a team to 31 people.");
     expect(html).toMatch(/<textarea[^>]*data-testid="answer-text"/);
     expect(disabled(html, "Copy")).toBe(false);
     expect(html).toContain("answers/draft-3.md");

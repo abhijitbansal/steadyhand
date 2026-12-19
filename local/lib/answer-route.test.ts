@@ -27,7 +27,7 @@ let calls: { args: string[]; stdin: string | undefined }[];
 let reply: (args: readonly string[]) => JfResult;
 
 const ok = (body: unknown): JfResult => ({ code: 0, stdout: JSON.stringify(body), stderr: "" });
-const jfAnswer = (over: Record<string, unknown> = {}): JfResult => ok({ state: "ready", findings: [], text: "I built a team to 27.", max_chars: 600, own: false, ...over });
+const jfAnswer = (over: Record<string, unknown> = {}): JfResult => ok({ state: "ready", findings: [], text: "I built a team to 31.", max_chars: 600, own: false, ...over });
 const creds = (cfg: Rig["cfg"]) => ({ host: `127.0.0.1:${PORT}`, origin: BASE, "content-type": "application/json", cookie: `${uiCookieName(PORT)}=${UI_TOKEN}`, "x-jf-csrf": csrfToken(cfg) });
 const post = (urlPath: string, body: unknown, headers: Record<string, string> = {}) =>
   new Request(`${BASE}${urlPath}`, { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body), headers: { ...creds(r.cfg), ...headers } });
@@ -134,7 +134,7 @@ describe("POST /api/answer/status and /api/answer/check", () => {
   it("status reads one answer and check re-checks an edit, with the same bodies and answers as the panel's routes", async () => {
     const status = await handleAnswerStatus(post("/api/answer/status", { job: JOB, n: 1 }), r.cfg);
     expect(status.status).toBe(200);
-    expect(await bodyOf(status)).toEqual({ ok: true, answer: { job: JOB, n: 1, state: "ready", text: "I built a team to 27.", findings: [], error: null, max_chars: 600, own: false } });
+    expect(await bodyOf(status)).toEqual({ ok: true, answer: { job: JOB, n: 1, state: "ready", text: "I built a team to 31.", findings: [], error: null, max_chars: 600, own: false } });
     reply = () => jfAnswer({ text: "Fixed.", own: true });
     const check = await handleAnswerCheck(post("/api/answer/check", { job: JOB, n: 1, text: "Fixed, for Brightwater." }), r.cfg);
     expect((await bodyOf(check)).answer).toMatchObject({ state: "ready", text: "Fixed.", own: true });

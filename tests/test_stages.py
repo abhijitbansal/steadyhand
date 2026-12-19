@@ -90,7 +90,7 @@ def test_pursuing_blocks_a_bare_move_to_applied_and_points_to_both_record_forms(
     pursuing = next(s for s in stages.STAGES if s.id == "pursuing")
     assert pursuing.advance == {
         "kind": "blocked",
-        "note": "Approve the documents first. Once the job is tailored, record the application from the panel after you submit it, or with Record application below.",
+        "note": "Approve the documents first. Once the job is tailored, record the application from the panel after you submit it, or with Record application, which shows here once the job is tailored.",
     }
 
 

@@ -86,6 +86,23 @@ def general_prerequisite_errors(root: Path) -> list[str]:
     return [] if (root / folder / "resume.md").exists() else [f"{folder.as_posix()}/resume.md missing"]
 
 
+def master_placeholder_errors(root: Path) -> list[str]:
+    """The master resume files (`resume.md`, `resume.html`) that still hold the archetype's `{{TARGET_ROLE}}`: a general link serves them, so the
+    placeholder would reach the public page and the master PDF as the Highlights heading. Names the file only."""
+    from .highlights import TARGET_ROLE_PLACEHOLDER
+
+    folder = master_resume_dir(root)
+    found = []
+    for name in ("resume.md", "resume.html"):
+        try:
+            text = (root / folder / name).read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue  # a missing file is no leftover (general_prerequisite_errors names a missing resume.md)
+        if TARGET_ROLE_PLACEHOLDER in text:
+            found.append(f"{folder.as_posix()}/{name}: still holds {TARGET_ROLE_PLACEHOLDER}; write the real Highlights heading there before a general link serves it")
+    return found
+
+
 def pdf_path(root: Path, entry: dict) -> Path:
     """The PDF a link serves. Errors name the alias (owner-facing), never the token: this text reaches CI logs."""
     alias = str(entry.get("alias") or "")
@@ -224,7 +241,7 @@ def entry_errors(root: Path, entry: dict) -> list[str]:
         errors += _guard(root, intro) + _guard(root, str(entry.get("alias") or ""))
         errors += _city_findings(root, intro, str(entry.get("alias") or ""))
         if kind == "general":
-            errors += general_prerequisite_errors(root)
+            errors += general_prerequisite_errors(root) + master_placeholder_errors(root)
         elif not any(e.startswith("unknown job") for e in errors):
             errors += prerequisite_errors(root, store.jobs_dir(root) / job, check_case=False)
         if not any(e.startswith("unknown job") for e in errors):

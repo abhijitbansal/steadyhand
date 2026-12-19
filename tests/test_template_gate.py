@@ -502,10 +502,10 @@ def test_short_terms_are_not_matched_inside_binaries(owner_root, tree):
 
 HISTORY_SHEET = (
     "# Facts\n\n## Identity\nQuentin Marlowe · Brookhaven, OR · qm@marlowe.example · +1 (555) 010-4477\n\n"
-    "## Vandelay Industries — Director of Imports. Aug 2023–present, Brookhaven OR.\nLatex.\n\n"
-    "## Globex Corporation — VP Engineering. Feb 2019–Aug 2023, Springfield.\nBolts.\n\n"
-    "## Global Widgets — Engineer. May 2016–Feb 2019, Ogdenville.\nWidgets.\n\n"
-    "## Ace Labs — Intern. Jan 2012–Apr 2014, Shelbyville.\nPranks.\n\n"
+    "## Vandelay Industries — Director of Imports. Mar 2022–present, Brookhaven OR.\nLatex.\n\n"
+    "## Globex Corporation — VP Engineering. Jun 2017–Mar 2022, Springfield.\nBolts.\n\n"
+    "## Global Widgets — Engineer. Oct 2015–Jun 2017, Ogdenville.\nWidgets.\n\n"
+    "## Ace Labs — Intern. Sep 2010–Jul 2013, Shelbyville.\nPranks.\n\n"
     "## Education\nA school.\n\n## Personal work (site — name)\nNot a role.\n")
 
 
@@ -534,7 +534,7 @@ def test_the_first_word_of_a_past_employer_alone_is_a_hit(owner_root, tree):
 
 
 def test_a_past_employer_that_is_a_tool_name_is_not_a_term(owner_root):
-    (owner_root / "profile" / "fact-sheet.md").write_text("## Google — Engineer. Jan 2012–Apr 2014, Bay Area.\nx\n")
+    (owner_root / "profile" / "fact-sheet.md").write_text("## Google — Engineer. Sep 2010–Jul 2013, Bay Area.\nx\n")
     assert not template_gate.terms(owner_root)["history"]
 
 
@@ -654,3 +654,62 @@ def test_the_shipped_allow_file_lists_every_address_the_pages_test_allows():
     motion = re.search(r'^MAKE_MOTION_URL = "([^"]+)"', pages, re.M).group(1)
     allow = template_gate.read_allow(repo / template_gate.ALLOW_FILE)
     assert {site, f"{site}guide/", f"{site}og-image.jpg", motion} <= set(allow)
+
+
+# Speed without narrowing (2026-12-19): with 214 companies and 174 job ids the gate took eight minutes over the export and CI's test job
+# timed out. Each kind's pattern now drops, per text, the terms whose first word cannot occur there; its full alternation (`regex`) stays
+# the definition, and these tests hold the faster count to it exactly.
+PRUNE_CASES = [
+    # Each special spelling stands alone in its text, so a fold that misses it drops the term and the counts differ.
+    ({"kelvin labs"}, False, "the Kelvin Labs report"),  # the Kelvin sign matches k under re.IGNORECASE
+    ({"stark"}, False, "a ſtark claim"),  # the long s matches s
+    ({"initrode"}, False, "İnitrode"),  # the dotted capital I matches i
+    ({"initrode"}, False, "ınitrode"),  # the dotless i matches i
+    ({"zürich", "zug"}, False, "ZÜRICH, Zürich, ZUG"),  # a non-ASCII term
+    ({"οδός"}, False, "ΟΔΌΣ and οδόσ"),  # final and medial sigma
+    ({"acme corp", "acme", "corp tools", "zeta"}, False, "acme corp tools, AcmeCorp, acme_corp, zeta-acme"),
+    ({"vandelay"}, False, "resumeVandelay VandelayResume vandelays"),
+    ({"2026-01-01-initrode-vp", "2026-01-02-acme-vp"}, False, "see 2026-01-01-initrode-vp and 2026-01-01-INITRODE-VP"),
+    ({"Initrode", "initrode", "INITRODE", "Acme"}, True, "INITRODE and initrode, Initrode; acme"),
+    ({"Initrode Labs", "initrode labs"}, True, "Initrode  Labs, initrode_labs, InitrodeLabs, INITRODE LABS"),
+    ({"quentin marlowe", "quentin", "marlowe"}, False, "Quentin Marlowe, quentin-marlowe, Marlowe"),
+    ({" ", "acme"}, False, "acme -- here."),  # a blank term matches at every boundary and is never dropped
+    ({"Zürich", "Zug"}, True, "Zürich and ZÜRICH and Zug"),  # a case-sensitive non-ASCII term
+    ({"ſtraße"}, False, "ſtraße and STRAßE"),  # a non-ASCII case-insensitive term
+    ({"of acme", "of zeta"}, False, "made of ACME"),  # the needle is the longest word, not the first
+]
+
+
+@pytest.mark.parametrize("words,case_sensitive,text", PRUNE_CASES)
+def test_a_pruned_count_matches_exactly_what_the_full_alternation_matches(words, case_sensitive, text):
+    pattern = template_gate._pattern(words, case_sensitive=case_sensitive)
+    assert pattern.findall(text) == pattern.regex.findall(text)
+    assert pattern.regex.findall(text), "each case must match something, or it proves nothing"
+
+
+def test_pruning_agrees_with_the_full_alternation_on_random_text():
+    import random
+    rng = random.Random(20261219)
+    alphabet = list("abcdefgikls KLS_-.\n") + ["K", "ſ", "İ", "ı", "Ü", "ü"]
+    words = {"kelvin", "stark", "initrode", "acme corp", "lis", "zürich", "ab-12"}
+    for case_sensitive in (False, True):
+        pattern = template_gate._pattern(words, case_sensitive=case_sensitive)
+        for _ in range(400):
+            parts = [rng.choice(alphabet) for _ in range(rng.randint(0, 40))]
+            for _ in range(rng.randint(0, 3)):
+                term = rng.choice(sorted(words))
+                parts.insert(rng.randint(0, len(parts)), rng.choice([term, term.upper(), term.title()]))
+            text = "".join(parts)
+            assert pattern.findall(text) == pattern.regex.findall(text), text
+
+
+def test_a_large_clean_file_with_many_terms_scans_in_seconds(tmp_path):
+    import time
+    found = {"company": {f"Qz{n:04d}corp" for n in range(500)}, "jobid": {f"2026-01-{n:03d}-vendor-vp" for n in range(200)},
+             "owner": {"quentin marlowe"}}
+    out = tmp_path / "export"
+    (out / "docs").mkdir(parents=True)
+    (out / "docs" / "big.md").write_text("the quick brown fox jumps over the lazy dog 2026 ok\n" * 20000)
+    start = time.perf_counter()
+    assert template_gate.scan(out, found, allow=[]) == []
+    assert time.perf_counter() - start < 10  # the full alternation took over a minute here; the pruned count takes well under a second

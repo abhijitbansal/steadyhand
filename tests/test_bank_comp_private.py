@@ -251,7 +251,7 @@ def test_bundle_audit_catches_the_private_figure_in_a_message_body(tmp_path, pri
 
 def test_bank_rows_show_the_comp_row_as_having_a_value_when_the_private_file_holds_it(tmp_path, private_answers_file):
     private_answers_file({KEY: FIGURE})
-    rows = {r["key"]: r for r in localdata._bank_rows(localdata._guarded_bank(make_root(tmp_path)))}
+    rows = {r["key"]: r for r in localdata.bank_rows(localdata._guarded_bank(make_root(tmp_path)))}
     assert rows[KEY]["comp"] is True and rows[KEY]["has_value"] is True
 
 

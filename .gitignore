@@ -4,6 +4,13 @@
 profile/private-comp.md
 # the comp figure of the answer bank lives outside the repo, in <config>/jf-local/private-answers.yaml (jf bank privatize-comp moves it there; jf validate errors on a tracked comp value); this keeps a copy that lands in the repo out of `git add` (tests/test_private_answers_untracked.py fails if git tracks one)
 private-answers.yaml
+# common secret files: keys, tokens and environment files never belong in a commit (a copy of this repository holds your own search)
+.env*
+!.env.example
+*.pem
+*.key
+*.crx
+.dev.vars
 .scratch/
 .superpowers/
 .claude/worktrees/
@@ -37,6 +44,9 @@ extension/node_modules/
 tracker/jobs/*/messages/inbox-*.txt
 tracker/jobs/*/messages/draft-*.txt
 
+# a headless form-plan run reads and writes its plan here (request, hint, bank index, values, drafts); the manager clears it, and a crash must not leave it for git add
+tracker/jobs/*/form-plans/
+
 # a headless find-jobs run writes web or mail text here (the names of SCRATCH_GLOBS in jobfinder/candidates_schema.py); the manager deletes it, and a crash must not leave it for git add. candidates.json stays tracked.
 tracker/candidates/*/posting-*.json
 tracker/candidates/*/mail-*.txt
@@ -56,3 +66,7 @@ tracker/**/.*.tmp
 **/pages/film-how/voice/*.wav
 # impeccable hook cache and decision pages (pages/.impeccable/design.json is kept)
 /.impeccable/
+
+# Root npm and vitest caches (local test runs)
+/node_modules/
+.vitest/

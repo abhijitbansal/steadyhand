@@ -346,6 +346,15 @@ describe("POST /api/ext/link-check", () => {
     expect(fetchMock).toHaveBeenCalledTimes(4); // two HEADs per check: Check again is never served from the cache
   });
 
+  it("site off: answers that the site is off and makes no request", async () => {
+    const off = { generated_at: "x", enums: { statuses: [], channels: [], apply_methods: [] }, contacts: [], bank: [], candidates: [], ignored: [], site_url: null, site_on: false, owner: { display_name: "Jordan Example", file_stem: "Jordan-Example" }, jobs: [jobRow()] };
+    setJfRunner(async (args) => (args[0] === "local-data" ? ok(JSON.stringify(off)) : ok("")));
+    resetDataCache();
+    const res = await handleExtLinkCheck(req({ job: JOB }), cfg);
+    expect(await res.json()).toEqual({ live: false, reason: "the case-study site is off" });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("reports not live with the reason when the site does not answer 200", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({ status: 404, headers: { get: () => null } })));
     const res = await handleExtLinkCheck(req({ job: JOB }), cfg);

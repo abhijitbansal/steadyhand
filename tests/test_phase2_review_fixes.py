@@ -131,7 +131,8 @@ def test_onboard_starts_with_the_starter_files_in_an_empty_copy(tmp_path, privat
     private_answers_file(None)
     steps = onboard.status(tmp_path, setup=lambda: [setup_cmd.Check("uv", "ok", "")], visibility=lambda root: "private")
     ids = [s.id for s in steps]
-    assert ids.index("starter") == ids.index("repo-private") + 1
+    # The session branch comes between them: files are written on a branch, never on main.
+    assert ids.index("session-branch") == ids.index("repo-private") + 1 and ids.index("starter") == ids.index("session-branch") + 1
     first = onboard.next_step(steps)
     assert first.id == "starter" and first.command == "uv run jf init --here --starter"
 

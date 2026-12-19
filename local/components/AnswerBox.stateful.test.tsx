@@ -53,11 +53,11 @@ describe("AnswerBox, with its state running", () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(calls[0]).toEqual({ url: "/api/answer", body: { job: JOB, question: "Why this role?", max_chars: 450 }, csrf: "tok" });
     expect(view(m).answer).toMatchObject({ state: "running", n: 1 });
-    replies = [{ status: 200, body: { ok: true, answer: answer({ state: "ready", text: "I built a team to 27 people." }) } }];
+    replies = [{ status: 200, body: { ok: true, answer: answer({ state: "ready", text: "I built a team to 31 people." }) } }];
     await vi.advanceTimersByTimeAsync(3_000);
     expect(calls[1]).toEqual({ url: "/api/answer/status", body: { job: JOB, n: 1 }, csrf: "tok" });
     expect(view(m).answer?.state).toBe("ready");
-    expect(view(m).text).toBe("I built a team to 27 people.");
+    expect(view(m).text).toBe("I built a team to 31 people.");
     expect(view(m).dirty).toBe(false);
     m.unmount();
   });

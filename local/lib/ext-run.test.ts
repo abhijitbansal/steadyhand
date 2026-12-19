@@ -10,6 +10,7 @@ import { DRAFT_COMPLETE } from "./documents-copy";
 import { EXT_RUN_LEDGER, dayKey } from "./ext-ledger";
 import { handleJobs } from "./ext";
 import { handleExtApprove, handleExtRun, handleExtRunCancel, handleExtRunStatus } from "./ext-run";
+import { setJfRunner } from "./jf";
 import { BASE, EXT_ORIGIN, ctx, drafted, fakeJf, headers, post, useExtRunRig } from "./ext-run-support";
 import { cancelRun, getRunStatus, runLogDir, startRun } from "./runner";
 import { JOB, localData, localDataJobs, resultJson, settled, streamOf, type Rig } from "./runner-test-support";
@@ -125,15 +126,44 @@ describe("POST /api/ext/run", () => {
     expect(r.read("argv.json")).toContain("tailor");
   });
 
-  it("is 422 with plain text for a job that is not in pursue (a tailored job too: the manager redrafts it, the panel's routes stay pursue-only), 404 for an unknown job, and counts neither", async () => {
+  it("is 422 with plain text for a job that is not in pursue or scored (a tailored job too: the manager redrafts it, the panel's routes do not), 404 for an unknown job, and counts neither", async () => {
     fakeJf(localData("tailored"));
     const refused = await handleExtRun(post("/api/ext/run", { job: JOB, confirm: true }), r.cfg);
     expect(refused.status).toBe(422);
-    expect(((await refused.json()) as { error: string }).error).toContain("needs the job in pursue; it is tailored");
+    expect(((await refused.json()) as { error: string }).error).toContain("needs the job in pursue or scored; it is tailored");
     const missing = await handleExtRun(post("/api/ext/run", { job: "2026-10-21-nobody-here", confirm: true }), r.cfg);
     expect(missing.status).toBe(404);
     expect(r.started()).toBe(false);
     expect(ledgerText()).toBe("");
+  });
+
+  it("is a structured 422 for a job with no posting text, before any set-status, and takes no slot", async () => {
+    const seen: string[] = [];
+    setJfRunner(async (args) => {
+      seen.push(args[0]);
+      return { code: 0, stdout: args[0] === "local-data" ? localData("scored", { jd_empty: true }) : "", stderr: "" };
+    });
+    const refused = await handleExtRun(post("/api/ext/run", { job: JOB, confirm: true }), r.cfg);
+    expect(refused.status).toBe(422);
+    expect(await refused.json()).toEqual({ ok: false, error: "This job has no posting text yet: paste the posting into its jd.md (or run /jf-find-jobs linkedin), then press Generate." });
+    expect(seen).not.toContain("set-status");
+    expect(r.started()).toBe(false);
+    expect(ledgerText()).toBe("");
+  });
+
+  it("accepts a scored job (owner ruling 2026-12-01): one set-status through the panel door first, one slot counted, the run starts", async () => {
+    r.configure({ stdout: resultJson(), sleepMs: 600 });
+    const seen: { args: string[]; via: string | undefined }[] = [];
+    setJfRunner(async (args, opts) => {
+      if (args[0] === "set-status") seen.push({ args: [...args], via: opts?.via });
+      return { code: 0, stdout: args[0] === "local-data" ? localData("scored") : args[0] === "validate" ? "0 problem(s)\n" : `${JOB}\n`, stderr: "" };
+    });
+    const res = await handleExtRun(post("/api/ext/run", { job: JOB, confirm: true }), r.cfg);
+    expect(res.status).toBe(202);
+    expect(seen).toEqual([{ args: ["set-status", JOB, "pursue", "--note=auto: documents started"], via: "panel" }]);
+    expect(ledgerText()).not.toBe("");
+    cancelRun();
+    await settled();
   });
 
   it("is 422 and starts nothing when the runner is unavailable, and the refused request is not counted", async () => {

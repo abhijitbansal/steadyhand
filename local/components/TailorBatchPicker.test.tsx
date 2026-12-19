@@ -55,11 +55,11 @@ describe("batchConfirmText", () => {
 describe("tailorBatchJobs", () => {
   const job = (id: string, status: string, score: number | null, company = "Co", applied_on: string | null = null) => ({ id, status, score, company, title: "T", applied_on, extra: "dropped" });
 
-  it("keeps the pursue and tailored jobs that are not applied, best score first, an unscored job last, ties by company", () => {
-    const out = tailorBatchJobs([job("a", "pursue", 70, "Zed"), job("b", "applied", 99), job("c", "pursue", null), job("d", "tailored", 90), job("e", "pursue", 70, "Alpha"), job("f", "tailored", 95, "Co", "2026-11-01"), job("g", "scored", 99)]);
-    expect(out.map((j) => j.id)).toEqual(["d", "e", "a", "c"]);
+  it("keeps the scored, pursue and tailored jobs that are not applied, best score first, an unscored job last, ties by company", () => {
+    const out = tailorBatchJobs([job("a", "pursue", 70, "Zed"), job("b", "applied", 99), job("c", "pursue", null), job("d", "tailored", 90), job("e", "pursue", 70, "Alpha"), job("f", "tailored", 95, "Co", "2026-11-01"), job("g", "scored", 99), job("h", "found", 99), job("i", "skip", 99)]);
+    expect(out.map((j) => j.id)).toEqual(["g", "d", "e", "a", "c"]);
     expect(Object.keys(out[0]).sort()).toEqual(["company", "id", "score", "status", "title"]);
-    expect(out.map((j) => j.status)).toEqual(["tailored", "pursue", "pursue", "pursue"]);
+    expect(out.map((j) => j.status)).toEqual(["scored", "tailored", "pursue", "pursue", "pursue"]);
   });
 
   it("offers exactly the statuses the manager's tailor run accepts", () => {
@@ -87,8 +87,13 @@ describe("TailorBatchView", () => {
     expect(rows[1]).toMatch(/data-testid="batch-status"[^>]*>tailored \(redraft\)</);
   });
 
-  it("the block's hint says it takes pursue and tailored jobs", () => {
-    expect(render()).toContain("pursuing or have already tailored");
+  it("a scored job reads as a first draft that moves it to Pursuing", () => {
+    const html = render({ jobs: [{ ...A, id: "2026-11-24-echo-cto", status: "scored" }] });
+    expect(html).toMatch(/data-testid="batch-status"[^>]*>scored \(first draft\)</);
+  });
+
+  it("the block's hint says it takes scored, pursuing and tailored jobs", () => {
+    expect(render()).toContain("scored, pursuing or already tailored");
   });
 
   it("the button counts the selection and is disabled at zero", () => {

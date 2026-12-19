@@ -61,7 +61,7 @@ describe("nextMove", () => {
 
   it("pursuing never offers an applied move, it points at the panel", () => {
     for (const status of ["pursue", "tailored"]) {
-      expect(nextMove(status, ENUMS)).toEqual({ kind: "disabled", reason: "Approve the documents first. Once the job is tailored, record the application from the panel after you submit it, or with Record application below." });
+      expect(nextMove(status, ENUMS)).toEqual({ kind: "disabled", reason: "Approve the documents first. Once the job is tailored, record the application from the panel after you submit it, or with Record application, which shows here once the job is tailored." });
     }
   });
 

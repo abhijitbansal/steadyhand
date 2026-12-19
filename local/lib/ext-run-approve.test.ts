@@ -85,6 +85,34 @@ describe("a draft with an empty file is not complete", () => {
   });
 });
 
+describe("with the case-study site off the draft is four files", () => {
+  const FOUR = ["jd.md", "resume.html", "resume.md", "cover.md", "claims.md"];
+  const siteOff = () => JSON.stringify({ ...JSON.parse(localData("pursue", { materials: FOUR })), site_on: false });
+
+  it("Approve runs without case.yaml and link-intro.txt", async () => {
+    fakeJf(siteOff());
+    expect((await approve()).status).toBe(200);
+    expect(ctx.finalizeCalls).toHaveLength(1);
+  });
+
+  it("a draft missing one of the four is still refused", async () => {
+    fakeJf(JSON.stringify({ ...JSON.parse(localData("pursue", { materials: FOUR.filter((n) => n !== "claims.md") })), site_on: false }));
+    const res = await approve();
+    expect(res.status).toBe(422);
+    expect(await res.json()).toMatchObject({ code: "draft-incomplete" });
+  });
+
+  it("with the site on (or site_on absent) the same four files are not enough", async () => {
+    for (const siteOn of [true, undefined]) {
+      fakeJf(JSON.stringify({ ...JSON.parse(localData("pursue", { materials: FOUR })), site_on: siteOn }));
+      const res = await approve();
+      expect(res.status).toBe(422);
+      expect(await res.json()).toMatchObject({ code: "draft-incomplete" });
+    }
+    expect(ctx.finalizeCalls).toEqual([]);
+  });
+});
+
 describe("only the index step failed", () => {
   it("is reported as approved, with its own code and the command to run, and the finalize ran once", async () => {
     fakeJf(drafted());

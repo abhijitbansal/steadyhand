@@ -55,6 +55,33 @@ describe("FindLinkButton", () => {
     expect(out?.tone).toBe("ok");
   });
 
+  const POSTING = "https://www.linkedin.com/jobs/view/4482159029/";
+
+  it("after a search that found nothing says so, and how to take the address from LinkedIn", () => {
+    const html = render({ note: { state: "miss" }, posting: POSTING, outcome: { tone: "ok", text: ["Claude is looking for the application page."] } });
+    expect(html).toContain("No application link found.");
+    expect(html).toContain("press Apply");
+    expect(html).toMatch(new RegExp(`<a[^>]*href="${POSTING}"[^>]*>Open the LinkedIn posting</a>`));
+    expect(html).not.toContain("Claude is looking");
+  });
+
+  it("says it is looking from the run itself, so the line survives a move away and back", () => {
+    expect(render({ note: { state: "looking" } })).toContain("Claude is looking for the application page.");
+    expect(render({ note: { state: "reading" } })).toContain("Finished. Reading the result.");
+  });
+
+  it("a failed run shows its reason with the same way out", () => {
+    const html = render({ note: { state: "failed", text: "The run did not finish." }, posting: POSTING });
+    expect(html).toContain("The run did not finish.");
+    expect(html).toContain("Open the LinkedIn posting");
+  });
+
+  it("a refused press shows the refusal over an older run's result", () => {
+    const html = render({ note: { state: "miss" }, outcome: { tone: "error", text: ["Claude is busy."] } });
+    expect(html).toContain("Claude is busy.");
+    expect(html).not.toContain("No application link found.");
+  });
+
   it("shows the route's refusal as it is", async () => {
     const out = await startLinkFind(async () => ({ status: 409, body: { ok: false, error: "Claude is working on a job search; wait or cancel." } }), "tok", JOB, () => true);
     expect(out).toEqual({ tone: "error", text: ["Claude is working on a job search; wait or cancel."] });

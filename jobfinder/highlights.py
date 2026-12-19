@@ -16,10 +16,10 @@ HEADING_PREFIX = "Highlights for "
 TARGET_ROLE_PLACEHOLDER = "{{TARGET_ROLE}}"  # in every archetype's Highlights heading; the tailor run puts the job title there
 
 # A Highlights bullet repeats an Experience bullet when this share of the Highlights bullet's normalised words is also in that one
-# Experience bullet. Measured on a resume the owner objected to, kept as a fictional fixture (`tests/fixtures/highlights/vandelay-resume.md`):
-# its six Summary bullets score 0.23, 0.50, 0.68, 0.76, 0.79 and 0.80 against their closest Experience bullet, so four are caught; the
-# 0.50 one joins two Experience bullets (from two employers) into one claim, which is what Highlights is meant to do. The archetype
-# placeholders score 0.41 or lower (`tests/test_tailor_guard.py` runs every archetype through the rules).
+# Experience bullet. Measured on a resume that restates its Experience in its Summary, kept as a fictional fixture
+# (`tests/fixtures/highlights/sample-resume.md`): its six Summary bullets score 0.17, 0.47, 0.78, 0.87, 0.88 and 0.93 against their closest
+# Experience bullet, so four are caught; the 0.47 one joins two Experience bullets (from two employers) into one claim, which is what
+# Highlights is meant to do. The archetype placeholders score 0.41 or lower (`tests/test_tailor_guard.py` runs every archetype through the rules).
 HIGHLIGHT_REPEAT_THRESHOLD = 0.6
 
 STOP_WORDS = frozenset(

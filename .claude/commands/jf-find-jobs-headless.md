@@ -1,6 +1,7 @@
 ---
 description: "Headless job search for the local manager (one mode per run: alerts, boards, free, score, link or links); every find lands as a candidate for review, never a job; no send, commit or push"
 argument-hint: <run-id>
+disable-model-invocation: true
 ---
 
 Run: $ARGUMENTS. This is the headless version of `/jf-find-jobs`, run without a person watching. The local manager already minted this run and wrote its request; you do one mode of work and stop. Everything you find lands as a **candidate** that the owner reviews on the `/find` page (Add or Ignore). This run creates no job, scores nothing it was not asked to score, and does not commit or push.
@@ -51,9 +52,14 @@ Run `uv run jf fetch-ats --candidates <run>`. It reads the company boards itself
 2. Call `WebSearch` with the company name, the job title and the word careers, nothing else, and `mode` `standard`. Open the company's careers page or the ATS page that results show with `WebFetch` (a `prompt` asking whether this role is open and for its apply link) to confirm that the role is there. At most 10 pages.
 3. When one confirmed `https` address is the role's own page, write that address alone on one line to `tracker/candidates/<run>/link.txt`, then run `uv run jf candidates suggest-link --run <run>`. When no page confirms the role, write nothing, run nothing, and say so in `notes`.
 
+Workday sites, in `link` and `links` modes. A Workday careers site (the host `myworkdayjobs.com` or a name under it) is built by script, so its pages can read as empty. That is not proof the role is missing. With `WebFetch` (each of these fetches counts toward the mode's page limits):
+1. Open `https://<host>/<site>/siteMap.xml`, which lists every open posting's address. `<site>` is the first path part after the host, skipping a language part such as `en-US`. Take the address whose last part carries the job title.
+2. Confirm it: open `https://<host>/wday/cxs/<tenant>/<site>/job/<the part of that address after /job/>`, where `<tenant>` is the first label of the host. It answers with the posting as data; the title must be the job's.
+3. The address to hand over is the posting's own, `https://<host>/<site>/job/...`, never the data address. When two postings carry the title, confirm neither.
+
 ## links
 1. The request's `items` are LinkedIn results of one search: each has `id`, `company`, `title`, `location` and `linkedin_id`. The goal, for each, is the address of the role's own application page on the company's site or its ATS, not a job board and not LinkedIn. Never open or search LinkedIn; the `linkedin_id` is only a label.
-2. Take the items in the order given. For each, call `WebSearch` with the company name, the job title and the word careers, nothing else, and `mode` `standard`. Open the company's careers page or the ATS page that results show with `WebFetch` (a `prompt` asking whether this role is open and for its apply link) to confirm that the role is there. At most 3 pages for one item and 40 pages in all. When no page confirms a role, leave that item out.
+2. Take the items in the order given. For each, call `WebSearch` with the company name, the job title and the word careers, nothing else, and `mode` `standard`. Open the company's careers page or the ATS page that results show with `WebFetch` (a `prompt` asking whether this role is open and for its apply link) to confirm that the role is there. At most 3 pages for one item and 40 pages in all. A Workday site is read by the Workday steps at the end of `## link` above. When no page confirms a role, leave that item out.
 3. Write one file, `tracker/candidates/<run>/links.json` (absolute: `<working directory>/tracker/candidates/<run>/links.json`): a JSON list of `{"id": "<item id>", "url": "<confirmed https address>"}`, one per confirmed role. Write the whole list again after each role you confirm (a longer list each time, the same file), so that a run cut short by its turn or budget limit has still saved what it found. At the end run `uv run jf candidates suggest-links --run <run>`. It prints how many entries it received and how many it refused for their shape. The manager runs the same command itself when the run ends, so a file you saved is never lost. When no role was confirmed, write nothing, run nothing, and say so in `notes`.
 
 ## last step

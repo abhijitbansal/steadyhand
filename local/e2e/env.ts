@@ -20,7 +20,7 @@ export const JOBS = {
   tailored: "2026-10-12-acme-ai-vp-engineering",
   scored: "2026-10-14-northwind-head-of-engineering",
 } as const;
-export const RESUME_PDF = "Example-Resume-Brightline.pdf";
+export const RESUME_PDF = "Jordan-Example-Resume-Brightline.pdf";
 /** The example answer bank's comp entry; it must never appear in a page. */
 export const EXAMPLE_SALARY = "100000";
 

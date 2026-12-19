@@ -549,7 +549,7 @@ def test_a_job_with_an_active_link_is_skipped_too_while_its_own_run_is_listed(tm
 FIXTURE_TRACKER = Path(__file__).parent / "fixtures" / "site_tracker"
 LINKED_JOB = "2026-10-01-acme-ai-vp-engineering"  # the fixture's job: a case.yaml, resume.md, cover.md, claims.md and a resume PDF
 NEIGHBOUR = "2026-10-02-globex-director-platform"
-INTRO = "Acme AI builds agents for enterprises. This is how I run one with guardrails: a team grown from zero to 27."
+INTRO = "Acme AI builds agents for enterprises. This is how I run one with guardrails: a team grown from zero to 31."
 
 
 def _redrafting_root(tmp_path):
@@ -702,6 +702,90 @@ def test_validate_leaves_the_placeholder_alone_outside_the_queue(tmp_path, monke
         monkeypatch.delenv(name, raising=False)
     _draft_with_role_placeholder(tmp_path, status)
     assert not any("TARGET_ROLE" in e for e in validate_tree(tmp_path))
+
+
+# ---- a leftover {{CASE_LINK}} in the materials: nothing replaced or removed it ------------------------------------------------------------
+
+CASE_LINK = "{{CASE_LINK}}"
+OWNER_SITE_ON = "display_name: Jordan Example\nfile_stem: Jordan-Example\nsite_url: https://cases.example.com\n"
+
+
+def _material_with_case_link(root, status, name="cover.md", job=JOB_A):
+    _write_job(root, id=job, status=status, source_ids=["greenhouse:a:1"])
+    (root / "tracker" / "jobs" / job / name).write_text(f"Hello\n{CASE_LINK}\n", encoding="utf-8")
+
+
+def _no_run(monkeypatch):
+    for name in ("JF_RUN_KIND", "JF_RUN_JOB"):
+        monkeypatch.delenv(name, raising=False)
+
+
+def _site_on(root):
+    (root / "profile").mkdir(parents=True, exist_ok=True)
+    (root / "profile" / "owner.yaml").write_text(OWNER_SITE_ON, encoding="utf-8")
+
+
+def test_a_tailored_job_with_the_site_on_may_hold_the_placeholder_while_it_is_redrafted(tmp_path, monkeypatch):
+    _no_run(monkeypatch)
+    _site_on(tmp_path)
+    _material_with_case_link(tmp_path, "tailored")
+    assert not any(CASE_LINK in e for e in validate_tree(tmp_path))
+
+
+def test_an_applied_job_holding_the_placeholder_is_an_error_whatever_the_site(tmp_path, monkeypatch):
+    _no_run(monkeypatch)
+    _site_on(tmp_path)
+    _material_with_case_link(tmp_path, "applied")
+    assert any(CASE_LINK in e for e in validate_tree(tmp_path))
+
+
+@pytest.mark.parametrize("name", ["resume.html", "resume.md", "cover.md", "Jordan-Example-Cover-Letter-Acme.txt"])
+def test_validate_reports_a_leftover_case_link_placeholder_in_an_applied_job_as_an_error(tmp_path, monkeypatch, name):
+    _no_run(monkeypatch)
+    _material_with_case_link(tmp_path, "applied", name)
+    errors = validate_tree(tmp_path)
+    assert any(e.startswith(f"tracker/jobs/{JOB_A}/{name}") and CASE_LINK in e for e in errors), errors
+    assert not any("Hello" in e for e in errors)  # the file is named, its text is not quoted
+
+
+@pytest.mark.parametrize("name", ["resume.html", "resume.md", "cover.md", "Jordan-Example-Cover-Letter-Acme.txt"])
+def test_a_tailored_redraft_with_the_site_off_holding_the_placeholder_is_a_warning_naming_the_job(tmp_path, monkeypatch, name):
+    # An error would fail the validate step of every other headless tailor run until this job is approved again.
+    _no_run(monkeypatch)
+    _material_with_case_link(tmp_path, "tailored", name)
+    assert not any(CASE_LINK in e for e in validate_tree(tmp_path))
+    assert any(w.startswith(f"tracker/jobs/{JOB_A}/{name}") and CASE_LINK in w for w in validate_warnings(tmp_path))
+
+
+def test_a_tailored_job_with_an_applied_date_holding_the_placeholder_is_still_an_error_with_the_site_off(tmp_path, monkeypatch):
+    _no_run(monkeypatch)
+    _material_with_case_link(tmp_path, "tailored")
+    job_md = tmp_path / "tracker" / "jobs" / JOB_A / "job.md"
+    job_md.write_text(job_md.read_text(encoding="utf-8").replace("applied_on: null", "applied_on: 2026-10-03"), encoding="utf-8")
+    assert any(CASE_LINK in e for e in validate_tree(tmp_path))
+    assert not any(CASE_LINK in w for w in validate_warnings(tmp_path))
+
+
+def test_validate_reports_a_leftover_case_link_placeholder_in_a_pursue_job_as_a_warning_when_the_site_is_off(tmp_path, monkeypatch):
+    _no_run(monkeypatch)
+    _material_with_case_link(tmp_path, "pursue")
+    assert not any(CASE_LINK in e for e in validate_tree(tmp_path))
+    assert any(w.startswith(f"tracker/jobs/{JOB_A}/cover.md") and CASE_LINK in w for w in validate_warnings(tmp_path))
+
+
+def test_a_pursue_draft_with_the_site_on_is_expected_to_hold_the_placeholder_until_approve(tmp_path, monkeypatch):
+    _no_run(monkeypatch)
+    (tmp_path / "profile").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "profile" / "owner.yaml").write_text(OWNER_SITE_ON, encoding="utf-8")
+    _material_with_case_link(tmp_path, "pursue")
+    assert not any(CASE_LINK in w for w in validate_warnings(tmp_path))
+
+
+@pytest.mark.parametrize("status", ["found", "skip", "rejected"])
+def test_validate_leaves_a_case_link_placeholder_alone_outside_the_queue_and_sent_jobs(tmp_path, monkeypatch, status):
+    _no_run(monkeypatch)
+    _material_with_case_link(tmp_path, status)
+    assert not any(CASE_LINK in e for e in validate_tree(tmp_path))
 
 
 def test_a_manager_marker_is_trusted_only_for_the_process_that_wrote_it(tmp_path, monkeypatch):

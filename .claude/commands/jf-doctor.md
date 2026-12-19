@@ -1,6 +1,7 @@
 ---
 description: "Headless check that Claude and the Gmail connector answer (run by the local manager, once a day or on a click): one Gmail search, one line back; reads no message, writes nothing, never sends, commits or pushes"
 argument-hint: <run-id>
+disable-model-invocation: true
 ---
 
 Run: $ARGUMENTS. This is a tiny health check, run without a person watching. It makes one Gmail search to see whether the connector answers, and reports one line. It reads no message, writes no file, runs no shell command and uses no other tool.

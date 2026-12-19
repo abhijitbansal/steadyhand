@@ -92,6 +92,21 @@ describe("the tailor queue", () => {
     expect(onDropped).toHaveBeenCalledTimes(1);
   });
 
+  it("a start still in flight when the runner is reset launches nothing and leaves no running status behind", async () => {
+    // The tests above return as soon as a head shows `running`, which is before its start has finished: the next test's reset used to meet that start still awaiting.
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    setRunnerTestHooks({ branch: async () => { await gate; return "jobs/2026-10-25-local"; } });
+    const pending = startRun(r.cfg, "tailor", jobId(1));
+    await new Promise((resolve) => setTimeout(resolve, 100)); // the start is now waiting in its branch probe
+    resetRunnerForTests();
+    release();
+    await pending;
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(listRuns()).toEqual([]); // no ghost `running` entry for the new state to wait on
+    expect(existsSync(pidFileOf(jobId(1)))).toBe(false); // and no child was spawned
+  });
+
   it("a queued job whose turn comes during a tracker write stays queued and starts after the write", async () => {
     r.configure({ stdoutEarly: streamOf([init]), stdout: resultJson(), sleepMs: 400 });
     expect(await startRun(r.cfg, "doctor", null)).toMatchObject({ ok: true });

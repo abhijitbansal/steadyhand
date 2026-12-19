@@ -484,6 +484,44 @@ describe("runFreeChecks", () => {
     expect(byId(checks, "links").detail).toBe("no active company links");
   });
 
+  describe("with the case-study site off (site_on false)", () => {
+    const SITE_OFF = "the case-study site is off (site_url is not set); nothing to check";
+    const siteOff = () => {
+      jfAnswer = (args) => (args[0] === "local-data" ? ok(JSON.stringify({ ...JSON.parse(localData("tailored", { link_token: TOKEN })), site_url: null, site_on: false })) : jfAnswer0(args));
+    };
+
+    it("the Cloudflare setup, Last deploy and links rows each become one ok row saying the site is off, and gh is never asked about them", async () => {
+      siteOff();
+      execAnswer = async (file, args) => {
+        if (path.basename(file) === "gh" && ["variable", "secret", "run"].includes(args[0])) return { code: 1, stdout: "", stderr: "must not be asked" };
+        return VERSIONS[path.basename(file)] ? ok(VERSIONS[path.basename(file)]) : ok("");
+      };
+      const checks = await runFreeChecks(r.cfg, deps());
+      for (const id of ["cloudflare", "gh-deploy", "links"]) {
+        const rows = checks.filter((check) => check.id === id);
+        expect(rows, id).toHaveLength(1);
+        expect(rows[0].status, id).toBe("ok");
+        expect(rows[0].detail, id).toBe(SITE_OFF);
+        expect(rows[0].hint, id).toBeNull();
+      }
+      expect(checks.filter((check) => check.id.startsWith("links:"))).toEqual([]); // no per-link rows, no general-link row
+      expect(execCalls.filter((c) => path.basename(c.file) === "gh" && ["variable", "secret", "run"].includes(c.args[0]))).toEqual([]);
+      expect(JSON.stringify(checks)).not.toContain(TOKEN);
+    });
+
+    it("every row is ok or not a site row: nothing about the site can be left over for Help to list", async () => {
+      siteOff();
+      const checks = await runFreeChecks(r.cfg, deps());
+      for (const check of checks.filter((c) => ["cloudflare", "gh-deploy", "links"].includes(c.id) || c.id.startsWith("links:"))) expect(check.status, check.id).toBe("ok");
+    });
+
+    it("a bundle with no site_on field is read as on, so the site rows still check", async () => {
+      const checks = await runFreeChecks(r.cfg, deps());
+      expect(byId(checks, "cloudflare").detail).toContain("deploys are on");
+      expect(byId(checks, "gh-deploy").detail).toContain("last deploy succeeded");
+    });
+  });
+
   it("jf validate and jf bank check show their summary only, never their finding lines", async () => {
     const LEAK = "SYNTHETIC-FINDING-TEXT-salary-250000-secret";
     jfAnswer = (args) => {

@@ -12,7 +12,7 @@ from pathlib import Path
 
 import yaml
 
-from . import answers, apply_record, bank, candidates, candidates_cli, case, comp, companies_cmd, criteria, dossier, draft_preview, email_seeds, employer_cmd, export, extension_cmd, fillplan, floors_cmd, forms, gitops, guard, help_page, history, ignored, index, init_workspace, leak, links, linktokens, local, localdata, model, onboard, owner, private_answers, render, repo_cmd, replay, revalidate, score, session, setup_cmd, site_status, skills_index, state, store, tailor_finalize, tailor_guard, template_export, upstream, validate
+from . import answers, apply_record, bank, candidates, candidates_cli, case, comp, companies_cmd, criteria, dossier, draft_preview, email_seeds, employer_cmd, export, extension_cmd, fillplan, floors_cmd, formplan, forms, gitops, guard, help_page, history, ignored, index, init_workspace, leak, links, linktokens, local, localdata, model, onboard, owner, private_answers, render, replay, repo_cmd, revalidate, score, session, setup_cmd, site_status, skills_index, state, store, tailor_finalize, tailor_guard, template_export, upstream, validate
 from . import filters
 from .filters import is_target
 from .sources import ats, gmail
@@ -691,10 +691,11 @@ def cmd_link_revoke(root, args):
 
 
 def cmd_link_list(root, args):
-    site = linktokens.site_url(root) or "(site off)"
+    site = linktokens.site_url(root)  # None: the site is off, so there is no address to print
     for e in links.load_links(root):
         state = f"revoked {e['revoked']}" if e.get("revoked") else "active"
-        print(f"{e['token']}\t{links.entry_kind(e)}\t{e['alias']}\t{e.get('job') or '-'}\t{state}\t{site}/c/{e['token']}")
+        address = f"{site}/c/{e['token']}" if site else "-"
+        print(f"{e['token']}\t{links.entry_kind(e)}\t{e['alias']}\t{e.get('job') or '-'}\t{state}\t{address}")
     return EXIT_OK
 
 
@@ -788,7 +789,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_tool_commands(sub)
     _add_link_commands(sub)
     _add_ignore_commands(sub)
-    for module in (answers, apply_record, bank, candidates_cli, companies_cmd, criteria, draft_preview, employer_cmd, extension_cmd, fillplan, floors_cmd, forms, gitops, help_page, init_workspace, local, onboard, owner, repo_cmd, session, setup_cmd, skills_index, site_status, tailor_finalize, tailor_guard, template_export, upstream):
+    for module in (answers, apply_record, bank, candidates_cli, companies_cmd, criteria, draft_preview, employer_cmd, extension_cmd, fillplan, floors_cmd, formplan, forms, gitops, help_page, init_workspace, local, onboard, owner, repo_cmd, session, setup_cmd, site_status, skills_index, tailor_finalize, tailor_guard, template_export, upstream):
         module.add_commands(sub)
     return parser
 

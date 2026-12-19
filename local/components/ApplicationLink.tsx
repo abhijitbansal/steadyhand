@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { LinkForm } from "@local/components/ActionForms";
 import { FindLinkButton, type FindLinkProps } from "@local/components/FindLinkButton";
 import { useScope } from "@local/components/action-scope";
-import { applicationUrl, linkHref } from "@local/lib/apply-url";
+import { applicationUrl, linkHref, linkedInPosting } from "@local/lib/apply-url";
 import type { PanelJob } from "@local/lib/view";
 
 export type ApplicationLinkJob = PanelJob & { urls: string[]; /** `jf local-data` left a posting or suggested link out. */ links_withheld?: boolean };
@@ -21,7 +21,7 @@ export const ORIGIN_TEXT: Record<string, string> = {
 export const UNKNOWN_ORIGIN = "unknown origin";
 const FROM_POSTING = ORIGIN_TEXT.posting;
 
-const LINKEDIN_ONLY_PROMPT = "This job was found through LinkedIn only. Paste the company's application link.";
+const LINKEDIN_ONLY_PROMPT = "This job was found through LinkedIn only. Paste the company's application link. To get it, open the posting link above, press Apply on LinkedIn, and copy the address of the company page that opens.";
 const NO_URL_PROMPT = "No application link is on file. Paste the company's application link.";
 
 /** The link the Apply button will open and its origin, by the same rule the button uses. */
@@ -81,7 +81,7 @@ export function ApplicationLinkView({ job, pending, open, onOpenChange, onConfir
       {findLink && !link && job.urls.length > 0 && (
         <div data-testid="application-find-link">
           <p className="muted lm-hint">{LINKEDIN_NOTE}</p>
-          <FindLinkButton csrf={findLink.csrf} job={job.id} availability={findLink.availability} />
+          <FindLinkButton {...findLink} job={job.id} suggested={Boolean(suggestion) || job.links_withheld === true} posting={linkedInPosting(job.urls)} />
         </div>
       )}
       <details className="lm-change" open={open} onToggle={(e) => onOpenChange(e.currentTarget.open)}>

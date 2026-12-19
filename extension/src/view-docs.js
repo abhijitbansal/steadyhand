@@ -6,7 +6,7 @@
 import { jobManagerHref } from "./manager-link.js";
 import { COVER_NAME, RESUME_NAME } from "./attach-slots.js";
 import { isSentFile } from "./file-actions.js";
-import { APPROVING, CANCEL_NOTE, DRAFT_LABELS, DRAFT_NAMES, GENERATE_CONFIRM, HOW_TO_APPROVE, MERGE_REMINDER, approveConfirm } from "./docs-copy.js";
+import { APPROVING, CANCEL_NOTE, DRAFT_LABELS, DRAFT_NAMES, GENERATE_CONFIRM, MERGE_REMINDER, approveConfirmFor, draftNamesFor, howToApproveFor } from "./docs-copy.js";
 import { primaryStep } from "./primary.js";
 import { el, button, pill, step } from "./ui.js";
 
@@ -23,17 +23,17 @@ const namesOf = (job) => (Array.isArray(job.materials) ? job.materials : []);
 
 /**
  * What the files add up to.
- *   pursue, decided only from the six draft files: not-drafted (none), draft-incomplete (some), draft (all six, not approved);
+ *   pursue, decided only from the draft files: not-drafted (none), draft-incomplete (some), draft (all six, or the four a site-off run writes; not approved);
  *   found or scored: not-started;
  *   later: missing (the record cannot be made, or no resume PDF), resume-only, or ready.
  * The server's missing list does not check the cover letter (record_missing_no_cover), so "ready" also needs the cover
- * letter file itself in the job folder.
+ * letter file itself in the job folder. `siteOn` is `site_on` from /api/ext/jobs; false makes case.yaml and link-intro.txt optional.
  */
-export function docsState(job) {
+export function docsState(job, siteOn = true) {
   const names = namesOf(job);
-  const drafts = DRAFT_NAMES.filter((name) => names.includes(name));
+  const drafts = DRAFT_NAMES.filter((name) => names.includes(name)); // every draft file that exists, an old case.yaml included
   if (job.status === "pursue") {
-    const kind = drafts.length === DRAFT_NAMES.length ? "draft" : drafts.length > 0 ? "draft-incomplete" : "not-drafted";
+    const kind = draftNamesFor(siteOn).every((name) => names.includes(name)) ? "draft" : drafts.length > 0 ? "draft-incomplete" : "not-drafted";
     return { kind, missing: [], drafts };
   }
   if (BEFORE_PURSUE.has(job.status)) return { kind: "not-started", missing: [], drafts };
@@ -117,14 +117,14 @@ function otherFiles(open, names, skip, files) {
       : null);
 }
 
-const howToApprove = () =>
-  el("div", {}, el("p", { class: "meta" }, el("strong", {}, "How to approve")), el("ol", { "data-role": "how-to-approve", class: "steps" }, HOW_TO_APPROVE.map((text) => el("li", {}, text))));
+const howToApprove = (siteOn) =>
+  el("div", {}, el("p", { class: "meta" }, el("strong", {}, "How to approve")), el("ol", { "data-role": "how-to-approve", class: "steps" }, howToApproveFor(siteOn).map((text) => el("li", {}, text))));
 
 /** The two-step confirmation, in the panel (no browser dialog): the exact text of what will happen, then a button that does it. */
 function confirmBox(app, job, kind, ui) {
   const generate = kind === "generate";
   return el("div", { "data-role": "docs-confirm", role: "group", "aria-label": generate ? "Confirm Generate" : "Confirm Approve documents" },
-    el("p", {}, generate ? GENERATE_CONFIRM : approveConfirm(job.company)),
+    el("p", {}, generate ? GENERATE_CONFIRM : approveConfirmFor(job.company, app.state.siteOn)),
     el("div", { class: "row" },
       generate
         ? button("Yes, generate", "confirm-generate", () => app.actions.generateDocs(), { class: "primary", disabled: ui.busy })
@@ -166,6 +166,7 @@ function actions(app, job, docs, ui) {
 
 /** Ready states: is the public case-study link live? Not live shows why and how to fix it, with Check again. */
 function linkState(app, job, ui) {
+  if (app.state.siteOn === false) return null; // site off: there is no case-study link, so a leftover one has no state to show
   const check = ui.linkCheck;
   if (job.link_live === true || check?.live === true) {
     return el("p", { "data-role": "docs-link", class: "meta" }, check?.live === true && job.link_live !== true ? "The link is live now." : "Case-study link is live.");
@@ -183,7 +184,8 @@ function linkState(app, job, ui) {
 
 export function renderDocs(app) {
   const job = app.state.match.job;
-  const docs = docsState(job);
+  const siteOn = app.state.siteOn !== false;
+  const docs = docsState(job, siteOn);
   const ui = uiFor(app, job);
   const error = el("p", { "data-role": "material-error", class: "error", role: "alert", hidden: true });
   const open = fileFn(error, (name) => app.actions.openMaterial(job, name));
@@ -200,7 +202,7 @@ export function renderDocs(app) {
     el("p", { class: "state-line" }, pill(...PILL[docs.kind]), el("span", { "data-role": "docs-line" }, LINE[docs.kind])),
     docs.missing.length > 0 ? el("ul", { "data-role": "docs-missing", class: "plain" }, docs.missing.map((name) => el("li", {}, name))) : null,
     pursuing ? draftFiles(open, docs.drafts) : null,
-    guide ? howToApprove() : null,
+    guide ? howToApprove(siteOn) : null,
     pursuing ? actions(app, job, docs, ui) : [ui.notice ? el("p", { "data-role": "docs-notice", class: "notice", role: "status" }, ui.notice) : null, ui.error ? el("p", { "data-role": "docs-error", class: "error", role: "alert" }, ui.error) : null],
     docs.kind === "ready" || docs.kind === "resume-only" ? linkState(app, job, ui) : null,
     names.length > 0 ? otherFiles(open, names, skip, files) : null,

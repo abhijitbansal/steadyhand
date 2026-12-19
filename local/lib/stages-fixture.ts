@@ -21,7 +21,7 @@ export const ENUMS: Enums = {
   apply_methods: ["ats"],
   stages: [
     { id: "found", label: "Found", statuses: ["found", "scored"], advance: { kind: "status", status: "pursue", blocked: "Score it first." }, quiet: ["pursue", "skip"], by_hand: "Setting this by hand means scoring is skipped." },
-    { id: "pursuing", label: "Pursuing", statuses: ["pursue", "tailored"], advance: { kind: "blocked", note: "Approve the documents first. Once the job is tailored, record the application from the panel after you submit it, or with Record application below." }, quiet: ["skip", "withdrawn"], by_hand: "Setting this by hand means the application record is skipped, and so are the tailoring and approval steps." },
+    { id: "pursuing", label: "Pursuing", statuses: ["pursue", "tailored"], advance: { kind: "blocked", note: "Approve the documents first. Once the job is tailored, record the application from the panel after you submit it, or with Record application, which shows here once the job is tailored." }, quiet: ["skip", "withdrawn"], by_hand: "Setting this by hand means the application record is skipped, and so are the tailoring and approval steps." },
     { id: "applied", label: "Applied", statuses: ["applied", "ghosted"], advance: { kind: "status", status: "screen", blocked: "Not available from this status." }, quiet: null, by_hand: null },
     { id: "interviewing", label: "Interviewing", statuses: ["screen", "interview", "offer"], advance: { kind: "menu", stage: "closed" }, quiet: null, by_hand: null },
     { id: "closed", label: "Closed", statuses: ["accepted", "declined", "rejected", "withdrawn", "skip"], advance: { kind: "end" }, quiet: null, by_hand: null },

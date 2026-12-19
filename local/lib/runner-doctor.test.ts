@@ -63,7 +63,7 @@ describe("the doctor kind", () => {
   it("the Doctor has its own run timeout of 3 minutes; every other kind keeps RUN_TIMEOUT_MS (20 minutes)", () => {
     expect(DOCTOR_TIMEOUT_MS).toBe(3 * 60_000);
     expect(timeoutFor("doctor")).toBe(180_000);
-    for (const kind of RUN_KINDS.filter((k) => k !== "doctor" && k !== "answer")) expect(timeoutFor(kind), kind).toBe(RUN_TIMEOUT_MS);
+    for (const kind of RUN_KINDS.filter((k) => k !== "doctor" && k !== "answer" && k !== "form-plan")) expect(timeoutFor(kind), kind).toBe(RUN_TIMEOUT_MS);
     expect(RUN_TIMEOUT_MS).toBe(20 * 60_000);
     expect(DOCTOR_TIMEOUT_MS).toBeLessThan(RUN_TIMEOUT_MS);
     // the page's words for a timeout name the minutes the run really had

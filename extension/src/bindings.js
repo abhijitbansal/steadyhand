@@ -13,7 +13,7 @@
 // No token is ever written here (the token and server URL are in settings.js).
 
 import { snapshotRows } from "./record.js";
-import { AUTO_SCAN, BINDINGS, SESSIONS, SNAPSHOTS, WATCHERS, readMap, withStorageLock, without } from "./tab-storage.js";
+import { AUTO_SCAN, BINDINGS, FORM_PLANS, SESSIONS, SNAPSHOTS, WATCHERS, readMap, withStorageLock, without } from "./tab-storage.js";
 import { getWatchers, isExpired } from "./watch.js";
 
 export const MAX_BINDINGS = 200;
@@ -116,6 +116,56 @@ export function saveRecordSnapshot(session, tabId, snapshot) {
   });
 }
 
+export const MAX_FORM_PLANS = 10;
+export const MAX_PLANNED_FIELDS = 200; // 150 fields and 20 file slots are the most the manager takes
+export const MAX_REPORT_ROWS = 200;
+const MAX_REPORT_TEXT = 600;
+const text = (value, max) => String(value ?? "").slice(0, max);
+
+/** The report as it is kept: the plan's rows with their outcome in words, every text capped. A value is never in it (form-plan-rows.js reportRows). */
+function keptReport(report) {
+  if (!report || !Array.isArray(report.rows)) return null;
+  const rows = report.rows.slice(0, MAX_REPORT_ROWS).filter((row) => row && typeof row.id === "string").map((row) => ({
+    id: text(row.id, 100), label: text(row.label, MAX_REPORT_TEXT), plan: text(row.plan, 20), source: row.source === null || row.source === undefined ? null : text(row.source, 20),
+    reason: text(row.reason, MAX_REPORT_TEXT), outcome: text(row.outcome, 20), why: text(row.why, MAX_REPORT_TEXT),
+  }));
+  return { rows };
+}
+
+/**
+ * Plan with Claude, kept for the tab so the report survives a panel reopen: which plan ({ job, n }), the page it was made for, the inventory the
+ * panel sent (id, label and widget of each field, the file inputs too: form-plan-rows.js compares the page with it) and the report of the last
+ * Fill with plan. Never the executable plan, which carries bank values, nor an answer or a draft: the manager keeps those and the panel asks again.
+ * Session storage only; the newest MAX_FORM_PLANS tabs are kept. A tab that closes, or whose record is made, drops it (dropUpdate).
+ */
+export function saveFormPlan(session, tabId, entry) {
+  const n = entry?.n;
+  if (!entry || typeof entry.job !== "string" || entry.job === "" || !Number.isInteger(n) || n < 1) return Promise.resolve();
+  const kept = {
+    job: entry.job, n, url: text(entry.url, 2000),
+    planned: (Array.isArray(entry.planned) ? entry.planned : []).slice(0, MAX_PLANNED_FIELDS).filter((f) => f && typeof f.id === "string").map((f) => ({ id: text(f.id, 100), label: text(f.label, 1000), widget: text(f.widget, 30) })),
+    report: keptReport(entry.report),
+  };
+  return withStorageLock(async () => {
+    const all = await readMap(session, FORM_PLANS);
+    const others = Object.keys(all).filter((id) => id !== String(tabId));
+    const evicted = others.slice(0, Math.max(0, others.length - (MAX_FORM_PLANS - 1)));
+    for (const id of evicted) delete all[id];
+    await session.set({ [FORM_PLANS]: { ...all, [tabId]: kept } });
+  });
+}
+
+export async function getFormPlan(session, tabId) {
+  return (await readMap(session, FORM_PLANS))[tabId] ?? null;
+}
+
+/** Forget one tab's plan entry (the manager no longer has the plan). */
+export const dropFormPlan = (session, tabId) => withStorageLock(async () => {
+  const all = await readMap(session, FORM_PLANS);
+  if (!Object.hasOwn(all, String(tabId))) return;
+  await session.set({ [FORM_PLANS]: Object.fromEntries(Object.entries(all).filter(([id]) => id !== String(tabId))) });
+});
+
 /** Forget one tab's snapshot (a new run starts on it, or its record is made). */
 export const dropRecordSnapshot = (session, tabId) => withStorageLock(async () => {
   const all = await getSnapshots(session);
@@ -136,7 +186,7 @@ async function dropUpdate(session, tabIds, { flags }) {
   const maps = {
     [WATCHERS]: await getWatchers(session),
     [SNAPSHOTS]: await getSnapshots(session),
-    ...(flags ? { [SESSIONS]: await getSessions(session), [AUTO_SCAN]: await getAutoScans(session) } : {}),
+    ...(flags ? { [SESSIONS]: await getSessions(session), [AUTO_SCAN]: await getAutoScans(session), [FORM_PLANS]: await readMap(session, FORM_PLANS) } : {}),
   };
   const update = {};
   for (const [name, map] of Object.entries(maps)) {

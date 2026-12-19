@@ -40,10 +40,19 @@ function dashboardIds(): string[] {
 describe("explainers: coverage of the manager's sections", () => {
   it("finds the sections it is meant to guard (a scan that finds none would pass for nothing)", () => {
     expect(usedIds()).toEqual(expect.arrayContaining([
-      "timeline", "stage", "comments", "history", "application", "overview", "messages", "other-actions", "score", "record", "files", "posting-links",
+      "timeline", "stage", "comments", "history", "application", "overview", "messages", "other-actions", "score", "record", "files",
       "queue", "bank", "pair", "find", "candidates", "ignored", "doctor", "commit", "contacts",
     ]));
-    expect(dashboardIds()).toHaveLength(8);
+    expect(dashboardIds()).toHaveLength(9);
+  });
+
+  it("the manager's Pursuing text names Generate and the move to Pursuing it makes", () => {
+    const entry = EXPLAINERS["pursuing"];
+    expect(entry).toBeDefined();
+    const text = JSON.stringify(entry);
+    expect(text).toContain("Generate");
+    expect(text).toMatch(/scored/i);
+    expect(text).toContain("auto: documents started");
   });
 
   it("every Section and explain() id resolves to an entry", () => {
@@ -79,6 +88,18 @@ describe("explainers: coverage of the manager's sections", () => {
   it("every entry (shared ones included) is complete and free of gendered pronouns, the word automatically and amounts of money", () => {
     const problems = Object.entries(EXPLAINERS).flatMap(([id, entry]) => entryProblems(id, entry));
     expect(problems).toEqual([]);
+  });
+
+  it("the sentences about the case-study link, case study files, deploy and Cloudflare are conditional on the site being on", () => {
+    const text = (id: string) => JSON.stringify((local as Record<string, unknown>)[id]);
+    const timeline = text("timeline");
+    expect(timeline).toContain("and the case study and link intro when the case-study site is on");
+    expect(timeline).toContain("creates the company's case-study link when the case-study site is on (site_url in profile/owner.yaml)");
+    expect(timeline).toContain("With the site off it renders the PDFs only and nothing is published");
+    expect(timeline).not.toContain("cover letter, case study, claims and link intro");
+    expect(text("tailor-batch")).toContain("a case study when the case-study site is on");
+    expect(text("doctor")).toContain("one OK row each when the case-study site is off");
+    expect(text("comments")).toContain("When the case-study site is on, after you commit, push and the change is merged and deployed, the hosted dashboard lists the same comments");
   });
 
   it("explain() returns the manager's text over the shared text for the same id", () => {

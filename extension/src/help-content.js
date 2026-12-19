@@ -113,7 +113,7 @@ export const HELP_SECTIONS = [
   {
     id: "job",
     title: "Job",
-    shows: "Step 1. The job this tab belongs to, with its status and how it was matched (by apply URL, posting URL, ATS job id, company name, or your pick). When the page matches no job, a search box lists your jobs so you can pick one.",
+    shows: "Step 1. The job this tab belongs to, with its status and how it was matched (by apply URL, posting URL, ATS job id, company name, or your pick). When the page matches no job, a search box lists your jobs so you can pick one; a job whose title the tab shows comes first, marked, and is still yours to pick.",
     buttons: [
       {
         name: "Job name",
@@ -122,7 +122,7 @@ export const HELP_SECTIONS = [
       },
       {
         name: "Confirm",
-        does: "After you pick a job for this page, remembers the pick on this browser. If the job has no apply URL yet, it also sets this page as the job's apply URL in the tracker; that is a file change you commit later.",
+        does: "Shown right under the job you pressed. After you pick a job for this page, remembers the pick on this browser. If the job has no apply URL yet, it also sets this page as the job's apply URL in the tracker; that is a file change you commit later.",
         never: "Never changes a job that already has an apply URL: for those it remembers the pick on this browser only.",
       },
       {
@@ -152,9 +152,9 @@ export const HELP_SECTIONS = [
       },
       {
         name: "Approve documents",
-        does: "Asks first (Yes, approve), then checks the drafts, creates the company's case-study link and renders the PDF. Read each draft file before you approve.",
+        does: "Asks first (Yes, approve), then checks the drafts, creates the company's case-study link when the case-study site is on, and renders the PDF. Read each draft file before you approve.",
         disabledWhen: "While it is working, or while another run is going.",
-        never: "Never makes the link live: it goes live only after you merge your branch and it deploys. Approving never commits or pushes.",
+        never: "Never makes the link live: it goes live only after you merge your branch and it deploys (with the site off there is no link). Approving never commits or pushes.",
       },
       {
         name: "Generate again",
@@ -174,7 +174,7 @@ export const HELP_SECTIONS = [
       {
         name: "Download",
         does: "On the resume and cover letter files: saves the file in your browser's download folder under its own name, ready for an upload dialog. It uses the downloads permission for this one purpose.",
-        disabledWhen: "The manager refuses, and says why, unless the job is tailored, its record is complete and its case-study link is live: the same rule as Fill and attach.",
+        disabledWhen: "The manager refuses, and says why, unless the job is tailored, its record is complete and, when the case-study site is on, its case-study link is live: the same rule as Fill and attach.",
         never: "Never asks where to save, and never offers any file but the resume and the cover letter.",
       },
       {
@@ -191,7 +191,7 @@ export const HELP_SECTIONS = [
       },
       {
         name: "Check again",
-        does: "Checks whether the case-study link is live yet. Press it after you merge and the deploy finishes.",
+        does: "Checks whether the case-study link is live yet, when the case-study site is on. Press it after you merge and the deploy finishes. With the site off the button is not shown.",
         never: "Never creates or changes a link.",
       },
       {
@@ -210,7 +210,7 @@ export const HELP_SECTIONS = [
         name: "Fill and attach",
         does: "In one press: attaches the job's resume PDF and cover letter to the page's upload fields, fills the answers that match your answer bank exactly (without overwriting anything already there), outlines what is left, and stops. On a form with several steps, press it again on each step.",
         disabledWhen: "While a run is going, and when the job is already recorded as applied.",
-        never: "Never presses Submit or any other button on the page, and never fills checkboxes, consents, pay or answers marked for you to give. It uploads only the job's resume PDF and cover letter, only when the job is tailored, its record is complete and its case-study link is live (otherwise it attaches nothing and says why), and never on LinkedIn.",
+        never: "Never presses Submit or any other button on the page, and never fills checkboxes, consents, pay or answers marked for you to give. It uploads only the job's resume PDF and cover letter, only when the job is tailored, its record is complete and, when the case-study site is on, its case-study link is live (otherwise it attaches nothing and says why), and never on LinkedIn.",
       },
       {
         name: "Allow <host>",
@@ -234,6 +234,12 @@ export const HELP_SECTIONS = [
         does: "After a scan, fills only the fields whose label matches an answer exactly, and reads them back. It appears when there is at least one such field. A dropdown that lists its options only when opened (react-select, typeahead) is filled by typing the answer into its box, moving the highlight onto the option whose text is exactly that answer, and pressing Enter; when no option matches, or the page does not keep it, the box is cleared and the field is listed with a Copy button.",
         disabledWhen: "While a scan or fill is going.",
         never: "Never fills a fuzzy match, a copy-only answer, a checkbox or a consent, never picks a dropdown option that only resembles the answer, never clicks (Enter, ArrowDown and Escape in a dropdown's own box are the only keys it sends), and never writes on LinkedIn.",
+      },
+      {
+        name: "Plan with Claude",
+        does: "Under the Fill and attach buttons, for a job whose documents are approved (tailored). The first press reads the form on the page (it writes nothing) and asks; Yes, plan it starts a Claude run on the manager that plans every field from the job posting, your answer bank and your fact sheet: the bank's exact answers, a draft for each free-text question, a question for you where nothing fits, the resume and cover letter upload fields, and what stays yours. It uses your Claude usage, and a daily limit of plans started from the panel applies. Each row then offers what you can do with it: type your answer and press Save answer (or Save to bank to keep it), press Use this answer on a draft (or Edit it first), or switch between your bank entry and Claude's suggestion when they differ. Every change is stored by the manager on your press, never as you type. When the plan is ready, Fill with plan does the page work in one press: it fetches the plan's values from the manager, attaches the resume and cover letter the plan names through the same upload gate (first, as Fill and attach does, then waits and reads the form again), types the answers and picks the dropdown options the page still has, reads every field back and reports each row: filled, not filled and why, waiting for you, or yours to give. A draft is recorded as Claude's (generated) only while you left it unchanged; an answer you typed or edited is recorded as yours.",
+        disabledWhen: "While a plan is being made (Cancel plan stops it), while a fill is going, and, for Fill with plan, until the plan is ready (not while it needs edits). Not offered, with a note, until the job's documents are approved; not offered for a recorded job; not offered at all on LinkedIn.",
+        never: "Never types into the page except on your Fill with plan press, and never presses Submit or any other button on the page, fills a checkbox, consent, pay or copy-only answer, overwrites a field that already holds a different answer, or fills a field whose question changed since the plan. It uploads only the job's resume PDF and cover letter, only through the upload gate. A plan that touched a withheld value is held and never shown, and an answer you have not approved stays waiting.",
       },
     ],
   },

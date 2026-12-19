@@ -15,7 +15,7 @@
     { "id": "tracker", "label": "Tracker and links.yaml", "kind": "storage", "group": "mac", "detail": "Job folders, case.yaml, resumes, PDFs and tracker/links.yaml. The private comp file is never read or deployed." },
     { "id": "wrangler", "label": "wrangler", "kind": "function", "group": "mac", "detail": "One-time setup (D1 database, R2 bucket, Worker secrets) and the emergency revoke that skips CI." },
     { "id": "pr", "label": "PR and CI", "group": "github", "detail": "ci.yml runs test, site (with leak-check), local and extension. CI has no Cloudflare secrets." },
-    { "id": "main", "label": "main branch", "kind": "storage", "group": "github", "detail": "Changes only through a PR you merge with gh pr merge <N> --squash --admin." },
+    { "id": "main", "label": "main branch", "kind": "storage", "group": "github", "detail": "Changes only through a pull request you merge yourself in GitHub." },
     { "id": "deploy", "label": "deploy-site workflow", "kind": "function", "group": "github", "detail": "Runs on a push to main that touches tracker, site, jobfinder or the other deploy paths, only when SITE_DEPLOY_ENABLED is true. Uses the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets." },
     { "id": "access", "label": "Cloudflare Access", "kind": "gateway", "group": "cf", "detail": "/c/* is public (bypass). Everything else, /mc included, needs your one-time-PIN login." },
     { "id": "worker", "label": "Worker jf-site", "group": "cf", "detail": "Next.js via OpenNext. Serves /c/<token>, /c/<token>/resume.pdf and the /mc dashboard. Every failure is one identical 404." },

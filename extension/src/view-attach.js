@@ -49,7 +49,7 @@ function result(app, attach) {
     attach.counts ? summary(attach.counts) : null,
     // Green only for a run that finished its work; under a refusal the same line is neutral and the multi-step hint is dropped.
     attach.done ? el("p", { "data-role": "attach-done", class: attach.refusal ? "meta" : "notice" }, DONE_TEXT) : null,
-    attach.done && !attach.refusal ? el("p", { "data-role": "attach-next-step", class: "meta" }, NEXT_STEP) : null,
+    attach.done && !attach.refusal && !attach.planned ? el("p", { "data-role": "attach-next-step", class: "meta" }, NEXT_STEP) : null,
     attach.linkNotSaved ? el("p", { "data-role": "link-not-saved", class: "meta" }, attach.linkNotSaved) : null);
 }
 

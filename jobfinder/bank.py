@@ -496,7 +496,8 @@ def with_private(the_bank: Bank, *, missing_ok: bool = False) -> Bank:
 
     A comp entry the file does not cover keeps the value the tracked bank still holds, if any (a bank not yet moved by
     `jf bank privatize-comp`). Without one, PrivateAnswersMissing names the key and the file, unless `missing_ok`, which
-    leaves the value None. A bank with no comp entry never opens the file.
+    leaves the value None, or the file records "no figure" for that key (`jf bank set-comp --none`): then the value stays None
+    by the person's explicit choice. A bank with no comp entry never opens the file.
     """
     from . import private_answers  # private_answers subclasses BankError from this module
 
@@ -516,7 +517,8 @@ def with_private(the_bank: Bank, *, missing_ok: bool = False) -> Bank:
             # Unusable, not missing, so every scan refuses. The message never carries the value.
             raise private_answers.PrivateAnswersError(
                 f"{private_answers.path()}: the value of bank entry {entry.key} must be plain digits with no leading zero")
-        if value is None and not _is_text(entry.value) and not missing_ok:
+        chosen_none = private_answers.declined(private, entry.key)  # `jf bank set-comp --none`: an answer, so the scans may run
+        if value is None and not _is_text(entry.value) and not missing_ok and not chosen_none:
             raise private_answers.PrivateAnswersMissing(
                 f"{private_answers.path()} is missing the value of bank entry {entry.key}")
         if value is not None:
@@ -762,7 +764,9 @@ def _cannot_check() -> BankError:
     from . import private_answers  # private_answers subclasses BankError from this module
 
     return BankError(
-        f"cannot check the text against the compensation figure: {private_answers.path()} is missing; nothing written")
+        f"cannot check the text against the compensation figure: {private_answers.path()} is missing; nothing written; "
+        "the person types `uv run jf bank set-comp` (their figure) or `uv run jf bank set-comp --none` (no figure) "
+        "in their own terminal window")
 
 
 def _check_value(root: Path, value: str) -> None:
@@ -1082,7 +1086,10 @@ def cmd_set_comp(root, args) -> int:
     """Type the salary figure (twice, hidden) into the private answers file under the bank's comp entry. Never echoes it.
 
     Refuses, writing nothing: no comp entry; several and no --key; the tracked entry still holding a value (run privatize-comp);
-    a non-comp entry already holding the same figure; the two typings differing. Output names the key and the symbolic path."""
+    a non-comp entry already holding the same figure; the two typings differing. Output names the key and the symbolic path.
+
+    `--none` instead records that the person has no figure (`_record_no_figure`). It switches the comp scans off, so the person
+    types it: it needs a terminal, like the figure itself, and the typed word `none`; it never replaces a saved figure."""
     from . import hidden_input, private_answers  # private_answers subclasses BankError from this module
 
     command = "uv run jf bank set-comp"
@@ -1098,6 +1105,10 @@ def cmd_set_comp(root, args) -> int:
         entry = comps[0]
         if _is_text(entry.value):
             raise BankError(f"{entry.key} still holds a value in {BANK_PATH}; run jf bank privatize-comp first; nothing saved")
+        if args.none:
+            hidden_input.read_word("Type the word none to confirm you have no salary figure to record (not shown): ", "none",
+                                   command=f"{command} --none")
+            return _record_no_figure(entry.key)
         figure = hidden_input.read_digits("Salary figure for application forms (digits only, not shown): ", command=command)
         again = hidden_input.read_digits("Type it again (not shown): ", command=command)
         if figure != again:
@@ -1106,8 +1117,27 @@ def cmd_set_comp(root, args) -> int:
         holders = [merged.entries[index].key for index in comp_literal_holders(root, merged)]  # any spelling, as bank add|set check
         if holders:
             raise BankError(f"that figure is already the answer of {', '.join(holders)}; change that entry first; nothing saved")
-        private_answers.save({**private_answers.load_or_empty(), entry.key: figure})
+        held = private_answers.without_declined(private_answers.load_or_empty(), entry.key)  # a typed figure replaces "no figure"
+        private_answers.save({**held, entry.key: figure})
     print(f"saved {entry.key} to {private_answers.SYMBOLIC_PATH}")
+    return EXIT_OK
+
+
+def _record_no_figure(key: str) -> int:
+    """`jf bank set-comp --none`, after the person typed `none` at a terminal: record that they have no figure for comp entry `key`.
+    It can never replace a figure: a saved figure, or a private file that cannot be read, stops it with nothing written."""
+    from . import private_answers  # private_answers subclasses BankError from this module
+
+    held = private_answers.load_or_empty()  # an unusable file raises: it is never replaced
+    if _is_text(held.get(key)) and held[key].strip():
+        raise BankError(f"{key} already has a saved figure in {private_answers.SYMBOLIC_PATH}; nothing changed "
+                        "(to change it, type the new figure yourself: uv run jf bank set-comp, in your own terminal window)")
+    if private_answers.declined(held, key):
+        print(f"already recorded: no figure for {key} in {private_answers.SYMBOLIC_PATH}")
+        return EXIT_OK
+    private_answers.save({**held, private_answers.DECLINED_PREFIX + key: private_answers.DECLINED_VALUE})
+    print(f"recorded no figure for {key} in {private_answers.SYMBOLIC_PATH}; "
+          "to add one later, type it yourself: uv run jf bank set-comp (in your own terminal window)")
     return EXIT_OK
 
 
@@ -1176,6 +1206,9 @@ def add_commands(sub) -> None:
     ).set_defaults(func=cmd_privatize_comp)
     setcomp = bsub.add_parser("set-comp", help="type the salary figure into the private answers file (hidden; run it in your own terminal)")
     setcomp.add_argument("--key", help="the comp entry to set when the bank has more than one")
+    setcomp.add_argument("--none", action="store_true",
+                         help="record that you have no figure to give: type the word none at the prompt, in your own terminal window "
+                              "(it refuses without a terminal and never replaces a saved figure)")
     setcomp.set_defaults(func=cmd_set_comp)
     bsub.add_parser("render", help="regenerate profile/application-answers.md").set_defaults(func=cmd_render)
     bsub.add_parser("check", help="exit 1 if the markdown differs from the render").set_defaults(func=cmd_check)

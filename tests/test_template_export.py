@@ -104,3 +104,38 @@ def test_an_untracked_file_under_a_shipped_path_never_ships(repo, tmp_path):
     out = tmp_path / "steadyhand"
     template_export.export(repo, out)
     assert not (out / "jobfinder" / "note.txt").exists()
+
+
+def test_the_owners_plugin_trim_never_ships_but_the_rest_of_the_settings_do(repo, tmp_path):
+    """`enabledPlugins` names plugins and marketplaces only the owner has installed: the owner keeps it, a copy never gets it."""
+    import json
+    settings = {"permissions": {"deny": ["Bash(git push --force*)"]},
+                "enabledPlugins": {"some-plugin@owner-marketplace": False},
+                "hooks": {"PreToolUse": []}}
+    (repo / ".claude" / "settings.json").write_text(json.dumps(settings, indent=2) + "\n")
+    (repo / "template" / "manifest.yaml").write_text(MANIFEST.replace("  - .claude/skills/**\n",
+                                                                      "  - .claude/skills/**\n  - .claude/settings.json\n"))
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "settings")
+    out = tmp_path / "steadyhand"
+    assert template_export.export(repo, out).findings == []
+    shipped = json.loads((out / ".claude" / "settings.json").read_text())
+    assert "enabledPlugins" not in shipped
+    assert shipped == {"permissions": {"deny": ["Bash(git push --force*)"]}, "hooks": {"PreToolUse": []}}
+    assert list(shipped) == ["permissions", "hooks"]
+    assert (out / ".claude" / "settings.json").read_text().endswith("}\n")
+
+
+def test_stripping_the_settings_never_writes_outside_the_build_folder(tmp_path):
+    """A tracked `.claude` symlink would point the settings write at a folder outside the build (review F22)."""
+    import json
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    target = outside / "settings.json"
+    target.write_text(json.dumps({"enabledPlugins": {"p@m": False}, "hooks": {}}))
+    build = tmp_path / "build"
+    build.mkdir()
+    (build / ".claude").symlink_to(outside)
+    with pytest.raises(ValueError, match="outside the build"):
+        template_export._strip_personal_settings(build)
+    assert json.loads(target.read_text()) == {"enabledPlugins": {"p@m": False}, "hooks": {}}

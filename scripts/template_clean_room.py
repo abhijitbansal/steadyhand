@@ -4,8 +4,9 @@
 
 Steps, each printed with ok or FAIL; the first failure stops the run (exit 1): git init and commit with a throwaway identity,
 uv sync, pytest, every `uv run jf guard` line of the copy's own .github/workflows/ci.yml, with --with-node the local manager,
-extension and site suites, then the starter files for a fictional persona (jf init --here --starter), jf onboard status (it must
-point at a setup step) and jf validate. Everything CI runs comes before the starter, because CI runs on a copy with no profile/.
+extension and site suites, then the starter files for a fictional persona (jf init --here --starter), pytest again (a copy's CI
+runs it once profile/ exists), jf onboard status (it must point at a setup step) and jf validate. Everything CI runs on a copy
+with no profile/ comes before the starter.
 Nothing is deleted: the folder stays under .scratch/ for inspection. Exit 2 when the export itself refuses or finds an owner term.
 """
 from __future__ import annotations
@@ -23,7 +24,7 @@ import yaml
 
 REPO = Path(__file__).resolve().parents[1]
 GIT = ["git", "-c", "user.name=clean-room", "-c", "user.email=clean-room@example.invalid", "-c", "commit.gpgsign=false"]
-SETUP_STEPS = {"machine", "repo-private", "starter", "owner"}
+SETUP_STEPS = {"machine", "repo-private", "session-branch", "starter", "owner"}
 
 
 @dataclass(frozen=True)
@@ -72,6 +73,9 @@ def run_steps(tree: Path, run=_run, with_node: bool = False) -> list[Result]:
                                   ["npm", "--prefix", "site", "test"]], None)]
     steps += [
         ("starter", [["uv", "run", "jf", "init", "--here", "--starter"]], None),
+        # A newcomer's CI runs the suite on a copy that has profile/ (the starter's, then their own): tests of the owner's own
+        # data must stay off there. The first pytest cannot see that, because it runs before the starter files exist.
+        ("pytest after starter", [["uv", "run", "pytest", "-q"]], None),
         ("onboard status", [["uv", "run", "jf", "onboard", "status", "--json"]], _onboard_ok),
         ("validate", [["uv", "run", "jf", "validate"]], None),
     ]
@@ -115,7 +119,7 @@ def main(argv: list[str]) -> int:
     results = run_steps(out, with_node=args.with_node)
     for result in results:
         print(f"{'ok  ' if result.ok else 'FAIL'} {result.name}" + (f": {result.detail}" if result.detail else ""))
-    return 0 if results and all(r.ok for r in results) and len(results) >= 6 else 1
+    return 0 if results and all(r.ok for r in results) and len(results) >= 8 else 1
 
 
 if __name__ == "__main__":

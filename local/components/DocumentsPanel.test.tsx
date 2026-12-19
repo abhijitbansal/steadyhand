@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { DocumentsView, type DocumentsViewProps } from "@local/components/DocumentsPanel";
-import { APPROVE_AGAIN_NOTE, DRAFT_COMPLETE, DRAFT_FILE_LABELS, GENERATE_AGAIN_CONFIRM, GENERATE_CONFIRM, HOW_TO_APPROVE, MERGE_REMINDER, REDRAFT_NOTE, approveAgainConfirm, approveConfirm, approveConfirmFor, generateConfirmFor } from "@local/lib/documents-copy";
+import { BATCH_STATUSES } from "@local/lib/batch-jobs";
+import { APPROVE_AGAIN_NOTE, DRAFT_COMPLETE, DRAFT_FILE_LABELS, GENERATE_AGAIN_CONFIRM, GENERATE_CONFIRM, HOW_TO_APPROVE, MERGE_REMINDER, MOVES_TO_PURSUING_NOTE, REDRAFT_NOTE, approveAgainConfirm, approveConfirm, approveConfirmFor, generateConfirmFor } from "@local/lib/documents-copy";
 import type { RunStatus } from "@local/lib/runner";
 
 const noop = () => undefined;
@@ -231,7 +232,42 @@ describe("Documents section", () => {
   });
 
   it("shows nothing for a status that has no documents step", () => {
-    for (const status of ["found", "scored", "applied", "screen"]) expect(render({ status })).toBe("");
+    for (const status of ["found", "applied", "screen"]) expect(render({ status })).toBe("");
+  });
+
+  describe("a scored job (owner ruling 2026-12-01)", () => {
+    it("offers Generate, plain and primary, with a note that the job moves to Pursuing when Generate starts", () => {
+      const html = render({ status: "scored" });
+      expect(html).toContain('data-testid="docs-section"');
+      expect(html).toMatch(/<button[^>]*class="lm-primary"[^>]*data-testid="docs-generate"[^>]*>Generate resume and cover letter</);
+      expect(html).toContain('data-testid="docs-moves-note"');
+      expect(html).toContain(MOVES_TO_PURSUING_NOTE);
+      expect(MOVES_TO_PURSUING_NOTE).toBe("This job moves to Pursuing when Generate starts.");
+    });
+
+    it("the confirm says so too, and no other status says it", () => {
+      expect(generateConfirmFor("scored")).toBe(`${GENERATE_CONFIRM} ${MOVES_TO_PURSUING_NOTE}`);
+      expect(generateConfirmFor("pursue")).toBe(GENERATE_CONFIRM);
+      expect(render({ status: "pursue" })).not.toContain("docs-moves-note");
+      expect(render({ status: "tailored", draftReady: true, draftFiles: ALL_FILES })).not.toContain("docs-moves-note");
+    });
+
+    it("offers no Approve, no approved line and no How to approve: the job is not pursued yet", () => {
+      const html = render({ status: "scored", draftReady: true, draftFiles: ALL_FILES });
+      expect(html).not.toContain('data-testid="docs-approve"');
+      expect(html).not.toContain("docs-approved");
+      expect(html).not.toContain("docs-how-to-approve");
+    });
+
+    it("is disabled when the runner is unavailable, and gone while a run of this job waits or runs", () => {
+      expect(render({ status: "scored", availability: { available: false, reason: "No Claude.", hint: null } })).toMatch(/data-testid="docs-generate"[^>]*disabled/);
+      const run = { ...IDLE, state: "queued" as const, kind: "tailor" as const, job: "2026-10-21-acme-vp", queue_position: 1 };
+      expect(render({ status: "scored", run })).not.toContain('data-testid="docs-generate"');
+    });
+
+    it("the page and the section take their statuses from the batch list, which a test ties to the runner's", () => {
+      expect([...BATCH_STATUSES]).toEqual(["scored", "pursue", "tailored"]);
+    });
   });
 
   it("shows the action outcome (Approve documents result) and never a token", () => {

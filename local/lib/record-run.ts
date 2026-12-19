@@ -1,4 +1,4 @@
-import { invalidateTrackerCaches, requireExactJob, serialized } from "./actions";
+import { invalidateTrackerCaches, requireExactJob, serialized, stopPlanOf } from "./actions";
 import type { RecordRequest } from "./ext-input";
 import { toYamlDoc } from "./ext-input";
 import { withTempFile } from "./ext-temp";
@@ -32,7 +32,10 @@ export function runRecord(request: RecordRequest, via: JfVia, recheck?: () => Pr
     const result = await withTempFile("fields.yaml", toYamlDoc(request.doc), (file) =>
       runJf(["apply-record", request.job, "--fields-file", file, "--method", request.method], { via })).finally(invalidateTrackerCaches);
     // apply-record validates and re-indexes itself: its exit code is validate's (0 clean, 1 findings), 2 = refused.
-    if (result.code === 0 || result.code === 1) return { status: 200, body: { ok: true, lines: recordLines(result.stdout), validate: result.code } };
+    if (result.code === 0 || result.code === 1) {
+      await stopPlanOf(request.job); // `jf apply-record` has cleared the job's plan folder: a plan run must not outlive it (a refused record leaves the plan alone)
+      return { status: 200, body: { ok: true, lines: recordLines(result.stdout), validate: result.code } };
+    }
     return { status: UNPROCESSABLE, body: { ok: false, error: "jf rejected the record", lines: [safeStderr(result.stderr)].filter(Boolean) } };
   });
 }

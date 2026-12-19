@@ -3,11 +3,17 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import * as approveRoute from "../app/api/ext/approve/route";
+import * as formPlanCancelRoute from "../app/api/ext/form-plan-cancel/route";
+import * as formPlanEditRoute from "../app/api/ext/form-plan-edit/route";
+import * as formPlanRoute from "../app/api/ext/form-plan/route";
+import * as formPlanStatusRoute from "../app/api/ext/form-plan-status/route";
+import * as formPlanValuesRoute from "../app/api/ext/form-plan-values/route";
 import * as runRoute from "../app/api/ext/run/route";
 import * as cancelRoute from "../app/api/ext/run-cancel/route";
 import * as statusRoute from "../app/api/ext/run-status/route";
 import {
-  ANSWERS_ENV, ANSWER_CHECKS_ENV, ANSWER_CHECK_LEDGER, ANSWER_LEDGER, APPROVE_LOG, DEFAULT_ANSWERS_PER_DAY, DEFAULT_ANSWER_CHECKS_PER_DAY, EXT_RUN_LEDGER, MAX_ANSWERS_PER_DAY, MAX_ANSWER_CHECKS_PER_DAY, PAGE_LEDGER, answerChecksPerDay, answersPerDay, dayKey, lastPanelApprove, pagesPerDay, recordApprove, releaseRun, reserveRun, runsPerDay, setLedgerTestHooks, slotsUsed,
+  ANSWERS_ENV, ANSWER_CHECKS_ENV, ANSWER_CHECK_LEDGER, ANSWER_LEDGER, APPROVE_LOG, DEFAULT_ANSWERS_PER_DAY, DEFAULT_ANSWER_CHECKS_PER_DAY, DEFAULT_FORM_PLANS_PER_DAY, EXT_RUN_LEDGER, FORM_PLANS_ENV, FORM_PLAN_LEDGER, MAX_ANSWERS_PER_DAY,
+  MAX_ANSWER_CHECKS_PER_DAY, MAX_FORM_PLANS_PER_DAY, PAGE_LEDGER, answerChecksPerDay, answersPerDay, dayKey, formPlansPerDay, lastPanelApprove, pagesPerDay, recordApprove, releaseRun, reserveRun, runsPerDay, setLedgerTestHooks, slotsUsed,
 } from "./ext-ledger";
 import { handleExtRun } from "./ext-run";
 import { EXT_ORIGIN, ctx, headers, post, useExtRunRig } from "./ext-run-support";
@@ -214,7 +220,10 @@ describe("ledger lines are read tolerantly", () => {
 });
 
 describe("every route answers the extension's preflight and nobody else's", () => {
-  const routes = [["run", runRoute], ["run-status", statusRoute], ["run-cancel", cancelRoute], ["approve", approveRoute]] as const;
+  const routes = [
+    ["run", runRoute], ["run-status", statusRoute], ["run-cancel", cancelRoute], ["approve", approveRoute], ["form-plan", formPlanRoute], ["form-plan-status", formPlanStatusRoute],
+    ["form-plan-edit", formPlanEditRoute], ["form-plan-values", formPlanValuesRoute], ["form-plan-cancel", formPlanCancelRoute],
+  ] as const;
   const options = (route: { OPTIONS: (req: Request) => Promise<Response> }, over: Record<string, string>) =>
     route.OPTIONS(new Request("http://127.0.0.1:4827/api/ext/x", { method: "OPTIONS", headers: { ...headers(), ...over, "access-control-request-method": "POST" } }));
 
@@ -355,6 +364,36 @@ describe("JF_EXT_ANSWERS_PER_DAY", () => {
     releaseRun(ctx.r.cfg, today(), ANSWER_LEDGER);
     expect(slotsUsed(ctx.r.cfg, today(), ANSWER_LEDGER)).toBe(0);
     expect(slotsUsed(ctx.r.cfg, today(), EXT_RUN_LEDGER)).toBe(1);
+  });
+});
+
+describe("JF_EXT_FORM_PLANS_PER_DAY", () => {
+  const cases: [string | undefined, { limit: number; invalid: boolean }][] = [
+    [undefined, { limit: 20, invalid: false }],
+    ["0", { limit: 0, invalid: false }],
+    ["5", { limit: 5, invalid: false }],
+    [" 5 ", { limit: 5, invalid: false }],
+    ["500", { limit: 100, invalid: false }],
+    ["-1", { limit: 0, invalid: true }],
+    ["1e3", { limit: 0, invalid: true }],
+    ["2.5", { limit: 0, invalid: true }],
+    ["", { limit: 0, invalid: true }],
+    ["x", { limit: 0, invalid: true }],
+  ];
+  it.each(cases)("%j is read as %j", (raw, expected) => {
+    expect(formPlansPerDay(raw === undefined ? {} : { JF_EXT_FORM_PLANS_PER_DAY: raw })).toEqual(expected);
+  });
+
+  it("names its variable, default, maximum and ledger file", () => {
+    expect([FORM_PLANS_ENV, DEFAULT_FORM_PLANS_PER_DAY, MAX_FORM_PLANS_PER_DAY, FORM_PLAN_LEDGER]).toEqual(["JF_EXT_FORM_PLANS_PER_DAY", 20, 100, "ext-form-plans.log"]);
+  });
+
+  it("a slot taken in the form-plan ledger leaves the run, answer and check ledgers alone", () => {
+    expect(reserveRun(ctx.r.cfg, today(), 5, FORM_PLAN_LEDGER)).toBe("reserved");
+    expect(slotsUsed(ctx.r.cfg, today(), FORM_PLAN_LEDGER)).toBe(1);
+    for (const other of [EXT_RUN_LEDGER, ANSWER_LEDGER, ANSWER_CHECK_LEDGER]) expect(slotsUsed(ctx.r.cfg, today(), other)).toBe(0);
+    releaseRun(ctx.r.cfg, today(), FORM_PLAN_LEDGER);
+    expect(slotsUsed(ctx.r.cfg, today(), FORM_PLAN_LEDGER)).toBe(0);
   });
 });
 

@@ -25,6 +25,7 @@ EXIT_OK, EXIT_FINDINGS = 0, 1
 PLACEHOLDER = tailor_guard.PLACEHOLDER
 LINK_FILES = ("resume.html", "resume.md", "cover.md")  # the files that carry the URL
 DRAFT_FILES = tailor_guard.DRAFT_FILES
+LINKS_FILE = "tracker/links.yaml"
 MAX_RESUME_PAGES = 2
 OPEN_STATUSES = ("pursue", "tailored")
 NEXT_ACTION = "review materials, then /jf-apply"
@@ -88,8 +89,15 @@ def _tracker_findings(root: Path, job_dir: Path) -> list[str]:
     excused = _own_missing_pdf_problems(root, job_dir)
     own = f"tracker/jobs/{job_dir.name}/"
     # Another job's leftover `{{TARGET_ROLE}}` is that job's business (validate reports it); this job's own drafts were judged by `_precheck`.
-    problems = [p for p in tree_problems(root) if p not in excused and not (p.startswith("tracker/jobs/") and not p.startswith(own) and f"still holds {highlights.TARGET_ROLE_PLACEHOLDER}" in p)]
+    # This job's own leftover `{{CASE_LINK}}` is not a block either: this run fills it in or removes it. Another job's (an applied job's) stays one.
+    problems = [p for p in tree_problems(root) if p not in excused and not (p.startswith(own) and f"still holds {PLACEHOLDER}" in p)
+                and not (p.startswith("tracker/jobs/") and not p.startswith(own) and f"still holds {highlights.TARGET_ROLE_PLACEHOLDER}" in p)]
     return [f"tracker has {len(problems)} problem(s); run jf validate", *problems] if problems else []
+
+
+def _present(job_dir: Path) -> list[str]:
+    """The draft files that exist: an optional one that is not there is skipped, never an error."""
+    return [name for name in DRAFT_FILES if (job_dir / name).is_file()]
 
 
 def _precheck(root: Path, job_dir: Path, status: str, url: str | None, site_on: bool = True) -> list[str]:
@@ -97,18 +105,20 @@ def _precheck(root: Path, job_dir: Path, status: str, url: str | None, site_on: 
     findings = []
     if status not in OPEN_STATUSES:
         findings.append(f"status is {status}; finalize works on pursue or tailored jobs only")
-    findings += [f"{name} is missing" for name in DRAFT_FILES if not (job_dir / name).is_file()]
+    # With the site off the case-study files are optional: finalize needs only what the resume and the cover letter are made from.
+    needed = (*tailor_guard.required_files(site_on), *(tailor_guard.OPTIONAL_FILES if site_on else ()))
+    findings += [f"{name} is missing" for name in needed if not (job_dir / name).is_file()]
     if findings:
         return findings
     texts = {}
-    for name in DRAFT_FILES:
+    for name in _present(job_dir):
         try:
             texts[name] = (job_dir / name).read_text(encoding="utf-8")
         except UnicodeDecodeError:
             findings.append(f"{name} is not valid UTF-8 text")
     if findings:
         return findings
-    findings += [f"{name} still holds {highlights.TARGET_ROLE_PLACEHOLDER}; put the job title there" for name in DRAFT_FILES if highlights.TARGET_ROLE_PLACEHOLDER in texts[name]]
+    findings += [f"{name} still holds {highlights.TARGET_ROLE_PLACEHOLDER}; put the job title there" for name in texts if highlights.TARGET_ROLE_PLACEHOLDER in texts[name]]
     if findings:
         return findings
     for name in LINK_FILES if site_on else ():  # with the site off there is no link to place
@@ -124,13 +134,13 @@ def _comp_findings(root: Path, job_dir: Path, url: str) -> list[str]:
     """Every draft file is scanned for the `comp: true` bank value (the guard cannot know it), as written and as a reader
     sees it. A missing or unreadable bank stops finalize. The value is never echoed. Only finalize does this: the headless
     run's `jf tailor-guard` says nothing about compensation."""
-    texts = {name: (job_dir / name).read_text(encoding="utf-8").replace(url, "").replace(PLACEHOLDER, "") for name in DRAFT_FILES}
+    texts = {name: (job_dir / name).read_text(encoding="utf-8").replace(url, "").replace(PLACEHOLDER, "") for name in _present(job_dir)}
     return comp_scan.comp_findings(root, texts)
 
 
 def _draft_guard(root: Path, job_dir: Path, url: str) -> list[str]:
     """The outbound guard on the files that carry the link (the placeholder filled in), then the comp scan on all of them."""
-    texts = {name: (job_dir / name).read_text(encoding="utf-8") for name in tailor_guard.OUTBOUND_FILES}
+    texts = {name: (job_dir / name).read_text(encoding="utf-8") for name in tailor_guard.OUTBOUND_FILES if (job_dir / name).is_file()}
     return tailor_guard.outbound_findings(root, texts, url) + _comp_findings(root, job_dir, url)
 
 
@@ -158,7 +168,8 @@ def finalize(root: Path, job_ref: str, alias: str, today: date) -> tuple[list[st
     company = file_company(alias)
     stem = owner.load(root).file_stem
     site = site_url(root)  # None: the case-study site is off; no link is minted
-    existing = active_company_tokens(root).get(job_dir.name) if site else None
+    old_token = active_company_tokens(root).get(job_dir.name)
+    existing = old_token if site else None
     existing_url = f"{site}/c/{existing}" if existing else None
     findings = _precheck(root, job_dir, str(meta.get("status")), existing_url, site_on=site is not None)
     if not findings:
@@ -174,14 +185,14 @@ def finalize(root: Path, job_ref: str, alias: str, today: date) -> tuple[list[st
 
     if site is None:
         url = None
-        sentence_notes = []
+        strip_notes = []
         for name in LINK_FILES:
-            text = (job_dir / name).read_text(encoding="utf-8")
+            text = tailor_guard.old_link_to_placeholder((job_dir / name).read_text(encoding="utf-8"), old_token)  # a redraft may keep the old URL
             if PLACEHOLDER in text:
                 stripped, inside = tailor_guard.strip_case_link_checked(text)
                 _write(job_dir / name, stripped)
-                sentence_notes += [f"note: {name} line {n}: the link placeholder sat inside a sentence and was removed; read the sentence" for n in inside]
-        notes = [*sentence_notes,
+                strip_notes += [f"note: {name} line {n}: {tailor_guard.STRIP_NOTE}" for n in inside]
+        notes = [*strip_notes,
                  *(f"note: after the link placeholder was removed, {finding}" for finding in _draft_guard(root, job_dir, tailor_guard.stand_in_url(root)))]
     else:
         token = existing
@@ -225,7 +236,8 @@ def finalize(root: Path, job_ref: str, alias: str, today: date) -> tuple[list[st
         if isinstance(version, str) and version and "@" not in version and sha:
             updates["resume_version"] = f"{version}@{sha}"
         store.set_status(root, job_dir.name, "tailored", today, updates)
-    return [], [f"tailored: {job_dir.name}", f"link: {url or 'none (site_url is not set)'}", f"pdf: {pdf.name}", f"cover: {cover.name}", f"cover-pdf: {cover_pdf.name}", *notes]
+    link_line = [f"link: {url}"] if url else []  # with the site off there is no link, and no line about one
+    return [], [f"tailored: {job_dir.name}", *link_line, f"pdf: {pdf.name}", f"cover: {cover.name}", f"cover-pdf: {cover_pdf.name}", *notes]
 
 
 def cmd_tailor_finalize(root: Path, args) -> int:
@@ -240,7 +252,9 @@ def cmd_tailor_finalize(root: Path, args) -> int:
         notes += [f"note: jf validate reports {len(problems)} problem(s) after finalize; fix them before committing", *problems]
     done = [line for line in lines if not line.startswith("note:")]
     # Notes go first, on stdout: the local manager shows stdout lines when a command succeeds and reads stderr only on failure.
-    print("\n".join([*notes, *done,f"git add tracker/jobs/{store.resolve_job(root, args.job).name} tracker/links.yaml tracker/INDEX.md"]))
+    minted = any(line.startswith("link: ") for line in done)
+    paths = [f"tracker/jobs/{store.resolve_job(root, args.job).name}", *([LINKS_FILE] if minted or (root / LINKS_FILE).exists() else []), "tracker/INDEX.md"]
+    print("\n".join([*notes, *done, f"git add {' '.join(paths)}"]))
     print(f"{len(problems)} problem(s)")
     return EXIT_OK
 

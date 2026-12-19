@@ -263,3 +263,69 @@ describe("scanForm on LinkedIn", () => {
     expect(page.doc.querySelector("[data-jf-id]")).not.toBeNull();
   });
 });
+
+describe("scanForm field context", () => {
+  it("context holds section heading", () => {
+    const { fields } = scan(`<form><h3>Work authorization</h3><label>Visa status <input name="v"></label></form>`);
+    expect(fields[0].context).toBe("Work authorization");
+  });
+
+  it("context uses the nearest preceding heading, legend or role=heading inside the form", () => {
+    const { fields } = scan(`<form><h2>Far</h2><div role="heading" aria-level="3">Near</div><label>A <input name="a"></label></form>`);
+    expect(fields[0].context).toBe("Near");
+    const outside = scan(`<h2>Outside the form</h2><form><label>A <input name="a"></label></form>`).fields;
+    expect(outside[0].context).toBeUndefined();
+  });
+
+  it("context holds aria-describedby help", () => {
+    const { fields } = scan(`<form><label>Salary <input name="s" aria-describedby="h1 h2"></label><p id="h1">Annual, in USD.</p><p id="h2">No commas.</p></form>`);
+    expect(fields[0].context).toBe("Annual, in USD. No commas.");
+  });
+
+  it("context holds the placeholder after the heading and help, in order", () => {
+    const { fields } = scan(`<form><h3>Contact</h3><label>Phone <input name="p" aria-describedby="h" placeholder="+1 555 0100"></label><p id="h">Include country code.</p></form>`);
+    expect(fields[0].context).toBe("Contact | Include country code. | +1 555 0100");
+  });
+
+  it("context drops text equal to label", () => {
+    const { fields } = scan(`<form><h3>Full name</h3><input name="n" placeholder="Full name" aria-label="Full name"></form>`);
+    expect(fields[0].label).toBe("Full name");
+    expect(fields[0].context).toBeUndefined();
+    const partly = scan(`<form><h3>Details</h3><input name="n" placeholder="Details" aria-label="Full name"></form>`).fields;
+    expect(partly[0].context).toBe("Details");
+  });
+
+  it("context capped at 300", () => {
+    const long = "word ".repeat(200);
+    const { fields } = scan(`<form><h3>${long}</h3><input name="n" aria-label="Q"></form>`);
+    expect(fields[0].context.length).toBeLessThanOrEqual(300);
+    expect(fields[0].context.length).toBeGreaterThan(200);
+    expect(fields[0].context).not.toMatch(/\s{2}|\n/);
+  });
+
+  it("context absent when nothing near", () => {
+    const { fields } = scan(`<form><input name="n" aria-label="Q"></form>`);
+    expect("context" in fields[0]).toBe(false);
+    expect(JSON.parse(JSON.stringify(fields))).toEqual(fields);
+  });
+
+  it("hidden help text not used", () => {
+    const { fields } = scan(`<form>
+      <h3 style="display:none">Hidden heading</h3>
+      <label>A <input name="a" aria-describedby="x y z w"></label>
+      <p id="x" hidden>hidden attr</p><p id="y" style="display:none">display none</p>
+      <p id="z" aria-hidden="true">aria hidden</p><p id="w" style="visibility:hidden">visibility hidden</p>
+      <input name="b" aria-label="B" aria-describedby="m"><p id="m">Shown <span style="display:none">secret</span> help</p>
+      <input name="c" aria-label="C" aria-describedby="zero"><p id="zero" style="width:0;height:0;overflow:hidden">zero size</p></form>`);
+    expect(fields[0].context).toBeUndefined();
+    expect(fields[1].context).toBe("Shown help");
+    expect(fields[2].context).toBeUndefined();
+  });
+
+  it("scanning with context never changes the page", () => {
+    const page = loadPage(`<!doctype html><body><form><h3>Heading</h3><input name="n" aria-label="Q" aria-describedby="h"><p id="h">Help</p></form></body>`, { url: "https://www.linkedin.com/jobs/view/1" });
+    const before = page.doc.documentElement.outerHTML;
+    expect(page.jf.scanForm(page.doc)[0].context).toBe("Heading | Help");
+    expect(page.doc.documentElement.outerHTML).toBe(before);
+  });
+});

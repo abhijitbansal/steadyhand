@@ -8,7 +8,7 @@ import { withTempFile } from "./ext-temp";
 import { EXTENSION_ID } from "./extension-id";
 import { MAX_VIEW_BYTES, serveMaterial } from "./file-route";
 import { runJf } from "./jf";
-import { checkLinkLive } from "./link-live";
+import { SITE_OFF_LIVE, checkLinkLive } from "./link-live";
 import { runRecord } from "./record-run";
 import { activeFindMode, cachedAvailability, extensionRunStatus, withWriteGate } from "./runner";
 import { SECURITY_HEADERS } from "./security-headers";
@@ -86,10 +86,12 @@ export const extRunState = (state: string): string => (state === "queued" ? "run
 
 export const handleJobs = (req: Request, cfg: LocalConfig) =>
   serve(req, cfg, async () => {
-    const { jobs, site_url: siteUrl } = await getData();
-    const live = await Promise.all(jobs.map((j) => (j.status === "tailored" && j.link_token ? checkLinkLive({ siteUrl: siteUrl ?? null, token: j.link_token }) : null)));
+    const { jobs, site_url: siteUrl, site_on: siteOnField } = await getData();
+    const siteOn = siteOnField !== false; // site off: a leftover token is no link to check, and the panel hides the link state
+    const live = await Promise.all(jobs.map((j) => (siteOn && j.status === "tailored" && j.link_token ? checkLinkLive({ siteUrl: siteUrl ?? null, token: j.link_token }) : null)));
     const [avail, run] = [await cachedAvailability("tailor", cfg), extensionRunStatus()];
     return json({
+      site_on: siteOn,
       jobs: jobs.map((j, i) => ({
         id: j.id, company: j.company, title: j.title, status: j.status, apply_url: j.apply_url, ats: j.ats,
         urls: j.urls, materials: j.materials, record_missing: j.record_missing, record_missing_no_cover: j.record_missing_no_cover,
@@ -278,6 +280,6 @@ export const handleExtLinkCheck = (req: Request, cfg: LocalConfig) =>
     const data = await getData();
     const entry = data.jobs.find((j) => j.id === ref);
     if (!entry) return json({ error: "job not found" }, NOT_FOUND);
-    const result = await checkLinkLive({ siteUrl: data.site_url ?? null, token: entry.link_token ?? null }, { force: true });
+    const result = data.site_on === false ? SITE_OFF_LIVE : await checkLinkLive({ siteUrl: data.site_url ?? null, token: entry.link_token ?? null }, { force: true });
     return json({ live: result.live, reason: result.reason });
   });

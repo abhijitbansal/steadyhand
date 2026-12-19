@@ -2,7 +2,7 @@
 
 City, Country · email
 
-## Summary
+## Highlights for {{TARGET_ROLE}}
 
 - One line on the scope you lead.
 - One line on a result, with its number.

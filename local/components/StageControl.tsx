@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { useScope } from "@local/components/action-scope";
 import { changeOptions, nextMove, stageView, type ChangeOption } from "@local/lib/stages";
 import type { Enums } from "@local/lib/types";
@@ -18,6 +18,11 @@ export interface StageViewProps {
   onNote?: (note: string) => void;
   /** Prefix for the ids that tie a label or a reason to its control. */
   idPrefix?: string;
+  /**
+   * The job page's record form. It is the way from tailored to applied (never a bare status change), so for a tailored job it stands where
+   * the unavailable Move button would. It keeps one place at every status, so its answer survives the page refresh after the move.
+   */
+  record?: ReactNode;
 }
 
 /** What a stage menu form submitted: the chosen status, or "" when nothing was chosen. Stops the browser's own submit. */
@@ -63,12 +68,13 @@ function StatusOption({ option }: { option: ChangeOption }) {
 }
 
 /** Presentation only, so a test can render each state and call its handlers. Every move here is a status `allowed_next` permits. */
-export function StageControlView({ status, enums, pending, onMove, note = "", onNote = () => undefined, idPrefix = "stage" }: StageViewProps) {
+export function StageControlView({ status, enums, pending, onMove, note = "", onNote = () => undefined, idPrefix = "stage", record = null }: StageViewProps) {
   const view = stageView(status, enums);
   const move = nextMove(status, enums);
   const options = changeOptions(status, enums);
   const reasonId = `${idPrefix}-reason`;
   const noteId = `${idPrefix}-note`;
+  const recordable = status === "tailored" && Boolean(record);
   const canMove = move.kind === "set" || move.kind === "menu" || options.length > 0;
   return (
     <section className="lm-stage" aria-label="Stage" data-testid="stage-control">
@@ -88,6 +94,7 @@ export function StageControlView({ status, enums, pending, onMove, note = "", on
         <strong>{view.detail}</strong>
         {view.stage && !view.unknown && view.detail.toLowerCase() !== view.stage.label.toLowerCase() ? ` · ${view.stage.label}` : ""}
       </p>
+      {record}
 
       {canMove && (
         <div className="lm-stage-note">
@@ -99,7 +106,7 @@ export function StageControlView({ status, enums, pending, onMove, note = "", on
       {move.kind === "set" && (
         <button type="button" className="lm-primary" data-testid="stage-next" disabled={pending} onClick={() => moveTo(onMove, move.status, note)}>{move.label}</button>
       )}
-      {move.kind === "disabled" && (
+      {move.kind === "disabled" && !recordable && (
         <div className="lm-stage-blocked">
           {/* aria-disabled, not disabled: it stays focusable, so a keyboard user reaches it and hears the reason. */}
           <button type="button" className="lm-primary" data-testid="stage-next" aria-disabled="true" aria-describedby={reasonId}>Move to next stage</button>
@@ -137,13 +144,13 @@ export function StageControlView({ status, enums, pending, onMove, note = "", on
   );
 }
 
-export function StageControl({ job, enums }: { job: { id: string; status: string }; enums: Enums }) {
+export function StageControl({ job, enums, record }: { job: { id: string; status: string }; enums: Enums; record?: ReactNode }) {
   const { send, pending } = useScope();
   const idPrefix = useId();
   const [note, setNote] = useState("");
   return (
     <StageControlView
-      status={job.status} enums={enums} pending={pending} idPrefix={idPrefix} note={note} onNote={setNote}
+      status={job.status} enums={enums} pending={pending} idPrefix={idPrefix} note={note} onNote={setNote} record={record}
       onMove={(status, comment) => void moveAndClear(send, job.id, () => setNote(""))(status, comment)}
     />
   );

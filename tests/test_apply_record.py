@@ -5,7 +5,7 @@ from datetime import date
 import pytest
 import yaml
 
-from jobfinder import apply_record, bank, cli, frontmatter, render, validate
+from jobfinder import apply_record, bank, cli, frontmatter, private_answers, render, validate
 from jobfinder.frontmatter import Doc
 
 JOB = "2026-10-20-example-vp-engineering"
@@ -753,6 +753,18 @@ def test_when_the_figure_cannot_be_checked_every_pay_like_row_is_withheld(run, t
     doc = fields_doc(fields=[row(), row(label="Desired pay", canonical_key=None, value="1234", source="user")])
     assert record(run, tmp_path, doc)[0] == 0
     assert [r["value"] for r in recorded_fields(job_dir)] == ["Ada", MARKER]
+
+
+def test_after_no_figure_was_recorded_every_pay_like_row_is_still_withheld(run, tmp_path, job_dir, private_answers_file):
+    """`jf bank set-comp --none` lets the scans run with nothing to match, but nothing can then tell a pay answer from the person's figure,
+    so the fail-closed rule for pay-like rows stays: a pay number typed into a form never lands in fields.yaml."""
+    with_bank(tmp_path, private_answers_file, figure=None)
+    private_answers_file({private_answers.DECLINED_PREFIX + COMP_KEY: private_answers.DECLINED_VALUE})
+    doc = fields_doc(fields=[row(), row(label="Desired pay", canonical_key=None, value="1234", source="user"),
+                             row(label="Years of experience", canonical_key="years", value="14")])
+    assert record(run, tmp_path, doc)[0] == 0
+    assert [r["value"] for r in recorded_fields(job_dir)] == ["Ada", MARKER, "14"]
+    assert "1234" not in messages(job_dir)[0].read_text()
 
 
 def test_a_fields_file_already_in_the_job_folder_is_cleaned_in_place(run, tmp_path, job_dir, private_answers_file):

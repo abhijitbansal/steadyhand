@@ -31,7 +31,7 @@ const START = { job: JOB, question: QUESTION, confirm: true };
 const today = () => dayKey(new Date());
 const used = (ledger = ANSWER_LEDGER) => slotsUsed(r.cfg, today(), ledger);
 const ok = (body: unknown): JfResult => ({ code: 0, stdout: JSON.stringify(body), stderr: "" });
-const jfAnswer = (over: Record<string, unknown> = {}): JfResult => ok({ state: "ready", findings: [], text: "I built a team to 27.", max_chars: 600, own: false, ...over });
+const jfAnswer = (over: Record<string, unknown> = {}): JfResult => ok({ state: "ready", findings: [], text: "I built a team to 31.", max_chars: 600, own: false, ...over });
 const bodyOf = async (res: Response) => (await res.json()) as Record<string, any>;
 
 const jfFor = (statusOf: (job: string) => string = () => "pursue", refuse?: string): JfRunner => {
@@ -268,7 +268,7 @@ describe("POST /api/ext/answer-status", () => {
   it("a finished clean draft is ready with its text", async () => {
     const res = await handleExtAnswerStatus(post("/api/ext/answer-status", { job: JOB, n: 1 }), r.cfg);
     expect(res.status).toBe(200);
-    expect(await bodyOf(res)).toEqual({ ok: true, answer: { job: JOB, n: 1, state: "ready", text: "I built a team to 27.", findings: [], error: null, max_chars: 600, own: false } });
+    expect(await bodyOf(res)).toEqual({ ok: true, answer: { job: JOB, n: 1, state: "ready", text: "I built a team to 31.", findings: [], error: null, max_chars: 600, own: false } });
     expect(calls).toEqual([{ args: ["answer-status", JOB, "1"], stdin: undefined }]);
   });
 

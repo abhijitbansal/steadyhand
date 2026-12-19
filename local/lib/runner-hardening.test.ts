@@ -124,7 +124,7 @@ describe("the queue drain (review 5)", () => {
     expect(broken).toHaveBeenCalled();
   }, 15_000);
 
-  it("a tailored job queues from the manager (a redraft) and is refused for the extension's door, which stays pursue-only", async () => {
+  it("a tailored job queues from the manager (a redraft) and is refused for the extension's door, which takes only pursue, or scored (moved to pursue first)", async () => {
     await busyWithDoctor();
     setJfRunner(async () => ({ code: 0, stdout: localDataJobs([{ id: JOB, status: "tailored" }]), stderr: "" }));
     resetDataCache();

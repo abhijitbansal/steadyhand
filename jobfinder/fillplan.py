@@ -31,7 +31,7 @@ FIELD_KEYS = ("id", "label", "widget", "options")
 MAX_LABEL_CHARS = 1000
 EXIT_OK, EXIT_BAD_INPUT = 0, 2
 COMP_REASON = "compensation entry: copy only, never autofilled"
-COMP_MISSING_REASON = f"{COMP_REASON}; value not available: {private_answers.SYMBOLIC_PATH} is missing"
+COMP_MISSING_REASON = f"{COMP_REASON}; no value on this machine (none in {private_answers.SYMBOLIC_PATH}, or none recorded by choice)"
 PROTECTED_SUGGEST_REASON = "this may be a protected question: answer it yourself"
 
 

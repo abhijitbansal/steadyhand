@@ -253,6 +253,25 @@ describe("extension API handlers", () => {
       vi.unstubAllGlobals();
     });
 
+    it("jobs carries site_on (true unless the bundle says false); with the site off a leftover link is not checked and link_live stays null", async () => {
+      const token = "tok-0123456789abcdefghijklmnopqrstuv";
+      const off = { ...LOCAL_DATA, site_url: null, site_on: false, jobs: [job(TAILORED, { link_token: token })] };
+      runner({ "local-data": ok(JSON.stringify(off)) });
+      const fetchMock = vi.fn(async () => ({ status: 200, headers: { get: () => "text/html" } }));
+      vi.stubGlobal("fetch", fetchMock);
+      resetLinkLiveCache();
+      const text = await (await handleJobs(ext("/api/ext/jobs"), cfg)).text();
+      const body = JSON.parse(text) as { site_on: boolean; jobs: { link_live: boolean | null; link_live_reason: string | null }[] };
+      expect(body.site_on).toBe(false);
+      expect(body.jobs[0]).toMatchObject({ link_live: null, link_live_reason: null });
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(text).not.toContain(token);
+      vi.unstubAllGlobals();
+      resetDataCache();
+      runner();
+      expect(((await (await handleJobs(ext("/api/ext/jobs"), cfg)).json()) as { site_on: boolean }).site_on).toBe(true); // a bundle with no site_on reads as on
+    });
+
     it("jobs is 403 without the pair token and never reads the tracker", async () => {
       runner();
       const res = await handleJobs(ext("/api/ext/jobs", { headers: { "x-jf-pair-token": "nope-nope-nope-nope-nope-nope-nope" } }), cfg);

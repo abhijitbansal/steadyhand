@@ -397,6 +397,13 @@ describe("link and score need what they name", () => {
     expect(envOf().JF_RUN_MODE).toBe("link");
   });
 
+  it("a link run's status names the job it looks a link up for; no other run's does", async () => {
+    await startAndWait({ mode: "link", job: JOB });
+    expect(getRunStatus().link_job).toBe(JOB);
+    await startAndWait({ mode: "score", target: TARGET });
+    expect(getRunStatus().link_job).toBeUndefined();
+  });
+
   it("score passes the target to new-run, and a start that jf refuses (no such run) is a 422 that spawns nothing", async () => {
     await startAndWait({ mode: "score", target: TARGET });
     expect(jfCalls("candidates", "new-run")[0]).toEqual(["candidates", "new-run", "--mode", "score", "--target-run", TARGET]);

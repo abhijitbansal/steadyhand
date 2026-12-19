@@ -21,12 +21,13 @@ TRUNKS = ("main", "master")
 COMMIT_ALLOWED_PREFIXES = ("tracker/", "profile/answer-bank.yaml", "profile/application-answers.md", "research/learnings.md")
 NEVER = ("profile/private-comp.md",)
 BANK_FILE = "profile/answer-bank.yaml"
-# Files a commit scans for the comp figure: all of profile/, every fields.yaml and every messages/ file. Posting data (jd.md,
-# job.md) is left out: an employer's pay range can coincide with the figure.
+# Files a commit scans for the comp figure: all of profile/, every fields.yaml and every messages/, answers/ and form-plans/ file. Posting
+# data (jd.md, job.md) is left out: an employer's pay range can coincide with the figure.
 COMP_SCAN_PROFILE = "profile/"
 COMP_SCAN_FIELDS = "fields.yaml"
 COMP_SCAN_MESSAGES = "messages"
 COMP_SCAN_ANSWERS = "answers"  # a drafted answer, its claims file and its request, in a job folder
+COMP_SCAN_FORM_PLANS = "form-plans"  # a form plan's files (gitignored, so only a force-added one gets here), in a job folder
 MESSAGE_MIN_CHARS, MESSAGE_MAX_CHARS = 5, 120
 COMMIT_TIMEOUT_SECONDS = 30.0
 PUSH_TIMEOUT_SECONDS = 60.0
@@ -217,7 +218,8 @@ def _comp_scanned(path: str) -> bool:
     if path.startswith(COMP_SCAN_PROFILE):
         return True
     parts = path.split("/")
-    return parts[0] == "tracker" and (parts[-1] == COMP_SCAN_FIELDS or COMP_SCAN_MESSAGES in parts[:-1] or COMP_SCAN_ANSWERS in parts[:-1])
+    return parts[0] == "tracker" and (parts[-1] == COMP_SCAN_FIELDS or COMP_SCAN_MESSAGES in parts[:-1] or COMP_SCAN_ANSWERS in parts[:-1]
+                                  or COMP_SCAN_FORM_PLANS in parts[:-1])
 
 
 def _tracked_comp_value(root: Path) -> bool:

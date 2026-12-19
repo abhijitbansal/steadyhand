@@ -419,6 +419,31 @@ def leftover_placeholders(root: Path, job_dir: Path, meta: dict, status: str) ->
     return found
 
 
+CASE_LINK_PLACEHOLDER = "{{CASE_LINK}}"  # tailor_guard.PLACEHOLDER
+CASE_LINK_FILES = ("resume.html", "resume.md", "cover.md")  # tailor_finalize.LINK_FILES; the plain-text cover letter is found by its name
+
+
+def leftover_case_links(root: Path, job_dir: Path, meta: dict, status: str) -> list[str]:
+    """Materials of a job in `status` that still hold `{{CASE_LINK}}` (the resume, the cover letter and its plain-text copy): nothing put the link
+    there or took the placeholder out, and `jf render`, `jf cover-pdf` and the HTML check all accept it, so it would reach the employer as text. Names the
+    file only. An `applied` job is an error in `validate_tree` (its files are what the employer received), and so is a `tailored` one with an `applied_on` date
+    while the site is off. A `tailored` job with no `applied_on` and a `pursue` draft are warnings in `validate_warnings`, with the site off only: each is a
+    draft in progress (with the site on a redraft holds the placeholder by design until Approve documents puts the link in again), and an error would fail
+    every other headless run's validate step. `tailor-finalize` excuses its own job's findings: it is what removes or fills them."""
+    if meta.get("status") != status or other_runs_draft(root, job_dir):
+        return []
+    folder = job_dir.relative_to(root).as_posix()
+    found = []
+    for path in [*(job_dir / name for name in CASE_LINK_FILES), *sorted(job_dir.glob("*-Cover-Letter-*.txt"))]:
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue  # a missing file is no leftover; one that cannot be read is not judged here
+        if CASE_LINK_PLACEHOLDER in text:
+            found.append(f"{folder}/{path.name}: still holds {CASE_LINK_PLACEHOLDER}; Approve documents (jf tailor-finalize) puts the link in or takes the placeholder out")
+    return found
+
+
 def temp_warnings(root: Path, job_dir: Path) -> list[str]:
     """A killed `jf` write leaves `.job.md.<pid>.<hex>.tmp` (a full copy of the job, owner-only notes and history included) or the like in the job folder or its
     messages folder. Reported by path only, and only when its writer is gone (a live writer's temp lives for milliseconds). A warning, not an error: a headless
@@ -479,13 +504,14 @@ def private_answers_warning(root: Path) -> str | None:
         held = private_answers.load_or_empty()
     except bank.BankError:
         return None  # a broken bank or private file is reported by validate on its own terms
-    gaps = [key for key in keys if key not in held]
+    gaps = [key for key in keys if key not in held and not private_answers.declined(held, key)]
     if not gaps:
         return None
     where = private_answers.path()
     state = "does not hold" if where.is_file() else "is missing"
-    return (f"{where} {state} the value of bank entry {', '.join(gaps)}; "
-            "features that check the figure refuse until it is restored")
+    return (f"{where} {state} a salary figure for bank entry {', '.join(gaps)}; the local manager, `jf bank add|set` and the draft "
+            "comp scan refuse until the person chooses: the person types `uv run jf bank set-comp` (their figure) or "
+            "`uv run jf bank set-comp --none` (no figure) in their own terminal window")
 
 
 def floors_warning(root: Path) -> str | None:
@@ -509,9 +535,29 @@ def validate_warnings(root: Path) -> list[str]:
         return _validate_warnings(root)
 
 
+def form_plan_warnings(root: Path, job_dir: Path) -> list[str]:
+    """A `form-plans/<n>/plan.json` that is not valid JSON (a run killed mid-write, or a hand edit). Named by path only, never by text; a link is not read.
+    A warning, not an error: the folder is gitignored and `jf form-plan clear <job>` removes it."""
+    plans = job_dir / "form-plans"
+    if plans.is_symlink() or not plans.is_dir():
+        return []
+    found = []
+    for plan in sorted(plans.glob("*/plan.json")):
+        try:
+            if plan.is_symlink():
+                raise ValueError("link")
+            json.loads(plan.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            found.append(f"{plan.relative_to(root).as_posix()}: not valid JSON; run jf form-plan clear {job_dir.name}")
+    return found
+
+
 def _validate_warnings(root: Path) -> list[str]:
     """Findings that do not fail `jf validate`. Unreadable job files are skipped here; validate_tree already reports them."""
     warnings: list[str] = [w for w in [private_answers_warning(root), floors_warning(root)] if w]
+    from .linktokens import site_url  # linktokens imports store, which imports this module
+
+    site_off = site_url(root) is None
     for job_md in sorted((root / "tracker" / "jobs").glob("*/job.md")):
         try:
             meta = frontmatter.read(job_md).meta
@@ -519,7 +565,12 @@ def _validate_warnings(root: Path) -> list[str]:
             continue
         warnings += [w for w in (link_warning(meta), history_warning(meta)) if w]
         warnings += leftover_placeholders(root, job_md.parent, meta, "pursue")
+        if site_off:
+            warnings += leftover_case_links(root, job_md.parent, meta, "pursue")
+            if not meta.get("applied_on"):  # a redraft in progress: an error would fail every other headless run's validate step
+                warnings += leftover_case_links(root, job_md.parent, meta, "tailored")
         warnings += temp_warnings(root, job_md.parent)
+        warnings += form_plan_warnings(root, job_md.parent)
     return warnings
 
 
@@ -529,6 +580,9 @@ def validate_tree(root: Path) -> list[str]:
 
 
 def _validate_tree(root: Path) -> list[str]:
+    from .linktokens import site_url  # linktokens imports store, which imports this module
+
+    site_off = site_url(root) is None
     errors: list[str] = []
     seen_sources: dict[str, str] = {}
     jobs_dir = root / "tracker" / "jobs"
@@ -544,6 +598,9 @@ def _validate_tree(root: Path) -> list[str]:
         folder_rel = job_md.parent.relative_to(root).as_posix()
         errors += [f"{folder_rel}: {e}" for e in record_errors(job_md.parent, meta)]
         errors += leftover_placeholders(root, job_md.parent, meta, "tailored")
+        errors += leftover_case_links(root, job_md.parent, meta, "applied")
+        if site_off and meta.get("applied_on"):  # a `tailored` job with no applied date is a redraft in progress: a warning (validate_warnings)
+            errors += leftover_case_links(root, job_md.parent, meta, "tailored")
         source_ids = meta.get("source_ids")
         for source_id in source_ids if isinstance(source_ids, list) else []:
             if not isinstance(source_id, str):

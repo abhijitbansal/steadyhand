@@ -20,6 +20,15 @@ export const APPLYABLE_STATUSES: ReadonlySet<string> = new Set(["found", "scored
  */
 export const isLinkedIn = (host: string) => /^(?:.*\.)?(?:linkedin|licdn|lnkd)\.(?:[a-z0-9-]{2,63}|(?:co|com|org|net|ac|gov|edu|ne|or|go|gob)\.[a-z]{2})\.?$/i.test(host);
 
+/** The first LinkedIn address among a job's posting links, for the applicant to open; null when there is none. */
+export function linkedInPosting(urls: readonly unknown[]): string | null {
+  for (const raw of urls) {
+    const parsed = clean(raw);
+    if (parsed && isLinkedIn(parsed.hostname)) return parsed.href;
+  }
+  return null;
+}
+
 function clean(raw: unknown): URL | null {
   if (typeof raw !== "string") return null;
   try {

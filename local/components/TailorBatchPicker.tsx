@@ -20,6 +20,8 @@ export interface BatchResult {
   error?: string;
 }
 
+/** How a row names its status: a scored job's first draft moves it to Pursuing; a tailored job is redrafted. Any other status reads as itself. */
+const BATCH_STATUS_WORDS: Readonly<Record<string, string>> = { scored: "scored (first draft)", tailored: "tailored (redraft)" };
 const ANSWER_WORDS: Readonly<Record<string, string>> = { running: "started", queued: "queued" };
 const jobLabel = (jobs: readonly BatchJob[], id: string): string => {
   const job = jobs.find((candidate) => candidate.id === id);
@@ -47,7 +49,7 @@ export function TailorBatchView(props: TailorBatchViewProps) {
   const count = selected.size;
   const atCap = count >= MAX_BATCH;
   return (
-    <Block id="tailor-batch" title="Generate documents" count={jobs.length} hint="Tick the jobs you are pursuing or have already tailored (and not applied to) that you want drafts for. A tailored job is redrafted and must be approved again." testId="tailor-batch" info={props.info}>
+    <Block id="tailor-batch" title="Generate documents" count={jobs.length} hint="Tick the jobs that are scored, pursuing or already tailored (and not applied to) that you want drafts for. A scored job moves to Pursuing first. A tailored job is redrafted and must be approved again." testId="tailor-batch" info={props.info}>
       <ul className="lm-batch-list">
         {jobs.map((job) => {
           const checked = selected.has(job.id);
@@ -56,7 +58,7 @@ export function TailorBatchView(props: TailorBatchViewProps) {
               <label className="lm-batch-row">
                 <input type="checkbox" checked={checked} disabled={atCap && !checked} onChange={() => props.onToggle(job.id)} data-testid="batch-check" />
                 <span className="lm-batch-name"><strong>{job.company}</strong> <span className="muted">{job.title}</span></span>
-                <span className="lm-batch-status muted" data-testid="batch-status">{job.status === "tailored" ? "tailored (redraft)" : job.status}</span>
+                <span className="lm-batch-status muted" data-testid="batch-status">{BATCH_STATUS_WORDS[job.status] ?? job.status}</span>
                 <span className="lm-batch-score muted">{job.score === null ? "not scored" : `score ${job.score}`}</span>
               </label>
             </li>

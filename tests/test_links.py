@@ -291,6 +291,30 @@ def test_validate_general_entry_rules(root):
     assert any("intro must not be empty" in e for e in links.validate_links(root))
 
 
+def _put_in_master(root, name, text):
+    path = root / links.master_resume_dir(root) / name
+    path.write_text((path.read_text(encoding="utf-8") if path.exists() else "") + text, encoding="utf-8")
+    return path
+
+
+@pytest.mark.parametrize("name", ["resume.md", "resume.html"])
+def test_an_active_general_link_needs_a_master_resume_with_no_target_role_placeholder(root, name):
+    _write_entry(root, kind="general", job="null", intro="")
+    _put_in_master(root, name, "\nHighlights for {{TARGET_ROLE}}\n")
+    errors = links.validate_links(root)
+    folder = links.master_resume_dir(root).as_posix()
+    assert any(f"{folder}/{name}" in e and "{{TARGET_ROLE}}" in e for e in errors), errors
+    assert not any("A" * 22 in e for e in errors)  # the token never reaches the message
+
+
+def test_a_master_resume_placeholder_is_no_error_without_an_active_general_link(root):
+    _put_in_master(root, "resume.md", "\nHighlights for {{TARGET_ROLE}}\n")
+    _write_entry(root)  # a company link serves its own job's files
+    assert not any("TARGET_ROLE" in e for e in links.validate_links(root))
+    _write_entry(root, kind="general", job="null", intro="", revoked="2026-10-14")
+    assert not any("TARGET_ROLE" in e for e in links.validate_links(root))
+
+
 def test_cli_general_create_and_list(root, capsys):
     assert cli.main(["--root", str(root), "link", "create", "--general", "--alias", "LinkedIn profile"]) == 0
     token = capsys.readouterr().out.strip().rsplit("/", 1)[1]
@@ -298,6 +322,15 @@ def test_cli_general_create_and_list(root, capsys):
     line = capsys.readouterr().out.strip()
     assert line.split("\t")[:4] == [token, "general", "LinkedIn profile", "-"]
     assert cli.main(["--root", str(root), "validate"]) == 0
+
+
+def test_link_list_with_the_site_off_prints_no_url(root, capsys):
+    path = root / "profile" / "owner.yaml"
+    path.write_text(path.read_text().replace(f"site_url: {SITE}", "site_url: null"))
+    _write_entry(root)
+    assert cli.main(["--root", str(root), "link", "list"]) == 0
+    columns = capsys.readouterr().out.strip().split("\t")
+    assert columns[0] == "A" * 22 and columns[-1] == "-" and "site off" not in "\t".join(columns) and "/c/" not in "\t".join(columns)
 
 
 def test_cli_create_needs_job_xor_general(root, tmp_path, capsys):

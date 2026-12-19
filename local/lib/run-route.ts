@@ -4,7 +4,7 @@ import { authorize } from "./auth";
 import type { LocalConfig } from "./config";
 import { getData } from "./data";
 import { jsonResponse } from "./http";
-import { checkLinkLive } from "./link-live";
+import { SITE_OFF_LIVE, checkLinkLive } from "./link-live";
 import { lightRun } from "./run-activity";
 import { availability, cachedAvailability, cancelRun, dismissRun, getRunStatus, listRuns, startRun, withDraftProgress, type Availability } from "./runner";
 import { HEADLESS_FIND_MODES, RUN_KINDS, type RunKind } from "./runner-config";
@@ -45,6 +45,7 @@ export async function handleRun(req: Request, cfg: LocalConfig): Promise<Respons
   if (parsed instanceof Response) return parsed;
   const { kind, job, mode, text, target } = parsed;
   if (kind === "answer") return badRequest("An answer is started from its own route (/api/answer).");
+  if (kind === "form-plan") return badRequest("A form plan is started from the panel's own route (/api/ext/form-plan).");
   if (kind !== "find-jobs" && (mode !== undefined || text !== undefined || target !== undefined)) return badRequest("mode, text and target go with find-jobs only");
   if (kind === "find-jobs" && mode === "links") return badRequest(LINKS_BY_ITSELF);
   const result = await startRun(cfg, kind, job, "manager", kind === "find-jobs" ? { mode, text, job, target } : {});
@@ -81,8 +82,8 @@ export async function handleRunStatus(req: Request, cfg: LocalConfig): Promise<R
   const running = runs.some((run) => run.state === "running");
   const available = {} as Record<RunKind, Availability>;
   // The Doctor page polls this route; its availability look (ps, git, files) is kept for a few seconds like the extension's poll. A job page needs the others fresh.
-  // An answer draft is not a run of this panel (it has its own lane and routes, and no button here), so it gets no entry.
-  if (!running) for (const kind of RUN_KINDS.filter((k) => k !== "answer")) available[kind] = kind === "doctor" ? await cachedAvailability(kind, cfg) : await availability(kind, cfg, hintJob);
+  // An answer draft and a form plan are not runs of this panel (each has its own lane and routes, and no button here), so they get no entry.
+  if (!running) for (const kind of RUN_KINDS.filter((k) => k !== "answer" && k !== "form-plan")) available[kind] = kind === "doctor" ? await cachedAvailability(kind, cfg) : await availability(kind, cfg, hintJob);
   return jsonResponse({ ok: true, status, runs, availability: running ? null : available, find_modes: running ? null : await findAvailability(cfg, hintJob) });
 }
 
@@ -151,6 +152,6 @@ export async function handleLinkCheck(req: Request, cfg: LocalConfig): Promise<R
   const data = await getData();
   const found = data.jobs.find((j) => j.id === job);
   if (!found) return jsonResponse({ ok: false, error: "job not found" }, NOT_FOUND);
-  const live = await checkLinkLive({ siteUrl: data.site_url ?? null, token: found.link_token }, { force: true });
+  const live = data.site_on === false ? SITE_OFF_LIVE : await checkLinkLive({ siteUrl: data.site_url ?? null, token: found.link_token }, { force: true });
   return jsonResponse({ ok: true, ...live });
 }

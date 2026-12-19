@@ -378,6 +378,19 @@ describe("several runs: status, cancel by run id and the batch queue", () => {
     expect(body.results[1].error).toContain("pursue or tailored");
   });
 
+  it("queue reports a job with no posting text as refused with the no-posting-text message and goes on with the next", async () => {
+    const jobs = [{ id: JOB, status: "pursue", company: "Acme", title: "VP", link_token: null, jd_empty: true }, { id: JOB_B, status: "pursue", company: "Acme", title: "VP", link_token: null, jd_empty: false }];
+    setJfRunner(async (args) => ({ code: 0, stdout: args[0] === "local-data" ? JSON.stringify({ generated_at: "2026-10-25T00:00:00+00:00", enums: { statuses: [], channels: [], apply_methods: [] }, site_url: null, jobs, contacts: [], bank: [], candidates: [], ignored: [] }) : "", stderr: "" }));
+    resetDataCache();
+    r.configure({ stdout: resultJson(), sleepMs: 30_000 });
+    const res = await handleRunQueue(post("/api/run/queue", { jobs: [JOB, JOB_B] }), r.cfg);
+    const body = (await res.json()) as { results: { job: string; state: string; error?: string }[] };
+    expect(body.results).toEqual([
+      { job: JOB, state: "refused", error: "This job has no posting text yet: paste the posting into its jd.md (or run /jf-find-jobs linkedin), then press Generate." },
+      { job: JOB_B, state: "running" },
+    ]);
+  });
+
   it("dismiss forgets a finished run, and leaves an active run, an unknown id and a second dismiss alone", async () => {
     await startTwo();
     const [newest, older] = (await statusOf()).runs;
@@ -562,6 +575,18 @@ describe("POST /api/link-check", () => {
     await handleLinkCheck(post("/api/link-check", { job: JOB }), r.cfg);
     expect(fetchMock).toHaveBeenCalledTimes(4); // Check again bypasses the cache
     expect(JSON.stringify(fetchMock.mock.calls.map((c) => c[1]))).toContain("HEAD");
+  });
+
+  it("site off: says the site is off and makes no request, even for a job that still has a link", async () => {
+    const token = "tok-0123456789abcdefghijklmnopqrstuv";
+    const data = JSON.stringify({ ...JSON.parse(localData("tailored", { link_token: token })), site_on: false });
+    setJfRunner(async () => ({ code: 0, stdout: data, stderr: "" }));
+    const fetchMock = vi.fn(async () => ({ status: 200, headers: { get: () => "text/html" } }));
+    vi.stubGlobal("fetch", fetchMock);
+    resetDataCache();
+    const res = await handleLinkCheck(post("/api/link-check", { job: JOB }), r.cfg);
+    expect(await res.json()).toEqual({ ok: true, live: false, reason: "the case-study site is off" });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("says no link yet for a job without one, and 404 for an unknown job", async () => {

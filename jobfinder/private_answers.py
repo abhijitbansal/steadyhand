@@ -28,6 +28,13 @@ FOLDER_MODE = 0o700
 FILE_MODE = 0o600
 
 
+# "I have no figure": the person's explicit choice, recorded beside the figures. A key `_no_figure.<comp entry key>` holding `yes`.
+# It carries no secret. It stands in for the figure only where a scan needs one (the scans then run with nothing to match, by choice,
+# never silently), and a saved figure always wins over it.
+DECLINED_PREFIX = "_no_figure."
+DECLINED_VALUE = "yes"
+
+
 class PrivateAnswersError(BankError):
     """The private answers file is unusable (bad shape, unreadable). jf exit code 2."""
 
@@ -37,8 +44,9 @@ class PrivateAnswersMissing(PrivateAnswersError):
 
 
 MISSING_MESSAGE = (
-    f"the private answers file is missing or lacks the comp key ({SYMBOLIC_PATH}); add the comp figure there, "
-    "or run jf bank privatize-comp on a bank that still holds it"
+    f"the private answers file is missing or lacks the comp key ({SYMBOLIC_PATH}); the person types "
+    "`uv run jf bank set-comp` (their figure) or `uv run jf bank set-comp --none` (no figure) in their own terminal window, "
+    "or runs jf bank privatize-comp on a bank that still holds it"
 )
 UNUSABLE_MESSAGE = (
     f"the private answers file is unusable ({SYMBOLIC_PATH}); fix it: a YAML mapping of bank key to a text value"
@@ -132,6 +140,15 @@ def load_or_empty() -> dict[str, str]:
         return load()
     except PrivateAnswersMissing:
         return {}
+
+
+def declined(held: dict[str, str], key: str) -> bool:
+    """True when `held` records that the person has no figure for bank entry `key`. A figure under the key itself outranks it."""
+    return held.get(DECLINED_PREFIX + key) == DECLINED_VALUE
+
+
+def without_declined(held: dict[str, str], key: str) -> dict[str, str]:
+    return {name: value for name, value in held.items() if name != DECLINED_PREFIX + key}
 
 
 def save(mapping: dict[str, str]) -> Path:

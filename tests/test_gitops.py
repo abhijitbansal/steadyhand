@@ -681,6 +681,25 @@ def test_commit_refuses_a_file_that_holds_the_comp_figure_and_names_only_the_pat
     assert git(repo, "rev-parse", "HEAD") == head  # nothing was committed
 
 
+@pytest.mark.parametrize("name, text", [
+    ("plan.json", f'{{"rows": [{{"reason": "about {FIGURE}"}}]}}\n'),
+    ("user.json", f'{{"answers": {{"f1": "{FIGURE}"}}}}\n'),
+    ("draft-1.md", f"I would want {FIGURE} a year.\n"),
+    ("draft-1.user.md", f"I would want $7,391,846 a year.\n"),
+    ("values.json", f'{{"rows": [{{"value": "{FIGURE}"}}]}}\n'),
+    ("request.json", f'{{"fields": [{{"label": "Is {FIGURE} fine?"}}]}}\n'),
+])
+def test_commit_scan_covers_form_plans(repo, private_answers_file, name, text):
+    head = comp_workspace(repo, private_answers_file)
+    path = f"tracker/jobs/a/form-plans/1/{name}"  # the folder is gitignored; a force-added file still meets the scan
+    write(repo, path, text)
+    with pytest.raises(gitops.Refusal) as caught:
+        gitops.commit(repo, [path], "record the application")
+    message = str(caught.value)
+    assert path in message and FIGURE not in message and "7,391,846" not in message
+    assert git(repo, "rev-parse", "HEAD") == head
+
+
 def test_commit_one_clean_and_one_dirty_path_refuses_the_whole_commit(repo, private_answers_file):
     head = comp_workspace(repo, private_answers_file)
     write(repo, "tracker/jobs/a/job.md", "edited\n")

@@ -46,6 +46,26 @@
       }
     ]
   },
+  "pursuing": {
+    "title": "Pursuing",
+    "what": "Jobs you are working toward an application, one card each: Needs documents (status pursue) and Docs ready (status tailored), neither applied for yet. A card shows the company, the role, a chip with the follow-up state or what the job needs next, how the job was found, and the next step with its date. A job with a documents run going or waiting says Drafting documents. Overdue cards come first, then Docs ready, then Needs documents, each by score. A card that is also due now says so.",
+    "from": "The tracker on this machine, read when the page loads. Drafting documents comes from the manager's own runs. Starting Generate on a scored job moves it to Pursuing first, and the job's history records the move with the note auto: documents started.",
+    "actions": [
+      {
+        "name": "All, Needs documents, Docs ready",
+        "does": "Chips with a count each. Pressing one shows only the cards of that stage; All shows every card."
+      },
+      {
+        "name": "Company name",
+        "does": "Opens that job's own page, where Generate drafts the documents and Approve documents finishes them."
+      },
+      {
+        "name": "Case-study page",
+        "does": "When the job has a case-study link and the site address is set, a link on the card opens the company's case-study page in a new tab. The link carries a preview marker.",
+        "never": "Never counts as a visit in the link counts."
+      }
+    ]
+  },
   "applied": {
     "title": "Applied",
     "what": "Jobs whose status is applied and that are waiting to hear back. The first six cards are always shown; the rest sit behind Show all. A card has the company, the role, a chip with the follow-up state, the day applied, how the job was found, and the next step with its date. When you record an application, a follow-up reminder is set for seven days later.",
@@ -68,8 +88,8 @@
   },
   "tailor-batch": {
     "title": "Generate documents",
-    "what": "The jobs you are pursuing or have already tailored (and not applied to), best score first, each with a checkbox and its status. Tick the jobs you want drafts for and press the button: Claude drafts a resume, a cover letter and a case study for each one. A tailored job is redrafted: its current drafts are replaced and you approve the documents again. Three jobs are drafted at once and the rest wait in a queue. The run panel shows each job's progress and cost.",
-    "from": "The tracker on this machine, read when the page loads. The block is absent when no job has the status pursue or tailored without an application date.",
+    "what": "The jobs that are scored, pursuing or already tailored (and not applied to), best score first, each with a checkbox and its status. Tick the jobs you want drafts for and press the button: Claude drafts a resume and a cover letter for each one, and a case study when the case-study site is on. A scored job is moved to Pursuing first, and its history records the move with the note auto: documents started. A tailored job is redrafted: its current drafts are replaced and you approve the documents again. Three jobs are drafted at once and the rest wait in a queue. The run panel shows each job's progress and cost.",
+    "from": "The tracker on this machine, read when the page loads. The block is absent when no job has the status scored, pursue or tailored without an application date.",
     "actions": [
       {
         "name": "Checkbox",
@@ -84,7 +104,7 @@
   },
   "pipeline": {
     "title": "Pipeline",
-    "what": "Jobs that are found, scored, pursued or tailored but not applied for yet, best score first. Skipped jobs are not listed; a line under the list says how many are hidden. Ten rows show at first. Each row shows the company, the role, the stage and status, the score, how the job was found and the next step.",
+    "what": "Jobs that are found or scored and not being pursued yet, best score first. Skipped jobs are not listed; a line under the list says how many are hidden. Ten rows show at first. Each row shows the company, the role, the stage and status, the score, how the job was found and the next step.",
     "from": "The tracker on this machine, read when the page loads. The score is the one saved in each job's file.",
     "actions": [
       {
@@ -185,7 +205,7 @@
     "actions": [
       {
         "name": "Generate resume and cover letter",
-        "does": "Shown in the Documents step while the job is Pursuing. After a confirmation, Claude drafts the resume, cover letter, case study, claims and link intro in the job's folder. It takes a few minutes, you can leave the page, and it uses your Claude usage. Draft files then appear as links you can open and read.",
+        "does": "Shown in the Documents step while the job is scored or Pursuing (a scored job moves to Pursuing when the run starts). After a confirmation, Claude drafts the resume, cover letter and claims in the job's folder, and the case study and link intro when the case-study site is on. It takes a few minutes, you can leave the page, and it uses your Claude usage. Draft files then appear as links you can open and read.",
         "never": "Never sends, publishes or commits anything."
       },
       {
@@ -194,7 +214,7 @@
       },
       {
         "name": "Approve documents",
-        "does": "Shown when every draft file is in the folder. After a confirmation it checks the draft against the leak guard, creates the company's case-study link, renders the resume PDF and the plain-text cover letter, and sets the job to tailored. The link goes live only after you merge this branch and it deploys.",
+        "does": "Shown when every draft file is in the folder (four files when the case-study site is off). After a confirmation it checks the draft against the leak guard, creates the company's case-study link when the case-study site is on (site_url in profile/owner.yaml), renders the resume PDF and the plain-text cover letter, and sets the job to tailored. The link goes live only after you merge this branch and it deploys. With the site off it renders the PDFs only and nothing is published.",
         "never": "Never commits or pushes."
       },
       {
@@ -214,7 +234,7 @@
       },
       {
         "name": "Move to the next stage",
-        "does": "Sets the next status for the stage. For a found job that is not scored yet it stays off, with a note to score it first. From Interviewing it becomes Close this job, a menu where you choose how it ended. From Pursuing it stays off, because the application is recorded from the browser panel after you submit it."
+        "does": "Sets the next status for the stage. For a found job that is not scored yet it stays off, with a note to score it first. From Interviewing it becomes Close this job, a menu where you choose how it ended. For a pursued job it stays off until the documents are approved. For a tailored job it gives way to Submitted it? Record it and move to Applied, which records the files you sent and then moves the job; the browser panel records the same way."
       },
       {
         "name": "Change stage",
@@ -225,7 +245,7 @@
   "comments": {
     "title": "Comments",
     "what": "Your own notes on this job, newest first, saved on their own without moving the stage. A comment can run to several lines, up to 2000 characters, and works on any job, closed ones included.",
-    "from": "Comment entries in the history kept in the job's file in the tracker on this machine. An amount of money in a comment is hidden when it is shown. After you commit, push and the change is merged and deployed, the hosted dashboard lists the same comments in the job's details.",
+    "from": "Comment entries in the history kept in the job's file in the tracker on this machine. An amount of money in a comment is hidden when it is shown. When the case-study site is on, after you commit, push and the change is merged and deployed, the hosted dashboard lists the same comments in the job's details.",
     "actions": [
       {
         "name": "Save comment",
@@ -250,7 +270,7 @@
   },
   "application": {
     "title": "Application",
-    "what": "How to open this job's application, and the link it opens. Apply shows for jobs that are found, scored, pursued or tailored. Under it, the link Apply opens is written out with where it came from: the posting, recorded at submission, set by you, saved by the browser panel, or found by search and confirmed by you. A form link is used for the Ashby and Lever boards; any other site opens the posting itself.",
+    "what": "How to open this job's application, the posting links on file, and the link Apply opens. The posting links can include LinkedIn addresses; each opens in a new tab when it is a web address, and anything else is shown as text. Apply shows for jobs that are found, scored, pursued or tailored. Under it, the link Apply opens is written out with where it came from: the posting, recorded at submission, set by you, saved by the browser panel, or found by search and confirmed by you. A form link is used for the Ashby and Lever boards; any other site opens the posting itself.",
     "from": "The job's application link and posting links in its file in the tracker on this machine. A link that Claude found by search is stored as a suggestion until you confirm it.",
     "actions": [
       {
@@ -268,7 +288,7 @@
       },
       {
         "name": "Find application link",
-        "does": "Shown when every posting link is on LinkedIn. After a confirmation, Claude searches the web for the role's own page on the company's site and is told to open at most ten pages. It uses your Claude usage and only suggests a link, which you confirm here.",
+        "does": "Shown when every posting link is on LinkedIn. After a confirmation, Claude searches the web for the role's own page on the company's site and is told to open at most ten pages. It uses your Claude usage and only suggests a link, which you confirm here or in the Claude runs panel. The page re-reads itself when the run ends. When it finds no link it says so, and how to take the address from LinkedIn's Apply button.",
         "never": "Never opens LinkedIn."
       }
     ]
@@ -344,17 +364,6 @@
       }
     ]
   },
-  "posting-links": {
-    "title": "Posting links",
-    "what": "The web addresses of the job posting that are on file for this job, one per line. They can include LinkedIn addresses.",
-    "from": "The job's file in the tracker on this machine.",
-    "actions": [
-      {
-        "name": "Link",
-        "does": "Opens the address in a new tab when it is a web address; anything else is shown as text."
-      }
-    ]
-  },
   "queue": {
     "title": "Queue",
     "what": "Jobs that are Pursuing or tailored, best score first, each one ready for an application. A card shows the company, the role, the stage and status, the score and how the job was found. The whole card opens the job's page.",
@@ -366,7 +375,7 @@
       },
       {
         "name": "Find application link",
-        "does": "Shown on a card whose posting links are all on LinkedIn. After a confirmation, Claude searches the web for the role's own page, is told to open at most ten pages, and only suggests a link, which you confirm on the job's page. It uses your Claude usage.",
+        "does": "Shown on a card whose posting links are all on LinkedIn. After a confirmation, Claude searches the web for the role's own page, is told to open at most ten pages, and only suggests a link, which you confirm on the job's page; the card says when one is waiting. When it finds none, the card says so, and how to take the address from LinkedIn's Apply button. It uses your Claude usage.",
         "never": "Never opens LinkedIn."
       }
     ]
@@ -485,7 +494,7 @@
   },
   "doctor": {
     "title": "Doctor",
-    "what": "A readiness check for this machine and workspace. The free checks cover the tools (uv, Node, git, Python, Chrome, Claude Code), whether the workspace is the repository and which branch it is on, the GitHub login, the pull request and the last deploy, the Cloudflare deploy switch and secrets, whether the browser extension is installed, current and paired, the case-study links, tracker validation, the answer bank and its entries, the profile files, and today's use of panel runs. Each row has a status (OK, Warning, Failing or Not checked), a detail, what it is used for and what to do. A second part tests Claude and Gmail.",
+    "what": "A readiness check for this machine and workspace. The free checks cover the tools (uv, Node, git, Python, Chrome, Claude Code), whether the workspace is the repository and which branch it is on, the GitHub login, the pull request and the last deploy, the Cloudflare deploy switch and secrets, whether the browser extension is installed, current and paired, the case-study links (the last deploy, the Cloudflare setup and the case-study links are one OK row each when the case-study site is off), tracker validation, the answer bank and its entries, the profile files, and today's use of panel runs. Each row has a status (OK, Warning, Failing or Not checked), a detail, what it is used for and what to do. A second part tests Claude and Gmail.",
     "from": "The free checks run on this machine when the page loads and again on Check again. A check that throws or takes longer than its limit shows as Not checked. The Claude and Gmail result is the last saved one.",
     "actions": [
       {

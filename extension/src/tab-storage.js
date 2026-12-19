@@ -16,6 +16,7 @@ export const SESSIONS = "tabSessions";
 export const AUTO_SCAN = "autoScan";
 export const SNAPSHOTS = "recordSnapshots";
 export const WATCHERS = "submitWatch";
+export const FORM_PLANS = "formPlans";
 
 const LOCK_NAME = "jf-tab-storage";
 

@@ -43,10 +43,10 @@ function render(jobs: SharedJob[], tier: "owner" | "shared" = "shared", ownerSlo
 }
 
 describe("MissionControlView", () => {
-  it("orders the page: header, stats, Needs action now, In progress, Applied, Pipeline, then the folds", () => {
+  it("orders the page: header, stats, Needs action now, In progress, Applied, Pursuing, Pipeline, then the folds", () => {
     const html = render([job("a")]);
     const at = (needle: string) => html.indexOf(needle);
-    const order = ['class="page-head"', 'data-testid="kpis"', 'data-testid="needs-action"', 'data-testid="in-progress"', 'data-testid="applied-cards"', 'data-testid="pipeline"', 'data-testid="all-jobs"', 'data-testid="charts"'];
+    const order = ['class="page-head"', 'data-testid="kpis"', 'data-testid="needs-action"', 'data-testid="in-progress"', 'data-testid="applied-cards"', 'data-testid="pursuing"', 'data-testid="pipeline"', 'data-testid="all-jobs"', 'data-testid="charts"'];
     for (const needle of order) expect(at(needle), needle).toBeGreaterThan(-1);
     expect(order.map(at)).toEqual([...order.map(at)].sort((x, y) => x - y));
   });
@@ -56,7 +56,7 @@ describe("MissionControlView", () => {
     const strip = html.slice(html.indexOf('data-testid="kpis"'), html.indexOf('data-testid="needs-action"'));
     expect(strip).toContain("<strong>3</strong><span>active</span>");
     expect(strip).not.toContain("<span>applied</span>");
-    const applied = html.slice(html.indexOf('data-testid="applied-cards"'), html.indexOf('data-testid="pipeline"'));
+    const applied = html.slice(html.indexOf('data-testid="applied-cards"'), html.indexOf('data-testid="pursuing"'));
     expect(applied).toContain('<span class="count">1</span>');
   });
 
@@ -66,7 +66,7 @@ describe("MissionControlView", () => {
       job("today", { company: "Todayco", status: "interview", next_action_due: TODAY }),
       job("soon", { company: "Soonco", next_action_due: "2026-10-22" }),
     ]);
-    const lower = html.slice(html.indexOf('data-testid="in-progress"'), html.indexOf('data-testid="pipeline"'));
+    const lower = html.slice(html.indexOf('data-testid="in-progress"'), html.indexOf('data-testid="pursuing"'));
     expect((lower.match(/data-testid="also-needs-action"/g) ?? []).length).toBe(2);
     expect(lower.indexOf("Soonco")).toBeGreaterThan(-1);
     expect(html).toContain(">due today<");
@@ -77,33 +77,33 @@ describe("MissionControlView", () => {
 
   it("the owner's statusLabel words every status chip on the page (Pipeline, cards, All jobs, Past); the shared view keeps the raw status", () => {
     const jobs = [
-      job("p", { status: "pursue", applied_on: null, next_action_due: null }),
+      job("p", { status: "scored", applied_on: null, next_action_due: null }),
       job("c", { status: "interview", next_action_due: null }),
       job("a", { status: "applied", next_action_due: null }),
       job("r", { status: "rejected", next_action_due: null }),
     ];
     const label = (status: string) => `Stage ${status}`;
     const owner = render(jobs, "owner", undefined, undefined, undefined, undefined, { statusLabel: label });
-    for (const status of ["pursue", "interview", "applied", "rejected"]) expect(owner).toContain(`>Stage ${status}<`);
-    expect(owner.slice(owner.indexOf('data-testid="pipeline"'), owner.indexOf('data-testid="all-jobs"'))).toContain(">Stage pursue<");
+    for (const status of ["scored", "interview", "applied", "rejected"]) expect(owner).toContain(`>Stage ${status}<`);
+    expect(owner.slice(owner.indexOf('data-testid="pipeline"'), owner.indexOf('data-testid="all-jobs"'))).toContain(">Stage scored<");
     expect(owner.slice(owner.indexOf('data-testid="past-jobs"'), owner.indexOf('data-testid="charts"'))).toContain(">Stage rejected<");
-    expect(owner).not.toContain(">pursue<");
+    expect(owner).not.toContain(">scored<");
     expect(owner).not.toContain(">interview<");
     const shared = render(jobs, "shared", undefined, undefined, undefined, undefined, { statusLabel: label });
     expect(shared).not.toContain("Stage ");
-    expect(shared).toContain(">pursue<");
+    expect(shared).toContain(">scored<");
   });
 
   it("the owner view shows how each job was found on its row and card; the shared view shows nothing even when sources are passed", () => {
     const jobs = [
-      job("p", { status: "pursue", applied_on: null, next_action_due: null }),
+      job("p", { status: "scored", applied_on: null, next_action_due: null }),
       job("a", { status: "applied", next_action_due: null }),
     ];
     const sources = { p: ["linkedin-alert", "ats"], a: ["referral"] };
     const owner = render(jobs, "owner", undefined, undefined, undefined, undefined, { sources });
     const pipeline = owner.slice(owner.indexOf('data-testid="pipeline"'), owner.indexOf('data-testid="all-jobs"'));
     expect(pipeline).toContain(">LinkedIn job alert +1<");
-    const applied = owner.slice(owner.indexOf('data-testid="applied-cards"'), owner.indexOf('data-testid="pipeline"'));
+    const applied = owner.slice(owner.indexOf('data-testid="applied-cards"'), owner.indexOf('data-testid="pursuing"'));
     expect(applied).toContain(">Referral<");
     expect(owner.slice(owner.indexOf('data-testid="all-jobs"'), owner.indexOf('data-testid="charts"'))).toContain(">Referral<");
     const shared = render(jobs, "shared", undefined, undefined, undefined, undefined, { sources });
@@ -114,8 +114,8 @@ describe("MissionControlView", () => {
   it("the header carries the date and a one-line summary", () => {
     const html = render([job("late", { next_action_due: "2026-10-15" }), job("b", { status: "interview" }), job("c", { status: "pursue", applied_on: null, next_action_due: null })]);
     expect(html).toContain("Wednesday 21 October 2026");
-    expect(html).toContain("1 follow-up needs action now, 2 active applications, 1 in the pipeline.");
-    expect(summaryLine(0, 1, 0)).toBe("Nothing needs action now, 1 active application, 0 in the pipeline.");
+    expect(html).toContain("1 follow-up needs action now, 2 active applications, 1 pursuing, 0 in the pipeline.");
+    expect(summaryLine(0, 1, 0, 0)).toBe("Nothing needs action now, 1 active application, 0 pursuing, 0 in the pipeline.");
   });
 
   it("Needs action now lists only what is overdue or due today", () => {
@@ -131,7 +131,7 @@ describe("MissionControlView", () => {
     const mid = html.indexOf('data-testid="applied-cards"');
     expect(html.slice(html.indexOf('data-testid="in-progress"'), mid)).toContain("Screenco");
     expect(html.slice(html.indexOf('data-testid="in-progress"'), mid)).not.toContain("Applyco");
-    expect(html.slice(mid, html.indexOf('data-testid="pipeline"'))).toContain("Applyco");
+    expect(html.slice(mid, html.indexOf('data-testid="pursuing"'))).toContain("Applyco");
   });
 
   it("shows Nothing applied yet for an empty list", () => {
@@ -152,9 +152,9 @@ describe("MissionControlView", () => {
     expect(render([job("a")], "owner", "SECRET-OWNER-SLOT")).toContain("SECRET-OWNER-SLOT");
   });
 
-  it("linksSlot renders between Applied and Pipeline for the owner and is absent for shared", () => {
+  it("linksSlot renders between Pursuing and Pipeline for the owner and is absent for shared", () => {
     const owner = render([job("a")], "owner", undefined, "SECRET-LINKS-SLOT");
-    expect(owner.indexOf('data-testid="applied-cards"')).toBeLessThan(owner.indexOf("SECRET-LINKS-SLOT"));
+    expect(owner.indexOf('data-testid="pursuing"')).toBeLessThan(owner.indexOf("SECRET-LINKS-SLOT"));
     expect(owner.indexOf("SECRET-LINKS-SLOT")).toBeLessThan(owner.indexOf('data-testid="pipeline"'));
     expect(render([job("a")], "shared", undefined, "SECRET-LINKS-SLOT")).not.toContain("SECRET-LINKS-SLOT");
   });
@@ -239,6 +239,44 @@ describe("MissionControlView", () => {
   });
 });
 
+describe("Pursuing section", () => {
+  const pursuingJobs = [
+    job("p", { status: "pursue", company: "Pursueco", applied_on: null, next_action_due: null }),
+    job("t", { status: "tailored", company: "Tailoredco", applied_on: null, next_action_due: null }),
+    job("s", { status: "scored", company: "Scoredco", applied_on: null, next_action_due: null }),
+  ];
+  const section = (html: string) => html.slice(html.indexOf('data-testid="pursuing"'), html.indexOf('data-testid="pipeline"'));
+
+  it("holds pursue and tailored jobs between Applied and Pipeline, with their reasons; scored stays in Pipeline", () => {
+    const html = render(pursuingJobs);
+    expect(section(html)).toContain("Pursueco");
+    expect(section(html)).toContain("Tailoredco");
+    expect(section(html)).not.toContain("Scoredco");
+    expect(section(html)).toContain(">Needs documents<");
+    expect(section(html)).toContain(">Docs ready, apply next<");
+    expect(html.slice(html.indexOf('data-testid="pipeline"'), html.indexOf('data-testid="all-jobs"'))).toContain("Scoredco");
+  });
+
+  it("an empty Pursuing renders an empty line and zero counts", () => {
+    const html = render([job("a")]);
+    expect(section(html)).toContain("Nothing is being pursued yet.");
+  });
+
+  it("the owner sees Drafting documents for a job with a run; the shared tier never does, even when drafting is passed", () => {
+    const drafting = new Set(["p"]);
+    expect(section(render(pursuingJobs, "owner", undefined, undefined, undefined, undefined, { drafting }))).toContain(">Drafting documents<");
+    expect(render(pursuingJobs, "shared", undefined, undefined, undefined, undefined, { drafting })).not.toContain("Drafting documents");
+  });
+
+  it("the shared tier renders no case link on a Pursuing card even when cardLinks is passed; the owner tier does", () => {
+    const LINK = "/c/FakeCardToken_aaaaaaaaaa?preview=1";
+    const shared = render(pursuingJobs, "shared", undefined, undefined, { t: LINK });
+    expect(section(shared)).not.toContain("Case-study page");
+    const owner = render(pursuingJobs, "owner", undefined, undefined, { t: LINK });
+    expect(section(owner)).toContain("Case-study page");
+  });
+});
+
 describe("All jobs and Past", () => {
   const many = (n: number, over: Partial<SharedJob> = {}) => Array.from({ length: n }, (_, i) => job(`m${i}`, { company: `Firm ${String(i).padStart(2, "0")}`, score: 90 - i, ...over }));
   const fold = (html: string, id: string) => {
@@ -298,7 +336,7 @@ describe("All jobs and Past", () => {
   });
 
   it("the pipeline is open, ten at a time", () => {
-    const html = render(many(12, { status: "pursue" }));
+    const html = render(many(12, { status: "scored" }));
     const pipe = html.slice(html.indexOf('data-testid="pipeline"'), html.indexOf("</section>", html.indexOf('data-testid="pipeline"')));
     expect((pipe.match(/class="row"/g) ?? []).length).toBe(10);
     expect(pipe).toContain("Show 2 more");

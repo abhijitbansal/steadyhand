@@ -32,7 +32,7 @@ const GOOD: Explainer = {
 describe("explainers: coverage of the shared sections", () => {
   it("finds the sections it is meant to guard (a scan that finds none would pass for nothing)", () => {
     expect(sectionIds()).toEqual([
-      "all-jobs", "applied", "case-links", "contacts", "data", "dismissed", "in-progress", "job-detail", "link-activity", "link-analytics", "needs-action", "past", "pipeline", "visits",
+      "all-jobs", "applied", "case-links", "contacts", "data", "dismissed", "in-progress", "job-detail", "link-activity", "link-analytics", "needs-action", "past", "pipeline", "pursuing", "visits",
     ]);
   });
 

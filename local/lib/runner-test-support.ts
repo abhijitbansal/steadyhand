@@ -38,6 +38,11 @@ if (process.env.JF_RUN_ANSWER) {
   fs.mkdirSync(path.join(dir, "answers"), { recursive: true });
   fs.writeFileSync(path.join(dir, "answers", process.env.JF_RUN_JOB + "-" + process.env.JF_RUN_ANSWER + ".json"), JSON.stringify({ argv: process.argv.slice(2), env: process.env, pid: process.pid }));
 }
+if (process.env.JF_RUN_FORM_PLAN) {
+  // One record per form-plan run, the same way.
+  fs.mkdirSync(path.join(dir, "form-plans"), { recursive: true });
+  fs.writeFileSync(path.join(dir, "form-plans", process.env.JF_RUN_JOB + "-" + process.env.JF_RUN_FORM_PLAN + ".json"), JSON.stringify({ argv: process.argv.slice(2), env: process.env, pid: process.pid }));
+}
 fs.writeFileSync(path.join(dir, "argv.json"), JSON.stringify(process.argv.slice(2))); // last: "started" means everything is written
 if (cfg.grandchild) {
   // A process that outlives its parent unless the whole group is signalled (stands in for uv, Chrome, an MCP server).
@@ -93,6 +98,7 @@ export function rig(): Rig {
   mkdirSync(path.join(repo, "scripts", "hooks"), { recursive: true });
   copyFileSync(path.join(REPO_ROOT, "scripts", "hooks", "runner_bash_guard.py"), path.join(repo, "scripts", "hooks", "runner_bash_guard.py"));
   copyFileSync(path.join(REPO_ROOT, "scripts", "hooks", "runner_find_guard.py"), path.join(repo, "scripts", "hooks", "runner_find_guard.py")); // the hook loads the find-jobs rules from beside itself
+  copyFileSync(path.join(REPO_ROOT, "scripts", "hooks", "runner_form_plan_guard.py"), path.join(repo, "scripts", "hooks", "runner_form_plan_guard.py")); // and the form-plan rules
   mkdirSync(path.join(repo, "jobfinder"), { recursive: true });
   copyFileSync(path.join(REPO_ROOT, "jobfinder", "employer.py"), path.join(repo, "jobfinder", "employer.py")); // the hook loads the one current-employer predicate from here
   copyFileSync(path.join(REPO_ROOT, "jobfinder", "archetypes.py"), path.join(repo, "jobfinder", "archetypes.py")); // and the archetype rule
@@ -122,13 +128,13 @@ export function rig(): Rig {
 
 /** `jf local-data` output with one job in the given status. */
 export const localData = (status = "pursue", extra: Record<string, unknown> = {}, transitions?: Record<string, string[]>) => JSON.stringify({
-  generated_at: "2026-10-25T00:00:00+00:00", enums: { statuses: [], channels: [], apply_methods: [], ...(transitions ? { transitions } : {}) }, site_url: null,
+  generated_at: "2026-10-25T00:00:00+00:00", enums: { statuses: [], channels: [], apply_methods: [], ...(transitions ? { transitions } : {}) }, site_url: null, owner: { display_name: "Jordan Example", file_stem: "Jordan-Example" },
   jobs: [{ id: JOB, status, company: "Acme", title: "VP", link_token: null, ...extra }], contacts: [], bank: [], candidates: [], ignored: [],
 });
 
 /** `jf local-data` output with several jobs (each in the given status, company "Acme" and title "VP" unless given); `localData` keeps its one-job shape. */
 export const localDataJobs = (jobs: ReadonlyArray<{ id: string; status?: string; company?: string; title?: string }>) => JSON.stringify({
-  generated_at: "2026-10-25T00:00:00+00:00", enums: { statuses: [], channels: [], apply_methods: [] }, site_url: null,
+  generated_at: "2026-10-25T00:00:00+00:00", enums: { statuses: [], channels: [], apply_methods: [] }, site_url: null, owner: { display_name: "Jordan Example", file_stem: "Jordan-Example" },
   jobs: jobs.map((j) => ({ id: j.id, status: j.status ?? "pursue", company: j.company ?? "Acme", title: j.title ?? "VP", link_token: null })), contacts: [], bank: [], candidates: [], ignored: [],
 });
 
@@ -166,6 +172,46 @@ export function answerJf(options: { jobs?: readonly string[]; statusOf?: (job: s
     return options.other ? options.other(args, opts) : { code: 0, stdout: "", stderr: "" };
   };
   return { runner, requests };
+}
+
+/** What the fake `claude` saw of one form-plan run (its argv, environment and pid), from the record it wrote when it started. */
+export const formPlanRecord = (r: Rig, job: string, n: number): { argv: string[]; env: Record<string, string>; pid: number } =>
+  JSON.parse(r.read(path.join("form-plans", `${job}-${n}.json`)));
+
+/** True once the fake `claude` has started the form-plan run of this job and number. */
+export const formPlanStarted = (r: Rig, job: string, n: number): boolean => existsSync(path.join(r.dir, "form-plans", `${job}-${n}.json`));
+
+export interface FormPlanJf {
+  runner: JfRunner;
+  /** Every `jf form-plan request` call: its arguments, what came on stdin and the door. */
+  requests: { args: string[]; stdin: string | undefined; via: string | undefined }[];
+  /** Every `jf form-plan status` call (the check after a run ends). */
+  statuses: string[][];
+}
+
+/**
+ * A `jf` for the form-plan tests: `form-plan request` mints the next number of the job and records the call; `form-plan status` is recorded; `local-data` lists
+ * these jobs in the status `statusOf` gives (default tailored); anything else is `other` (default: nothing printed, exit 0). The real `jf` is never run.
+ */
+export function formPlanJf(options: { jobs?: readonly string[]; statusOf?: (job: string) => string; other?: JfRunner; refuse?: string; code?: number } = {}): FormPlanJf {
+  const jobs = options.jobs ?? [JOB];
+  const statusOf = options.statusOf ?? (() => "tailored");
+  const minted = new Map<string, number>();
+  const requests: FormPlanJf["requests"] = [];
+  const statuses: FormPlanJf["statuses"] = [];
+  const runner: JfRunner = async (args, opts) => {
+    if (args[0] === "form-plan" && args[1] === "request") {
+      requests.push({ args: [...args], stdin: opts?.stdin, via: opts?.via });
+      if (options.refuse !== undefined) return { code: options.code ?? 2, stdout: "", stderr: `error: ${options.refuse}\n` };
+      const n = (minted.get(args[2]) ?? 0) + 1;
+      minted.set(args[2], n);
+      return { code: 0, stdout: `${n}\n`, stderr: "" };
+    }
+    if (args[0] === "form-plan" && args[1] === "status") statuses.push([...args]);
+    if (args[0] === "local-data") return { code: 0, stdout: localDataJobs(jobs.map((id) => ({ id, status: statusOf(id) }))), stderr: "" };
+    return options.other ? options.other(args, opts) : { code: 0, stdout: "", stderr: "" };
+  };
+  return { runner, requests, statuses };
 }
 
 /** Waits until no run is running (with several runs at once, the status of one is not the answer). */

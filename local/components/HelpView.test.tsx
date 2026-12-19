@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { DoctorCheck } from "@local/lib/doctor";
-import { GETTING_STARTED } from "@local/lib/help-content";
+import { GETTING_STARTED, gettingStarted } from "@local/lib/help-content";
 import type { OnboardStep } from "@local/lib/help-data";
 import { HelpView } from "./HelpView";
 
@@ -65,11 +65,23 @@ describe("HelpView", () => {
     expect(html).toContain('data-testid="help-start"');
   });
 
-  it("the guide gets a found job to Generate, says who opens the pull request, and finishes pairing", () => {
+  it("the guide gets a scored job to Generate, says who opens the pull request, and finishes pairing", () => {
     const html = render();
-    expect(html).toMatch(/move it to Pursue/i);
+    expect(html).toMatch(/moves to Pursuing by itself/i);
     expect(html).toMatch(/Ask an agent to open the pull request/);
     expect(html).toMatch(/press Pair in the extension panel/);
+  });
+
+  it("with the case-study site off the guide says nothing about a case page, a link or a deploy, and keeps every other step", () => {
+    const off = render({ siteOn: false });
+    for (const words of ["Case page", "case-study", "deploy", "Publish the link"]) expect(off, words).not.toContain(words);
+    for (const words of ["Approve documents", "Commit and push", "Fill and attach", "Mark applied", "<code>/jf-start</code>"]) expect(off, words).toContain(words);
+    expect(off).toMatch(/Ask an agent to open the pull request/);
+    expect(gettingStarted(false)).toHaveLength(GETTING_STARTED.length);
+    expect(gettingStarted(false)[3].title).toBe("Run /jf-start");
+    const on = render({ siteOn: true });
+    expect(on).toContain("The case-study link goes live after the deploy.");
+    expect(render()).toBe(on); // siteOn left out reads as on
   });
 
   it("says the results can be a minute old", () => {

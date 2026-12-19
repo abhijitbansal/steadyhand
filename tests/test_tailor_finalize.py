@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from jobfinder import bank, cli, frontmatter, init_workspace, links, render, store, tailor_finalize
+from jobfinder import bank, cli, frontmatter, init_workspace, links, render, store, tailor_finalize, tailor_guard
 
 ORIGINAL_SHORT_SHA = tailor_finalize._short_sha
 ORIGINAL_HTML_TO_PDF = render.html_to_pdf
@@ -288,20 +288,20 @@ def test_an_alias_with_no_letters_is_refused(root):
 def test_resume_version_gains_the_short_commit_when_git_knows_one(root, monkeypatch):
     path = job_dir(root) / "job.md"
     doc = frontmatter.read(path)
-    doc.meta["resume_version"] = "ai-enterprise-startup"
+    doc.meta["resume_version"] = "growth-startup"
     frontmatter.write(path, doc)
     monkeypatch.setattr(tailor_finalize, "_short_sha", lambda r: "abc1234")
     assert run(root) == 0
-    assert store.read_job(job_dir(root)).meta["resume_version"] == "ai-enterprise-startup@abc1234"
+    assert store.read_job(job_dir(root)).meta["resume_version"] == "growth-startup@abc1234"
 
 
 def test_resume_version_is_left_alone_without_git(root):
     path = job_dir(root) / "job.md"
     doc = frontmatter.read(path)
-    doc.meta["resume_version"] = "ai-enterprise-startup"
+    doc.meta["resume_version"] = "growth-startup"
     frontmatter.write(path, doc)
     assert run(root) == 0
-    assert store.read_job(job_dir(root)).meta["resume_version"] == "ai-enterprise-startup"
+    assert store.read_job(job_dir(root)).meta["resume_version"] == "growth-startup"
 
 
 def test_the_only_subprocess_is_the_read_only_rev_parse_and_nothing_commits(root, monkeypatch):
@@ -311,7 +311,7 @@ def test_the_only_subprocess_is_the_read_only_rev_parse_and_nothing_commits(root
     monkeypatch.setattr(tailor_finalize, "_short_sha", ORIGINAL_SHORT_SHA)
     path = job_dir(root) / "job.md"
     doc = frontmatter.read(path)
-    doc.meta["resume_version"] = "ai-enterprise-startup"
+    doc.meta["resume_version"] = "growth-startup"
     frontmatter.write(path, doc)
     spawned = []
     real_popen = subprocess.Popen
@@ -607,6 +607,7 @@ def test_a_missing_private_answers_file_stops_finalize_instead_of_skipping_the_c
     assert run(root) == 1
     err = capsys.readouterr().err
     assert "compensation check cannot run" in err and "private-answers.yaml" in err
+    assert "uv run jf bank set-comp" in err and "their own terminal window" in err  # the message says how the person fixes it
     assert links.load_links(root) == [] and status(root) == "pursue"
 
 
@@ -639,7 +640,7 @@ def site_off(root):
 def test_with_the_site_off_no_link_is_minted_and_the_placeholder_goes(root, capsys, fake_render):
     site_off(root)
     job = job_dir(root)
-    (job / "resume.md").write_text(f"# Jordan Example\nSpringfield · jordan@example.com · {PLACEHOLDER}\n\n- Built a team from zero to 27.\n\nCase study: {PLACEHOLDER}\n")
+    (job / "resume.md").write_text(f"# Jordan Example\nSpringfield · jordan@example.com · {PLACEHOLDER}\n\n- Built a team from zero to 31.\n\nCase study: {PLACEHOLDER}\n")
     assert run(root) == 0
     out = capsys.readouterr().out
     assert links.load_links(root) == []
@@ -649,7 +650,7 @@ def test_with_the_site_off_no_link_is_minted_and_the_placeholder_goes(root, caps
     assert "Springfield · jordan@example.com\n" in resume and "Case study" not in resume
     assert "Case study" not in (job / "resume.html").read_text()
     assert (job / "cover.md").read_text().rstrip().endswith("Jordan Example")
-    assert status(root) == "tailored" and "link: none (site_url is not set)" in out
+    assert status(root) == "tailored" and "link:" not in out
 
 
 def test_with_the_site_off_a_draft_without_the_placeholder_is_fine(root, fake_render):
@@ -666,7 +667,8 @@ def test_with_the_site_off_a_placeholder_inside_a_sentence_is_a_note_naming_the_
     (job / "cover.md").write_text(f"Dear Acme AI team,\n\nI built a team from zero to 12. See how I would start at {PLACEHOLDER}.\n\nJordan Example\n")
     assert run(root) == 0
     out = capsys.readouterr().out
-    assert "note: cover.md line 3: the link placeholder sat inside a sentence and was removed; read the sentence" in out
+    assert f"note: cover.md line 3: {tailor_guard.STRIP_NOTE}" in out
+    assert "sentence" not in out.split("tailored:")[0]  # the note no longer claims a sentence: any reported line gets the same wording
     assert out.splitlines()[0].startswith("note:")  # notes first, so the manager's line cap cannot cut them
     assert "start at ." in (job / "cover.md").read_text() and PLACEHOLDER not in (job / "cover.md").read_text()
     assert "note: resume" not in out  # the header and label shapes are not sentences
@@ -675,4 +677,159 @@ def test_with_the_site_off_a_placeholder_inside_a_sentence_is_a_note_naming_the_
 def test_with_the_site_off_a_header_placeholder_gives_no_sentence_note(root, capsys, fake_render):
     site_off(root)
     assert run(root) == 0
-    assert "inside a sentence" not in capsys.readouterr().out
+    assert "read the line" not in capsys.readouterr().out
+
+
+# ---- the site is off: the case-study files are optional, nothing about the site is printed or demanded ----
+
+def drop_site_files(root):
+    for name in ("case.yaml", "link-intro.txt"):
+        (job_dir(root) / name).unlink()
+
+
+def test_with_the_site_off_finalize_needs_no_case_yaml_and_no_link_intro(root, capsys, fake_render):
+    site_off(root)
+    drop_site_files(root)
+    assert run(root) == 0
+    out = capsys.readouterr().out
+    assert status(root) == "tailored" and (job_dir(root) / PDF).is_file()
+    assert "link:" not in out  # no line about a link that does not exist
+    assert not (job_dir(root) / "case.yaml").exists() and not (job_dir(root) / "link-intro.txt").exists()
+
+
+@pytest.mark.parametrize("name", ["resume.html", "resume.md", "cover.md", "claims.md"])
+def test_with_the_site_off_the_other_draft_files_are_still_required(root, name, capsys):
+    site_off(root)
+    drop_site_files(root)
+    (job_dir(root) / name).unlink()
+    assert run(root) == 1
+    assert f"{name} is missing" in capsys.readouterr().err
+
+
+def test_with_the_site_off_a_case_yaml_that_is_there_is_still_checked(root, capsys):
+    site_off(root)
+    (job_dir(root) / "link-intro.txt").unlink()
+    path = job_dir(root) / "case.yaml"
+    path.write_text(path.read_text() + "\nwhy: 5\n")  # a bad value in a file the owner never publishes still counts when it exists
+    assert run(root) == 1
+    assert status(root) == "pursue"
+
+
+def test_with_the_site_off_a_link_intro_that_is_there_is_still_guarded(root, capsys):
+    site_off(root)
+    (job_dir(root) / "link-intro.txt").write_text("I saved $9M and want a bonus.\n")
+    assert run(root) == 1
+
+
+def test_with_the_site_on_a_missing_case_yaml_or_intro_still_refuses(root, capsys):
+    drop_site_files(root)
+    assert run(root) == 1
+    err = capsys.readouterr().err
+    assert "case.yaml is missing" in err and "link-intro.txt is missing" in err
+
+
+def test_the_git_add_hint_names_links_yaml_only_when_it_exists_or_a_link_was_minted(root, capsys):
+    site_off(root)
+    drop_site_files(root)
+    assert not (root / "tracker" / "links.yaml").exists()
+    assert run(root) == 0
+    hint = [line for line in capsys.readouterr().out.splitlines() if line.startswith("git add")][0]
+    assert "tracker/links.yaml" not in hint and hint.endswith("tracker/INDEX.md")
+
+
+def test_the_git_add_hint_names_links_yaml_when_a_link_was_minted(root, capsys):
+    assert run(root) == 0
+    assert (root / "tracker" / "links.yaml").is_file()
+    hint = [line for line in capsys.readouterr().out.splitlines() if line.startswith("git add")][0]
+    assert "tracker/links.yaml" in hint
+
+
+def test_the_git_add_hint_names_links_yaml_with_the_site_off_when_the_file_is_there(root, capsys):
+    site_off(root)
+    (job_dir(root) / "link-intro.txt").unlink()  # the old link keeps its case.yaml: validate still asks for the dossier of an active link
+    old_link(root)
+    assert run(root) == 0
+    hint = [line for line in capsys.readouterr().out.splitlines() if line.startswith("git add")][0]
+    assert "tracker/links.yaml" in hint
+
+
+OLD_TOKEN = "Tk3-_abcdefghijklmnopqr"
+
+
+def old_link(root):
+    """An active company link for the job, as it stands after the site was turned off."""
+    (root / "tracker" / "links.yaml").write_text(
+        f"links:\n- token: {OLD_TOKEN}\n  kind: company\n  job: {JOB}\n  alias: Acme AI\n  intro: x\n  created: 2026-10-03\n  revoked: null\n")
+
+
+def test_with_the_site_off_an_old_link_url_of_this_job_goes_like_the_placeholder(root, fake_render):
+    token = OLD_TOKEN
+    site_off(root)
+    (job_dir(root) / "link-intro.txt").unlink()  # the old link keeps its case.yaml: validate still asks for the dossier of an active link
+    old_link(root)
+    job = job_dir(root)
+    old = f"{SITE}/c/{token}"
+    (job / "resume.html").write_text(f'<html><body><h1>Jordan Example</h1><p>Built a team from zero to 12.</p><p class="contact">Springfield · '
+                                     f'<a href="mailto:j@example.com">j@example.com</a><br>How this application was put together: <a href="{old}">{old[8:]}</a></p></body></html>\n')
+    (job / "resume.md").write_text(f"# Jordan Example\nSpringfield · j@example.com · {old}\n\n- Built a team from zero to 12.\n")
+    (job / "cover.md").write_text(f"Dear Acme AI team,\n\nI build teams from zero.\n\nJordan Example\n{old}\n")
+    assert run(root) == 0
+    for name in ("resume.html", "resume.md", "cover.md", COVER_TXT):
+        assert token not in (job / name).read_text()
+    assert "j@example.com" in (job / "resume.html").read_text() and "Springfield · j@example.com\n" in (job / "resume.md").read_text()
+    assert token not in (job / PDF).read_text(errors="replace")
+
+
+def test_with_the_site_off_the_real_header_and_closing_paragraph_keep_the_contact_line_and_the_prose(root, capsys, fake_render):
+    site_off(root)
+    drop_site_files(root)
+    job = job_dir(root)
+    (job / "resume.html").write_text(f'<html><body><h1>Jordan Example</h1><p class="contact">Springfield · <a href="mailto:j@example.com">j@example.com</a>'
+                                     f'<br>How this application was put together: <a href="{PLACEHOLDER}">{PLACEHOLDER}</a></p><p>Built a team from zero to 12.</p></body></html>\n')
+    (job / "cover.md").write_text(f"Dear Acme AI team,\n\nI would welcome a conversation about how I could help grow. More about my work, including the system that prepared this application, is here: {PLACEHOLDER}\n\nJordan Example\n")
+    assert run(root) == 0
+    out = capsys.readouterr().out
+    html = (job / "resume.html").read_text()
+    assert 'Springfield · <a href="mailto:j@example.com">j@example.com</a></p>' in html and "How this application" not in html
+    cover = (job / "cover.md").read_text()
+    assert "I would welcome a conversation about how I could help grow. More about my work" in cover and "is here:" in cover  # not a listed label: no prose is removed
+    assert PLACEHOLDER not in cover
+    assert f"note: cover.md line 3: {tailor_guard.STRIP_NOTE}" in out  # only the link went: the owner is told to read the line
+
+
+# ---- a leftover {{CASE_LINK}} (validate's error) never blocks the Approve that removes or fills it ----
+
+def test_a_tailored_redraft_with_the_placeholder_is_finalized_with_the_site_on(root, fake_render):
+    assert run(root) == 0  # mint and fill
+    path = job_dir(root) / "resume.md"
+    path.write_text(path.read_text() + f"\nCase study: {PLACEHOLDER}\n")  # a redraft of the tailored job, as the headless run writes it
+    assert status(root) == "tailored" and run(root) == 0
+
+
+def test_a_tailored_redraft_with_the_placeholder_is_finalized_with_the_site_off(root, fake_render):
+    site_off(root)
+    drop_site_files(root)
+    assert run(root) == 0
+    path = job_dir(root) / "cover.md"
+    path.write_text(path.read_text() + f"\nCase study: {PLACEHOLDER}\n")
+    assert run(root) == 0 and PLACEHOLDER not in path.read_text()
+
+
+def test_only_this_jobs_own_leftover_case_link_is_excused(root, monkeypatch):
+    message = "still holds {{CASE_LINK}}; Approve documents (jf tailor-finalize) puts the link in or takes the placeholder out"
+    own = f"tracker/jobs/{JOB}/cover.md: {message}"
+    other = f"tracker/jobs/2026-10-02-globex-director-platform/cover.md: {message}"  # an applied job's error: this Approve does not fix it
+    monkeypatch.setattr(tailor_finalize, "tree_problems", lambda r: [own, other])
+    findings = tailor_finalize._tracker_findings(root, job_dir(root))
+    assert other in findings and own not in findings and findings[0] == "tracker has 1 problem(s); run jf validate"
+
+
+def test_another_jobs_leftover_case_link_does_not_block_this_job(root, fake_render):
+    site_off(root)
+    other = root / "tracker" / "jobs" / "2026-10-02-globex-director-platform"
+    meta = frontmatter.read(other / "job.md")
+    meta.meta.update(status="tailored")
+    frontmatter.write(other / "job.md", meta)
+    (other / "cover.md").write_text(f"Hello\n{PLACEHOLDER}\n")
+    drop_site_files(root)
+    assert run(root) == 0

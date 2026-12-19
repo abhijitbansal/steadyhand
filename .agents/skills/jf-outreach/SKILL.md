@@ -1,13 +1,13 @@
 ---
 name: jf-outreach
-description: Draft outreach to a recruiter, search firm, or network contact (Gmail draft or LinkedIn text — never sent)
+description: Draft outreach to a recruiter, search firm, or network contact (Gmail draft or LinkedIn text — never sent). Use when the user types /jf-outreach to write to a person about a role.
 argument-hint: <contact name or new> [job-id]
 disable-model-invocation: true
 compatibility: "Needs a Gmail connector with create_draft. The send denies in .claude/settings.json exist only in Claude Code; in any other agent, never sending rests on you."
 ---
 
 Input: $ARGUMENTS. NEVER read `profile/private-comp.md`. NEVER send.
-Blocked: drafting outreach to people at the applicant's current employer (`profile/employer.json`) about joining, unless `profile/rules.md` records that it is cleared — say so and stop.
+Blocked: drafting outreach to people at the applicant's current employer (`profile/employer.json`) about joining, unless both `profile/rules.md` (`Outreach cleared: yes`) and `profile/employer.json` (`outreach_cleared: true`) record that it is cleared; anything else counts as no — say so and stop.
 1. Load or create the contact (`uv run jf add-contact …`). Read any linked job's `jd.md`.
 2. Draft: ≤ 120 words, humble, specific: who I am in one line (fact-sheet facts), why them/this role, one proof point with a number, a simple ask (15-minute call or consideration for the role). For search firms: ask to be considered for searches that match the Titles, Functions and Location sections of `profile/search-criteria.md`.
 3. Guard: write to a scratch file, `uv run jf guard <file>` until clean.

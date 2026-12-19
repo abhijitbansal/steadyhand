@@ -12,6 +12,9 @@ export interface LinkLive {
   reason: string;
 }
 
+/** What "Check again" answers when the case-study site is off (`site_on` false): there is no link to check, so nothing is requested. */
+export const SITE_OFF_LIVE: LinkLive = { live: false, reason: "the case-study site is off" };
+
 export interface LinkLiveOptions {
   fetchImpl?: FetchLike;
   now?: () => number;

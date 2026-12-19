@@ -16,9 +16,9 @@
     { "id": "approve", "label": "You press Approve documents", "kind": "io", "note": "free, no model", "detail": "Runs uv run jf tailor-finalize <job> --alias \"<Company>\". The panel's Approve documents does the same." },
     { "id": "checks", "label": "Prechecks, guard and comp scan pass?", "kind": "decision", "detail": "Status, all six files present, placeholder present, HTML safety, the outbound guard, a scan of every draft for the comp value, tracker validation. A failure leaves the job at pursue." },
     { "id": "mint", "label": "Mint the link, place the URL", "detail": "A 128-bit token is appended to tracker/links.yaml. The URL replaces {{CASE_LINK}} in resume.html, resume.md and cover.md. A rerun reuses the token." },
-    { "id": "render", "label": "Render PDF and cover text", "detail": "Locked-down render: loopback server, CSP, headless Chrome. At most 2 pages. Writes <file stem>-Resume-<Company>.pdf and the cover letter .txt; the file stem comes from profile/owner.yaml (Jordan-Example in the demo workspace)." },
+    { "id": "render", "label": "Render PDF and cover text", "detail": "Locked-down render: loopback server, CSP, headless Chrome. At most 2 pages. Writes <file stem>-Resume-<Company>.pdf and the cover letter .txt; the file stem comes from your profile (Jordan-Example in the demo workspace)." },
     { "id": "tailored", "label": "Status tailored", "detail": "set-status tailored and jf index. Nothing is committed." },
-    { "id": "merge", "label": "Commit, PR, you merge", "detail": "Commit and push from the manager, open a PR, CI test passes, then you run gh pr merge <N> --squash --admin." },
+    { "id": "merge", "label": "Commit, PR, you merge", "detail": "Commit and push from the manager, open a PR, CI test passes, then you merge the pull request in GitHub." },
     { "id": "deploy", "label": "Deploy to Cloudflare", "kind": "subprocess", "detail": "deploy-site.yml, only when SITE_DEPLOY_ENABLED is true: export, build, leak-check, sync links to D1, upload the PDF to R2, deploy the Worker." },
     { "id": "gate", "label": "Both links return 200?", "kind": "decision", "detail": "Check again (or curl -sI) on /c/<token>?preview=1 and /c/<token>/resume.pdf?preview=1. There is no override." },
     { "id": "ready", "label": "Ready to apply", "kind": "end" }

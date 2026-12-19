@@ -1,5 +1,6 @@
 """`jf setup check|install`: a read-only prerequisite probe and the one-time dependency install (no network, no real tools)."""
 import json
+import re
 import subprocess
 from pathlib import Path
 from types import SimpleNamespace
@@ -9,8 +10,12 @@ import pytest
 from jobfinder import cli, setup_cmd
 
 
-def probe(tmp_path, tools=None, node="v24.15.0", chrome="/Applications/Chrome", port="free", modules=True, ext_modules=False):
-    tools = {"uv", "node", "npm", "git", "python3", "claude"} if tools is None else tools
+ALL_TOOLS = {"uv", "node", "npm", "git", "gh", "python3", "claude"}
+
+
+def probe(tmp_path, tools=None, node="v24.15.0", chrome="/Applications/Chrome", port="free", modules=True, ext_modules=False,
+          gh_signed_in=True):
+    tools = ALL_TOOLS if tools is None else tools
     (tmp_path / "local").mkdir(exist_ok=True)
     (tmp_path / "extension").mkdir(exist_ok=True)
     if modules:
@@ -26,7 +31,7 @@ def probe(tmp_path, tools=None, node="v24.15.0", chrome="/Applications/Chrome", 
     return setup_cmd.run_checks(
         which=lambda name: f"/usr/bin/{name}" if name in tools else None,
         node_version=lambda: node, find_chrome=find_chrome, port_state=lambda _port: port,
-        repo=tmp_path, port=4827,
+        repo=tmp_path, port=4827, gh_signed_in=lambda: gh_signed_in,
     )
 
 
@@ -41,15 +46,15 @@ def test_everything_present_has_no_failure(tmp_path):
     assert checks["extension dependencies"].status == "warn"  # tests only
 
 
-@pytest.mark.parametrize("missing", ["uv", "node", "npm", "git"])
+@pytest.mark.parametrize("missing", ["uv", "node", "npm", "git", "gh"])
 def test_a_missing_required_tool_fails_and_names_the_fix(tmp_path, missing):
-    check = by_name(probe(tmp_path, tools={"uv", "node", "npm", "git", "python3", "claude"} - {missing}))[missing]
+    check = by_name(probe(tmp_path, tools=ALL_TOOLS - {missing}))[missing]
     assert check.status == "fail" and check.fix
 
 
 @pytest.mark.parametrize("missing", ["claude", "python3"])
 def test_a_missing_optional_tool_only_warns(tmp_path, missing):
-    check = by_name(probe(tmp_path, tools={"uv", "node", "npm", "git", "python3", "claude"} - {missing}))[missing]
+    check = by_name(probe(tmp_path, tools=ALL_TOOLS - {missing}))[missing]
     assert check.status == "warn"
 
 
@@ -174,3 +179,41 @@ def test_install_refuses_while_the_manager_is_running(capsys):
     rec = Recorder()
     assert setup_cmd.install(rec, with_tests=False, port_state=lambda port: "manager") == 2
     assert rec.calls == [] and "stop it first" in capsys.readouterr().err
+
+
+def test_gh_is_required_and_its_fix_names_the_sign_in(tmp_path):
+    check = by_name(probe(tmp_path, tools=ALL_TOOLS - {"gh"}))["gh"]
+    assert check.status == "fail" and "gh auth login" in check.fix
+
+
+def test_gh_not_signed_in_warns_with_the_sign_in_command(tmp_path):
+    checks = by_name(probe(tmp_path, gh_signed_in=False))
+    assert checks["gh"].status == "ok"
+    assert checks["gh sign-in"].status == "warn" and "gh auth login" in checks["gh sign-in"].fix
+    assert by_name(probe(tmp_path))["gh sign-in"].status == "ok"
+
+
+def test_gh_sign_in_is_not_probed_without_gh(tmp_path):
+    assert "gh sign-in" not in by_name(probe(tmp_path, tools=ALL_TOOLS - {"gh"}))
+
+
+def test_every_fix_that_names_jf_says_uv_run_jf(tmp_path):
+    """A newcomer has no global `jf`; a bare `jf setup install` fails with command not found."""
+    checks = probe(tmp_path, tools=set(), chrome=None, port="busy", modules=False)
+    fixes = [c.fix for c in checks if c.fix]
+    assert any("uv run jf " in fix for fix in fixes)
+    assert [fix for fix in fixes if re.search(r"(?<!uv run )\bjf (setup|local|init|validate)\b", fix)] == []
+
+
+def test_the_node_check_reports_the_minimum_and_nvmrc_agrees():
+    nvmrc = (setup_cmd.PACKAGE_ROOT / ".nvmrc").read_text().strip()
+    assert nvmrc.startswith("24.15")
+    parsed = setup_cmd._parse_node(nvmrc if nvmrc.count(".") == 2 else nvmrc + ".0")
+    assert any(low <= parsed < high for low, high in setup_cmd.NODE_TEST_RANGES)
+    assert "24.15" in setup_cmd._node_check("v24.15.0").detail
+    assert "24.15" in setup_cmd._node_check("v22.22.1").fix
+
+
+def test_the_install_failure_message_says_uv_run_jf(capsys):
+    assert setup_cmd.install(Recorder(fail_at=1), with_tests=False) == 2
+    assert "uv run jf setup install" in capsys.readouterr().err

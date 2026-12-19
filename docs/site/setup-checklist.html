@@ -47,7 +47,7 @@
 </div></header>
 <main>
 <h1>Site setup</h1>
-<p class="sub">Steps to get your site live (its address is <code>site_url</code> in <code>profile/owner.yaml</code>; <code>build.example.com</code> in this example). Run commands from your main checkout, <code>~/projects/steadyhand</code>. Full detail is in <code>docs/site/runbook.md</code>. Ticks are saved in this browser.</p>
+<p class="sub">Steps to get your case-study site live. Its address is <code>site_url</code> in <code>profile/owner.yaml</code>; this page uses <code>build.example.com</code> as the example, so swap in your own. The site is optional and ships switched off. Run commands from your own private copy, on a session branch (never on <code>main</code>). The guided version is <code>/jf-site-setup</code>; the full detail is in <code>docs/site/runbook.md</code>. Ticks are saved in this browser.</p>
 
 <div class="cost">
   <strong>Do I need to pay?</strong> Not for this site's traffic: everything fits in Cloudflare's free tiers. The one catch is R2, which will probably ask you to add a card before you can create a bucket.
@@ -61,13 +61,12 @@
 </div>
 
 <section data-sec="prep"><h2>0. Before you start <span></span></h2><ol>
-  <li><label><input type="checkbox" data-id="p1"><div><div class="t">Sync your checkout</div>
-    <div class="how">Pull the merged site code and the new links:</div>
-    <pre>cd ~/projects/steadyhand
-git switch main && git pull
-(cd site && npm ci)</pre></div></label></li>
+  <li><label><input type="checkbox" data-id="p1"><div><div class="t">Start a session branch and install the site's packages</div>
+    <div class="how">From the folder of your private copy:</div>
+    <pre>uv run jf session start --prefix feat --topic site
+(cd site &amp;&amp; npm ci)</pre></div></label></li>
   <li><label><input type="checkbox" data-id="p2"><div><div class="t">Have these logins ready</div>
-    <div class="how">You'll need three: the registrar where <code>example.com</code> is registered (note its current nameservers; you may need to put them back), GitHub (<code>gh auth status</code>), and your email for one-time PIN codes.</div></div></label></li>
+    <div class="how">You'll need three: the registrar where your domain is registered (only if you use a custom domain; note its current nameservers, you may need to put them back), GitHub (<code>gh auth status</code>), and your email for one-time PIN codes. A <code>*.workers.dev</code> address needs no domain; read runbook section 8 first if you choose one.</div></div></label></li>
 </ol></section>
 
 <section data-sec="cf"><h2>1. Cloudflare account <span></span></h2><ol>
@@ -78,14 +77,15 @@ git switch main && git pull
     <div class="how">A browser window opens. Approve it.</div></div></label></li>
 </ol></section>
 
-<section data-sec="dns"><h2>2. Move DNS to Cloudflare <span></span></h2><ol>
+<section data-sec="dns"><h2>2. Move DNS to Cloudflare (custom domain only) <span></span></h2>
+<p class="how">Skip this whole section if your domain's DNS is already on Cloudflare, or if you use a <code>*.workers.dev</code> address. Before you move a domain, write down what it serves now (runbook "Records to recreate").</p><ol>
   <li><label><input type="checkbox" data-id="d1"><div><div class="t">Add the domain on the Free plan</div>
-    <div class="how">In the dashboard: Add a site, then enter <code>example.com</code>.</div></div></label></li>
+    <div class="how">In the dashboard: Add a site, then enter your domain (<code>example.com</code> here).</div></div></label></li>
   <li><label><input type="checkbox" data-id="d2"><div><div class="t">Check the imported records</div>
-    <div class="how">Compare them with the table in runbook "Records to recreate". Cloudflare imports the web rows as <strong>Proxied</strong> (orange cloud). Switch all of them to <strong>DNS only</strong> (grey cloud): the 4 A rows, the 4 AAAA rows, <code>www</code> and the <code>_domainconnect</code> CNAME it adds from the registrar. Otherwise GitHub cannot renew its certificate. Leave MX, SPF and DKIM alone; they are always DNS only and must match exactly, or your email breaks. Before you continue, prove the copy: <code>dig +short A example.com @&lt;your Cloudflare nameserver&gt;</code> should equal the same query against the registrar's current nameserver, for A, AAAA, MX and the DKIM TXT (compare its whole text). Ignore the "not fully protected" prompt: click "I'll do this later".</div></div></label></li>
+    <div class="how">Compare them with the table you wrote down. Cloudflare imports web rows as <strong>Proxied</strong> (orange cloud). A record that must stay as it is (for example an A or CNAME to another host that renews its own certificate, such as GitHub Pages) should be <strong>DNS only</strong> (grey cloud). Leave MX, SPF and DKIM alone; they are always DNS only and must match exactly, or your email breaks. Before you continue, prove the copy: <code>dig +short A example.com @&lt;your Cloudflare nameserver&gt;</code> should equal the same query against your registrar's current nameserver, for every record type you wrote down (compare a long TXT value as a whole). The answers must be non-empty as well as equal. Ignore the "not fully protected" prompt: click "I'll do this later".</div></div></label></li>
   <li><label><input type="checkbox" data-id="d3"><div><div class="t">Check whether DNSSEC is on</div>
     <pre>dig +short DS example.com @a.gtld-servers.net   # empty = off</pre>
-    <div class="how">It was off for this domain (registrar: Squarespace Domains), so there is nothing to turn off and the "turn it back on" step below does not apply. If it ever prints a record, turn DNSSEC off at the registrar before changing nameservers.</div></div></label></li>
+    <div class="how">If it is empty, DNSSEC is off: there is nothing to turn off, and the "turn it back on" step below does not apply. If it prints a record, turn DNSSEC off at your registrar before changing nameservers.</div></div></label></li>
   <li><label><input type="checkbox" data-id="d4"><div><div class="t">Switch the nameservers to Cloudflare's two names</div>
     <div class="how">At the registrar, remove the registrar's current nameservers and add the two Cloudflare names shown on the activation page. Do not mix providers. The old names are in the runbook if you need to roll back. Then wait until the zone shows <strong>Active</strong>: the .com registry updates in minutes, public resolvers can lag for hours, and mail and the old site keep working meanwhile.</div></div></label></li>
   <li><label><input type="checkbox" data-id="d5"><div><div class="t">Only if DNSSEC was on: turn it back on from Cloudflare</div>
@@ -93,7 +93,7 @@ git switch main && git pull
   <li><label><input type="checkbox" data-id="d6"><div><div class="t">Verify the site and email still work</div>
     <pre>dig +short NS example.com          # *.ns.cloudflare.com
 curl -sI https://example.com | head -1   # HTTP/2 200</pre>
-    <div class="how">Then send a test email to <code>contact@example.com</code>.</div></div></label></li>
+    <div class="how">Then send a test email to an address on your domain.</div></div></label></li>
 </ol></section>
 
 <section data-sec="data"><h2>3. Database and file storage <span></span></h2><ol>
@@ -101,9 +101,11 @@ curl -sI https://example.com | head -1   # HTTP/2 200</pre>
     <pre>(cd site && npx wrangler d1 create jf-site)</pre>
     <div class="warn">Wrangler may offer to add the binding to <code>site/wrangler.jsonc</code>. Answer <strong>no</strong>: it reformats the file and adds a duplicate D1 entry with the wrong binding name. If it already did, <code>git checkout site/wrangler.jsonc</code> and do the next step by hand.</div></div></label></li>
   <li><label><input type="checkbox" data-id="s2"><div><div class="t">Paste the printed <code>database_id</code> into <code>site/wrangler.jsonc</code></div>
-    <div class="how">Edit only the existing <code>DB</code> entry's <code>database_id</code>: it replaces <code>00000000-0000-0000-0000-000000000000</code>. Then commit on a session branch and open a PR to <code>main</code>:</div>
-    <pre>git add site/wrangler.jsonc
-git commit -m "chore(site): real D1 database id"
+    <div class="how">Edit only the existing <code>DB</code> entry's <code>database_id</code>: it replaces <code>00000000-0000-0000-0000-000000000000</code>.</div></div></label></li>
+  <li><label><input type="checkbox" data-id="s2b"><div><div class="t">Set the site's address</div>
+    <div class="how">The template ships no route. For a custom domain, add one <code>routes</code> entry to <code>site/wrangler.jsonc</code>: <code>{ "pattern": "build.example.com", "custom_domain": true }</code>, and keep <code>workers_dev</code> false. Then set <code>site_url</code> in <code>profile/owner.yaml</code> to <code>https://build.example.com</code> (no path). Commit both on your session branch and open a PR to <code>main</code>:</div>
+    <pre>git add site/wrangler.jsonc profile/owner.yaml
+git commit -m "chore(site): database id and address"
 git push -u origin HEAD</pre></div></label></li>
   <li><label><input type="checkbox" data-id="s3"><div><div class="t">Enable R2 and create the bucket</div>
     <div class="how">R2 is off by default and the command fails with <code>code: 10042</code> until you enable it. It is account-level: dashboard home, then Storage &amp; databases, then R2 object storage (or <code>dash.cloudflare.com/?to=/:account/r2/overview</code>), then enable. It will probably ask for a card; this site stays inside the free tier. Then run:</div>
@@ -116,7 +118,7 @@ git push -u origin HEAD</pre></div></label></li>
   <li><label><input type="checkbox" data-id="z2"><div><div class="t">Turn on the One-time PIN login method</div>
     <div class="how">It's under Settings, Authentication, and is usually already on.</div></div></label></li>
   <li><label><input type="checkbox" data-id="z3"><div><div class="t">Create the two policies first</div>
-    <div class="how">Policies are reusable and are created before the apps: Access controls, Policies, Add a policy. <code>owner-only</code>: action Allow, Include Emails = <code>contact@example.com</code> (plus anyone you share <code>/mc</code> with). <code>everyone-bypass</code>: action Bypass, Include Everyone.</div></div></label></li>
+    <div class="how">Policies are reusable and are created before the apps: Access controls, Policies, Add a policy. <code>owner-only</code>: action Allow, Include Emails = your own address, <code>you@example.com</code> here (plus anyone you share <code>/mc</code> with). <code>everyone-bypass</code>: action Bypass, Include Everyone.</div></div></label></li>
   <li><label><input type="checkbox" data-id="z3b"><div><div class="t">App 1, <code>jf-site</code>: <code>owner-only</code> on the whole host</div>
     <div class="how">Access controls, Applications, Add an application, Self-hosted. Subdomain <code>build</code>, domain <code>example.com</code>, empty path. Attach <code>owner-only</code>. Session 24h. <strong>Copy its Application Audience (AUD) tag</strong> (the app, then Additional settings, then AUD tag).</div></div></label></li>
   <li><label><input type="checkbox" data-id="z4"><div><div class="t">App 2, <code>jf-case</code>: Bypass on path <code>c</code></div>
@@ -144,11 +146,11 @@ gh secret set CLOUDFLARE_ACCOUNT_ID    # the 32-character id in any dash.cloudfl
     <pre>gh variable set SITE_DEPLOY_ENABLED --body true
 gh workflow run deploy-site.yml --ref main
 gh run watch</pre>
-    <div class="how">Every check runs before anything is written to Cloudflare, so a failure leaves nothing half-deployed.</div></div></label></li>
+    <div class="how">Before the first deploy, mint and push at least one link (a general link works) and replace the example run in <code>site/content/replay.json</code> with your own (runbook "Replay"), or the deploy stops. Every check runs before anything is written to Cloudflare, so a failure leaves nothing half-deployed.</div></div></label></li>
   <li><label><input type="checkbox" data-id="l2"><div><div class="t">Set the Worker's three secrets</div>
     <pre>(cd site && npx wrangler secret put ACCESS_TEAM_DOMAIN)  # &lt;team&gt;.cloudflareaccess.com (no https://)
 (cd site && npx wrangler secret put ACCESS_AUD)          # AUD tag from jf-site
-(cd site && npx wrangler secret put OWNER_EMAIL)         # contact@example.com</pre>
+(cd site && npx wrangler secret put OWNER_EMAIL)         # you@example.com (your own address)</pre>
     <div class="how">Until these are set, <code>/mc</code> answers 403. That's expected.</div></div></label></li>
   <li><label><input type="checkbox" data-id="l3"><div><div class="t">Smoke test</div>
     <pre>curl -sI https://build.example.com/mc | head -3                              # 302 to your team login
@@ -165,13 +167,13 @@ done</pre>
 </ol></section>
 
 <section data-sec="use"><h2>7. Use the links <span></span></h2><ol>
-  <li><label><input type="checkbox" data-id="u1"><div><div class="t">Acme AI: use it in follow-up outreach only</div>
-    <div class="how">The application is already submitted, so don't edit or re-upload the documents. Link: <code>https://build.example.com/c/&lt;token&gt;</code></div></div></label></li>
-  <li><label><input type="checkbox" data-id="u2"><div><div class="t">Generic: share with recruiters and referrers</div>
+  <li><label><input type="checkbox" data-id="u1"><div><div class="t">Company link: use it before you submit</div>
+    <div class="how">Once an application is submitted, don't edit or re-upload its documents; use the link in follow-up outreach only. Link: <code>https://build.example.com/c/&lt;token&gt;</code></div></div></label></li>
+  <li><label><input type="checkbox" data-id="u2"><div><div class="t">General link: share with recruiters and referrers</div>
     <div class="warn">Don't post it publicly where current colleagues could see it. The page describes the job-search system.</div>
     <div class="how">Link: <code>https://build.example.com/c/&lt;general-token&gt;</code></div></div></label></li>
-  <li><label><input type="checkbox" data-id="u3"><div><div class="t">Run the full manual test checklist</div>
-    <div class="how">Open <code>docs/test-checklists/site-v2-test-checklist.html</code> and <code>docs/test-checklists/site-case-controls-test-checklist.html</code>.</div></div></label></li>
+  <li><label><input type="checkbox" data-id="u3"><div><div class="t">Read the day-to-day section of the runbook</div>
+    <div class="how">Minting and revoking links, an immediate revoke and a local preview are in <code>docs/site/runbook.md</code> (sections 9 to 11).</div></div></label></li>
 </ol></section>
 
 <section data-sec="fail"><h2>If something fails <span></span></h2>

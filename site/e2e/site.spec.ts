@@ -86,7 +86,7 @@ test("company link renders the per-company layout with privacy headers", async (
   await expect(page.getByText(IDENTITY_CITY)).toHaveCount(0);
   await page.getByRole("tab", { name: "Cover letter" }).click();
   await expect(page.getByText("Dear E2E Co team,")).toBeVisible();
-  await expect(page.getByText("Built the team from zero to 27, then the org grew to 175+.")).toBeHidden();
+  await expect(page.getByText("Built the team from five to 19, then the org grew to 60+.")).toBeHidden();
   await page.screenshot({ path: `test-results/case-company-${info.project.name}.png`, fullPage: true });
 });
 

@@ -16,8 +16,8 @@ def _make(root: Path, *names: str) -> Path:
 
 
 def test_names_follow_the_folders_sorted(tmp_path):
-    _make(tmp_path, "platform", "ai-lab")
-    assert archetypes.names(tmp_path) == ("ai-lab", "platform")
+    _make(tmp_path, "platform", "research-lab")
+    assert archetypes.names(tmp_path) == ("platform", "research-lab")
 
 
 def test_odd_names_files_and_symlinks_are_ignored(tmp_path):
@@ -33,9 +33,10 @@ def test_no_folder_means_no_archetypes(tmp_path):
     assert archetypes.names(tmp_path) == ()
 
 
-@owner_data.owner_instance("profile/resumes/archetypes")
-def test_the_owner_keeps_the_same_four_archetypes():
-    assert archetypes.names(REPO) == ("ai-enterprise-startup", "ai-lab", "transformation", "vehicle-software")
+def test_a_profile_with_four_archetype_folders_lists_all_four_sorted(tmp_path):
+    """A fake profile stands in for the owner's: the real folder names are the person's own and never ship."""
+    _make(tmp_path, "storefront", "bridge-builder", "field-ops", "analytics-lead")
+    assert archetypes.names(tmp_path) == ("analytics-lead", "bridge-builder", "field-ops", "storefront")
 
 
 def test_local_data_owner_block_carries_archetypes_and_the_master_folder(tmp_path):

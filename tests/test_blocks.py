@@ -61,13 +61,13 @@ def test_strip_city_removes_the_city_from_every_block():
 def test_strip_city_cleans_employer_headings_and_separators():
     given = [
         {"t": "h", "level": 3, "text": "Vandelay Industries, Springfield, IL"},
-        {"t": "p", "text": "Vandelay Industries, Springfield, IL · Aug 2023 – present"},
+        {"t": "p", "text": "Vandelay Industries, Springfield, IL · Mar 2021 – present"},
         {"t": "li", "text": "Moved to Springfield, IL in 2023 and Springfield, IL again. Built a team."},
         {"t": "p", "text": "Springfield, IL (Illinois on-site; US-remote) · contact@example.com"},
     ]
     assert blocks.strip_city(given, "Springfield, IL") == [
         {"t": "h", "level": 3, "text": "Vandelay Industries"},
-        {"t": "p", "text": "Vandelay Industries · Aug 2023 – present"},
+        {"t": "p", "text": "Vandelay Industries · Mar 2021 – present"},
         {"t": "li", "text": "Built a team."},
         {"t": "p", "text": "contact@example.com"},
     ]
@@ -143,7 +143,7 @@ def test_strip_city_handles_other_separators_and_parentheticals():
     assert _strip("Springfield, IL; remote · x") == "remote · x"
     assert _strip("Los Angeles, CA, Springfield, IL, Austin, TX · x") == "Los Angeles, CA, Austin, TX · x"
     assert _strip("Springfield, IL (on-site (hybrid) ok) · x") == "x"
-    assert _strip("Vandelay, Springfield, IL · Aug 2023", "h") == "Vandelay · Aug 2023"
+    assert _strip("Vandelay, Springfield, IL · Mar 2022", "h") == "Vandelay · Mar 2022"
 
 
 def test_strip_city_respects_word_boundaries_and_leaves_untouched_blocks_alone():

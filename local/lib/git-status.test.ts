@@ -61,7 +61,7 @@ print(json.dumps({"first": gitops.BRANCH_FIRST, "trunks": [list(gitops.TRUNKS), 
   });
 
   it("the runner has no copy of its own: it takes the words and the rule from here", () => {
-    const runner = readFileSync(path.join(REPO, "local", "lib", "runner.ts"), "utf8");
+    const runner = readFileSync(path.join(REPO, "local", "lib", "runner-availability.ts"), "utf8"); // `availability` moved here from runner.ts
     expect(runner).not.toMatch(/^const (TRUNKS|BRANCH_FIRST)\b/m);
     expect(runner).toContain("isUnsafeBranch(branch)");
     expect(runner).toMatch(/import \{[^}]*\bBRANCH_FIRST\b[^}]*\bisUnsafeBranch\b[^}]*\} from "\.\/git-status"/);

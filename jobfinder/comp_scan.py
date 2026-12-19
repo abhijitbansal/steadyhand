@@ -14,7 +14,9 @@ from pathlib import Path
 from . import bank, localdata, private_answers
 
 BANK_MISSING = "answer bank missing, so the compensation scan could not run"
-PRIVATE_MISSING = f"compensation check cannot run: {private_answers.SYMBOLIC_PATH} is missing"
+PRIVATE_MISSING = (f"compensation check cannot run: {private_answers.SYMBOLIC_PATH} is missing; "
+                   "the person types `uv run jf bank set-comp` (their figure) or `uv run jf bank set-comp --none` (no figure) "
+                   "in their own terminal window")
 PRIVATE_UNUSABLE = f"compensation check cannot run: {private_answers.SYMBOLIC_PATH} is unusable (a YAML mapping of bank key to text)"
 BANK_UNREADABLE ="the answer bank could not be read, so the compensation scan could not run"
 _WHITESPACE = re.compile(r"\s+")

@@ -4,11 +4,11 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { resetDataCache } from "./data";
 import { setJfRunner, type JfResult, type JfRunner } from "./jf";
-import { availability, beginWrite, busyMessage, cancelRun, getRunStatus, publicStatus, resetRunnerForTests, setRunnerTestHooks, startRun } from "./runner";
+import { availability, beginWrite, busyMessage, cancelRun, formPlanRun, getRunStatus, publicStatus, resetRunnerForTests, setRunnerTestHooks, startRun } from "./runner";
 import { EMAIL_BODY_FILES, EMAIL_SCRATCH_FILES, emailStatusTargets } from "./runner-config";
 import { buildEmailQuery } from "./runner-email";
 import { runPython, valuesAfter } from "./runner-rules-support";
-import { JOB, gone, localData, resultJson, rig, settled, waitFor, type Rig } from "./runner-test-support";
+import { JOB, formPlanJf, formPlanStarted, gone, localData, resultJson, rig, settled, streamOf, waitFor, type Rig } from "./runner-test-support";
 import { ENUMS } from "./stages-fixture";
 import { UI_TOKEN } from "./test-support";
 
@@ -398,6 +398,29 @@ describe("what the run reports", () => {
       gmail_unavailable: false, needs_attention: [], notes: 1, block: "ok",
     });
     expect(status.files).toEqual([]);
+  });
+
+  it("a status change that moves a tailored job on stops that job's waiting or running form plan; a run that changes nothing leaves it", async () => {
+    writeFileSync(path.join(r.cfg.repo, ".claude", "commands", "jf-form-plan-headless.md"), "# stub\n");
+    writeFileSync(path.join(r.cfg.root, jobPath("job.md")), jobMd("tailored"));
+    const seeds = async (args: readonly string[]): Promise<JfResult> => (args[0] === "email-seeds" ? { code: 0, stdout: SEEDS_JSON, stderr: "" } : { code: 0, stdout: "", stderr: "" });
+    setJfRunner(formPlanJf({ jobs: [JOB], other: seeds }).runner);
+    r.configure({ stdoutEarly: streamOf([{ type: "system", subtype: "init", session_id: "s1" }]), stdout: resultJson({ result: "FORM_PLAN_RESULT: ok" }), sleepMs: 30_000 });
+    const inventory = JSON.stringify({ url: "https://boards.example/apply/1", ats: "greenhouse", fields: [{ id: "jf-1", label: "Why this role?", widget: "textarea", required: true }], slots: [] });
+    expect(await startRun(r.cfg, "form-plan", JOB, "extension", { inventory })).toMatchObject({ ok: true });
+    await waitFor(() => formPlanStarted(r, JOB, 1));
+    expect(formPlanStarted(r, JOB, 1)).toBe(true);
+    r.configure({ stdout: resultJson({ result: finalText(block()) }), sleepMs: 0 }); // a run that changes nothing
+    await startAndWait();
+    expect(formPlanRun(JOB, 1)).toMatchObject({ state: "running" });
+    unlinkSync(path.join(r.dir, "argv.json"));
+    r.configure({
+      stdout: resultJson({ result: finalText(block({ status_changes: [{ to: "screen", thread: "18f2a3b4c5d6e7f0" }] })) }),
+      writeFiles: { [jobPath("job.md")]: jobMd("screen") }, sleepMs: 0,
+    });
+    expect((await startAndWait()).check_email).toMatchObject({ status_change: { from: "tailored", to: "screen" } });
+    await waitFor(() => formPlanRun(JOB, 1)?.state === "cancelled");
+    expect(formPlanRun(JOB, 1)).toMatchObject({ state: "cancelled" });
   });
 
   it("shows the number of drafts the hook counted, not the number Claude claims", async () => {

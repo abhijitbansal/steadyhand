@@ -263,3 +263,43 @@ def test_with_the_site_off_the_preview_shows_no_link(root, tmp_path):
     assert preview(root, "resume", "--out", str(out)) == 0
     body = out.read_text()
     assert PLACEHOLDER not in body and tailor_guard.STAND_IN_HOST not in body and "Case study" not in body
+
+
+def _site_off(root):
+    path = root / "profile" / "owner.yaml"
+    text = path.read_text()
+    path.write_text("\n".join(line for line in text.splitlines() if not line.startswith("site_url:")) + "\nsite_url: null\n")
+
+
+def test_with_the_site_off_the_resume_and_cover_preview_need_no_case_yaml(root, tmp_path):
+    _site_off(root)
+    (job_dir(root) / "case.yaml").unlink(missing_ok=True)
+    (job_dir(root) / "link-intro.txt").unlink(missing_ok=True)
+    for doc in ("resume", "cover"):
+        out = tmp_path / f"{doc}.pdf"
+        assert preview(root, doc, "--out", str(out)) == 0
+        assert PLACEHOLDER not in out.read_text() and "Case study" not in out.read_text()
+
+
+def test_with_the_site_off_the_case_view_says_the_site_is_off(root, capsys):
+    _site_off(root)
+    assert preview(root, "case") == 2
+    captured = capsys.readouterr()
+    assert captured.err.strip() == "error: the case-study site is off (site_url is not set)" and captured.out == ""
+
+
+def test_with_the_site_on_a_missing_case_yaml_still_stops_the_preview(root, tmp_path, capsys):
+    (job_dir(root) / "case.yaml").unlink(missing_ok=True)
+    assert preview(root, "resume", "--out", str(tmp_path / "r.pdf")) == 2
+    assert "case.yaml" in capsys.readouterr().err
+
+
+def test_with_the_site_off_an_old_link_url_is_not_in_the_preview(root, tmp_path):
+    _site_off(root)
+    token = "Tk3-_abcdefghijklmnopqr"
+    (root / "tracker" / "links.yaml").write_text(
+        f"links:\n- token: {token}\n  kind: company\n  job: {JOB}\n  alias: Acme AI\n  intro: x\n  created: 2026-10-03\n  revoked: null\n")
+    (job_dir(root) / "resume.html").write_text(f'<html><body><h1>Jordan Example</h1><p>Hi</p><p>https://cases.example.com/c/{token}</p></body></html>\n')
+    out = tmp_path / "resume.pdf"
+    assert preview(root, "resume", "--out", str(out)) == 0
+    assert token not in out.read_text()

@@ -1,19 +1,21 @@
 """`jf template export --out DIR`: the Steadyhand template, built from template/manifest.yaml and template/overlay/ (spec 6.5).
 
 Fail-closed: refuses when DIR exists and is not empty or when a shipped path has uncommitted changes; builds in a hidden
-folder beside DIR, runs the leak gate on it, and renames it to DIR only when the gate finds nothing. On findings the build
+folder beside DIR, runs the leak gate (`template_gate`, exact owner terms) and the owner-overlap gate (`template_overlap`, text shared
+with the fact sheet and resumes) on it, and renames it to DIR only when both find nothing. On findings the build
 is removed and nothing is written. Only tracked files ship, so a stray note under an included folder never publishes.
 Exit 0 exported, 1 gate findings (each `<path>: <kind> <count>`, never the term), 2 refused.
 """
 from __future__ import annotations
 
+import json
 import shutil
 import subprocess
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import template_gate, template_manifest
+from . import template_gate, template_manifest, template_overlap
 
 EXIT_OK, EXIT_FINDINGS = 0, 1
 
@@ -38,6 +40,25 @@ def _copy(source: Path, target: Path) -> None:
         target.symlink_to(source.readlink())
     else:
         shutil.copy2(source, target)
+
+
+# Keys of the project settings that belong to one person's own setup: the plugin trim names plugins and marketplaces only the
+# owner has installed. The owner keeps them; the template's copy of the file drops them.
+SETTINGS_FILE = ".claude/settings.json"
+PERSONAL_SETTINGS_KEYS = ("enabledPlugins", "extraKnownMarketplaces")
+
+
+def _strip_personal_settings(build: Path) -> None:
+    path = build / SETTINGS_FILE
+    if not path.is_file() or path.is_symlink():
+        return
+    if not path.resolve().is_relative_to(build.resolve()):
+        raise ValueError(f"{SETTINGS_FILE} resolves outside the build folder (a linked folder?); refusing to write there")
+    settings = json.loads(path.read_text(encoding="utf-8"))
+    if not any(key in settings for key in PERSONAL_SETTINGS_KEYS):
+        return
+    kept = {key: value for key, value in settings.items() if key not in PERSONAL_SETTINGS_KEYS}
+    path.write_text(json.dumps(kept, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 def _is_text(path: Path) -> bool:
@@ -68,9 +89,11 @@ def export(root: Path, out: Path) -> ExportResult:
             if target.exists() or target.is_symlink():
                 target.unlink()
             _copy(root / template_manifest.OVERLAY / rel, target)
+        _strip_personal_settings(build)
         found = template_gate.terms(root)
         allow = template_gate.read_allow(root / template_gate.ALLOW_FILE)
         findings = template_gate.scan(build, found, allow, require_terms=(root / "profile" / "owner.yaml").is_file())
+        findings += template_overlap.scan(build, root, mask=template_gate.path_masker(found))
         files = sorted(p for p in build.rglob("*") if p.is_file() or p.is_symlink())
         binaries = sorted(p.relative_to(build).as_posix() for p in files if p.is_file() and not p.is_symlink() and not _is_text(p))
         if findings:

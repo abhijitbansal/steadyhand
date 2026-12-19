@@ -10,8 +10,9 @@ import { DocumentsPanel } from "@local/components/DocumentsPanel";
 import { JobComments } from "@local/components/JobComments";
 import { JobHistory } from "@local/components/JobHistory";
 import { RecordApplication } from "@local/components/RecordApplication";
+import { BATCH_STATUSES } from "@local/lib/batch-jobs";
 import { localConfig, sessionBranch } from "@local/lib/config";
-import { DRAFT_COMPLETE } from "@local/lib/documents-copy";
+import { documentsSiteView } from "@local/lib/documents-wiring";
 import { lastPanelApprove } from "@local/lib/ext-ledger";
 import { finalCoverPdf, finalResume } from "@local/lib/record-form";
 import { checkLinkLive } from "@local/lib/link-live";
@@ -33,20 +34,22 @@ export const dynamic = "force-dynamic";
 
 export default async function JobPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const readAt = Date.now(); // before the read, so a link search that ended during it is not called a miss
   const view = await loadView();
   const job = view.data.jobs.find((j) => j.id === id);
   if (!job) notFound();
   const caseHref = caseLinkFor(job, view.data.site_url ?? null);
+  const site = documentsSiteView(job, view.data); // site_url unset in owner.yaml: no case page, no link, no deploy (a leftover link token is no link)
   const fileStem = view.data.owner?.file_stem ?? null; // the resume and cover names this workspace sends start with it
   const application = applicationUrl(job);
   const panel = panelJob(job);
   const showApply = APPLYABLE_STATUSES.has(job.status);
   // A job whose posting links are all LinkedIn's can have a link search started from its Application section.
   const findLink = "reason" in application && application.reason === "linkedin-only" && FIND_LINK_STATUSES.includes(job.status)
-    ? { csrf: view.csrf, availability: await availability("find-jobs", localConfig(), job.id, { mode: "link" }) }
+    ? { csrf: view.csrf, availability: await availability("find-jobs", localConfig(), job.id, { mode: "link" }), readAt }
     : undefined;
   // The Documents step carries the runner state and its buttons, so Generate, Approve and Check again live in one place.
-  const documents = (job.status === "pursue" || job.status === "tailored") && (
+  const documents = BATCH_STATUSES.includes(job.status) && (
     <DocumentsPanel
       csrf={view.csrf}
       jobId={job.id}
@@ -54,12 +57,13 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
       status={job.status}
       initialRun={getRunStatus()}
       availability={await availability("tailor", localConfig(), job.id)}
-      draftReady={DRAFT_COMPLETE.every((name) => job.materials.includes(name))}
-      draftFiles={DRAFT_COMPLETE.filter((name) => job.materials.includes(name))}
+      draftReady={site.draftReady}
+      draftFiles={site.draftFiles}
       finalResume={finalResume(job.materials, fileStem)}
       finalCover={finalCoverPdf(job.materials, fileStem)}
-      hasLink={job.link_token !== null}
-      initialLinkLive={job.status === "tailored" && job.link_token ? await checkLinkLive({ siteUrl: view.data.site_url ?? null, token: job.link_token }) : null}
+      hasLink={site.hasLink}
+      initialLinkLive={site.checkLive && job.link_token ? await checkLinkLive({ siteUrl: view.data.site_url ?? null, token: job.link_token }) : null}
+      siteOn={site.siteOn}
       branch={sessionBranch()}
       approvedViaPanel={job.status === "tailored" ? lastPanelApprove(localConfig(), job.id) : null}
     />
@@ -84,12 +88,22 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
           job={job}
           enums={view.data.enums}
           today={view.today}
+          siteOn={site.siteOn}
           slots={{ documents }}
         />
       </Section>
       <ActionScope csrf={view.csrf}>
         <Section id="stage" title="Stage" info={explain("stage")}>
-          <StageControl job={panel} enums={view.data.enums} />
+          {/* The key resets the form (its resume, cover and address defaults) when the sent files or the link change after a page refresh; it leaves out the status, so the "Recorded." answer outlives the move to applied. */}
+          <StageControl job={panel} enums={view.data.enums} record={
+            <RecordApplication
+              key={`${job.materials.filter((name) => isUploadName(name, fileStem)).join("|")}|${job.apply_url ?? ""}`}
+              csrf={view.csrf}
+              job={{ id: job.id, status: job.status, materials: job.materials, ats: job.ats, apply_url: job.apply_url, urls: job.urls }}
+              enums={{ apply_methods: view.data.enums.apply_methods }}
+              fileStem={fileStem}
+            />
+          } />
           <ValidateButton csrf={view.csrf} job={job.id} />
         </Section>
         <Section id="comments" title="Comments" hint="Notes on this job, saved on their own." info={explain("comments")}>
@@ -106,6 +120,12 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
               urlHint={"reason" in application ? application.reason : null}
               missing={job.record_missing_no_cover}
             />
+          )}
+          {job.urls.length > 0 && (
+            <div className="lm-posting-links" data-testid="application-posting-links">
+              <h3>Posting links</h3>
+              <Urls urls={job.urls} />
+            </div>
           )}
           {/* The key resets the open/closed state of Change link when the stored link or suggestion changes. */}
           <ApplicationLink key={`${job.apply_url ?? ""}|${job.apply_url_suggested ?? ""}`} job={{ ...panel, urls: job.urls, links_withheld: job.links_withheld }} findLink={findLink} />
@@ -127,21 +147,11 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
         <Reasons reasons={job.score_reasons} />
       </Section>
       <Section id="record" title="Application record" info={explain("record")}>
-        {/* The key resets the form (its resume, cover and address defaults) when the sent files or the link change after a page refresh; it leaves out the status, so the "Recorded." answer outlives the move to applied. */}
-        <RecordApplication
-          key={`${job.materials.filter((name) => isUploadName(name, fileStem)).join("|")}|${job.apply_url ?? ""}`}
-          csrf={view.csrf}
-          job={{ id: job.id, status: job.status, materials: job.materials, ats: job.ats, apply_url: job.apply_url, urls: job.urls }}
-          enums={{ apply_methods: view.data.enums.apply_methods }}
-          fileStem={fileStem}
-        />
+        {job.status === "tailored" && <p className="muted lm-hint">To record a submission, use <a href="#stage">Stage</a> above.</p>}
         <ApplicationRecord missing={job.record_missing} fields={job.fields} />
       </Section>
       <Section id="files" title="Files" info={explain("files")}>
         <Materials job={job} />
-      </Section>
-      <Section id="posting-links" title="Posting links" info={explain("posting-links")}>
-        <Urls urls={job.urls} />
       </Section>
     </main>
   );

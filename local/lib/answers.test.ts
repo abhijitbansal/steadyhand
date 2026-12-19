@@ -26,7 +26,7 @@ let calls: { args: string[]; stdin: string | undefined }[];
 let reply: (args: readonly string[]) => JfResult;
 
 const ok = (body: unknown): JfResult => ({ code: 0, stdout: JSON.stringify(body), stderr: "" });
-const jfAnswer = (over: Record<string, unknown> = {}): JfResult => ok({ state: "ready", findings: [], text: "I built a team to 27.", max_chars: 600, own: false, ...over });
+const jfAnswer = (over: Record<string, unknown> = {}): JfResult => ok({ state: "ready", findings: [], text: "I built a team to 31.", max_chars: 600, own: false, ...over });
 const none = (maxChars: number): JfResult => ok({ state: "none", findings: [], text: null, max_chars: maxChars, own: false });
 
 beforeEach(() => {
@@ -130,7 +130,7 @@ describe("the request bodies", () => {
 describe("readAnswer", () => {
   it("a clean draft is ready, with its text and the length from jf", async () => {
     reply = () => jfAnswer({ max_chars: 450 });
-    expect(await readAnswer(r.cfg, JOB, 3)).toEqual({ ok: true, answer: { job: JOB, n: 3, state: "ready", text: "I built a team to 27.", findings: [], error: null, max_chars: 450, own: false } });
+    expect(await readAnswer(r.cfg, JOB, 3)).toEqual({ ok: true, answer: { job: JOB, n: 3, state: "ready", text: "I built a team to 31.", findings: [], error: null, max_chars: 450, own: false } });
     expect(calls).toEqual([{ args: ["answer-status", JOB, "3"], stdin: undefined }]);
   });
 
@@ -143,7 +143,7 @@ describe("readAnswer", () => {
 
   it("an `own` that is missing or not a boolean, or true for held and none, is a 502 with no text", async () => {
     for (const over of [{ own: undefined }, { own: "true" }, { own: 1 }, { own: null }]) {
-      reply = () => ok({ state: "ready", findings: [], text: "I built a team to 27.", max_chars: 600, ...over });
+      reply = () => ok({ state: "ready", findings: [], text: "I built a team to 31.", max_chars: 600, ...over });
       const result = await readAnswer(r.cfg, JOB, 3);
       expect(result, JSON.stringify(over)).toMatchObject({ ok: false, status: 502 });
       expect(JSON.stringify(result)).not.toContain("I built a team");
@@ -156,7 +156,7 @@ describe("readAnswer", () => {
 
   it("findings come back as rules and claim numbers, with the text", async () => {
     reply = () => jfAnswer({ state: "needs-edits", findings: [{ rule: "number-not-in-source", claims: [1] }, { rule: "too-long", claims: [] }] });
-    expect(await readAnswer(r.cfg, JOB, 3)).toMatchObject({ ok: true, answer: { state: "needs-edits", text: "I built a team to 27.", findings: [{ rule: "number-not-in-source", claims: [1] }, { rule: "too-long", claims: [] }] } });
+    expect(await readAnswer(r.cfg, JOB, 3)).toMatchObject({ ok: true, answer: { state: "needs-edits", text: "I built a team to 31.", findings: [{ rule: "number-not-in-source", claims: [1] }, { rule: "too-long", claims: [] }] } });
   });
 
   it("a held draft has no text, no finding and no error", async () => {
@@ -246,7 +246,7 @@ describe("readAnswer", () => {
 
     it("a draft that jf finds clean is ready, and one held for the comp figure is held with no text", async () => {
       await ends("ANSWER_RESULT: failed");
-      expect(await readAnswer(r.cfg, JOB, 1)).toMatchObject({ ok: true, answer: { state: "ready", text: "I built a team to 27." } });
+      expect(await readAnswer(r.cfg, JOB, 1)).toMatchObject({ ok: true, answer: { state: "ready", text: "I built a team to 31." } });
       reply = () => jfAnswer({ state: "held", text: null });
       expect(await readAnswer(r.cfg, JOB, 1)).toMatchObject({ ok: true, answer: { state: "held", text: null, error: null } });
     });
@@ -255,6 +255,28 @@ describe("readAnswer", () => {
       await ends(result);
       reply = () => none(450);
       expect(await readAnswer(r.cfg, JOB, 1)).toEqual({ ok: true, answer: { job: JOB, n: 1, state: "failed", text: null, findings: [], error, max_chars: 600, own: false } });
+    });
+
+    it("a draft the end-of-run check held (jf deleted its files) is still held on the next poll, not a failed run with no result", async () => {
+      let asked = 0;
+      reply = () => (asked++ === 0 ? jfAnswer({ state: "held", text: null }) : none(600)); // the first ask is the runner's own end-of-run check; the files are gone after it
+      r.configure({ stdoutEarly: streamOf([init]), sleepMs: 0, stdout: resultJson({ result: "ANSWER_RESULT: ok" }) });
+      await startAnswer(r.cfg, { job: JOB, question: QUESTION, max_chars: 600 }, "manager");
+      await waitFor(() => answerRun(JOB, 1)?.state === "held");
+      expect(await readAnswer(r.cfg, JOB, 1)).toEqual({ ok: true, answer: { job: JOB, n: 1, state: "held", text: null, findings: [], error: null, max_chars: 600, own: false } });
+      expect(calls).toHaveLength(1);
+      // the applicant's own edit afterwards is the draft: the memory of the hold goes
+      reply = () => jfAnswer({ text: "My own answer." });
+      expect(await checkAnswer(r.cfg, JOB, 1, "My own answer.")).toMatchObject({ ok: true, answer: { state: "ready", text: "My own answer." } });
+      expect(answerRun(JOB, 1)).toBeNull();
+    });
+
+    it("a poll that gets held from jf remembers it, so the next poll (the files are gone) is held and not a failed run with no result", async () => {
+      reply = () => jfAnswer({ state: "held", text: null });
+      expect(await readAnswer(r.cfg, JOB, 1)).toMatchObject({ ok: true, answer: { state: "held" } });
+      reply = () => none(600);
+      expect(await readAnswer(r.cfg, JOB, 1)).toMatchObject({ ok: true, answer: { state: "held", error: null, max_chars: 600 } });
+      expect(answerRun(JOB, 1)).toMatchObject({ state: "held" });
     });
 
     it("a comp scan that could not run is the fixed 502, not the remembered failure", async () => {
@@ -302,6 +324,13 @@ describe("checkAnswer", () => {
     expect(await checkAnswer(r.cfg, JOB, 3, "x")).toMatchObject({ ok: true, answer: { state: "held", text: null } });
     reply = () => jfAnswer({ state: "needs-edits", findings: [{ rule: "pronoun", claims: [] }] });
     expect(await checkAnswer(r.cfg, JOB, 3, "x")).toMatchObject({ ok: true, answer: { state: "needs-edits", findings: [{ rule: "pronoun", claims: [] }] } });
+  });
+
+  it("an edit that holds the draft (jf deleted its files) is remembered as held, so the next poll is held and not a failed run", async () => {
+    reply = () => jfAnswer({ state: "held", text: null });
+    expect(await checkAnswer(r.cfg, JOB, 3, "x")).toMatchObject({ ok: true, answer: { state: "held" } });
+    reply = () => none(600);
+    expect(await readAnswer(r.cfg, JOB, 3)).toMatchObject({ ok: true, answer: { state: "held", error: null } });
   });
 
   it("is a 409 running while the answer waits or runs, and calls jf not at all", async () => {

@@ -48,9 +48,33 @@ def with_ci(tmp_path: Path) -> Path:
 def test_steps_run_in_order_and_pass(tmp_path):
     run = fake_runner()
     results = clean_room.run_steps(with_ci(tmp_path), run=run, with_node=False)
-    assert [r.name for r in results] == ["git init", "uv sync", "pytest", "ci guard", "starter", "onboard status", "validate"]
+    assert [r.name for r in results] == ["git init", "uv sync", "pytest", "ci guard", "starter", "pytest after starter",
+                                         "onboard status", "validate"]
     assert all(r.ok for r in results)
     assert any("init --here --starter" in call for call in run.calls)
+
+
+def test_pytest_runs_again_after_the_starter_files_exist(tmp_path):
+    """CI of a real copy runs `uv run pytest -q` once `/jf-start` has written profile/: tests of the owner's own data must not turn on."""
+    run = fake_runner()
+    clean_room.run_steps(with_ci(tmp_path), run=run, with_node=False)
+    pytests = [i for i, call in enumerate(run.calls) if call == "uv run pytest -q"]
+    starter = next(i for i, call in enumerate(run.calls) if "init --here --starter" in call)
+    assert len(pytests) == 2 and pytests[0] < starter < pytests[1]
+
+
+def test_a_failing_pytest_after_the_starter_fails_the_run(tmp_path):
+    calls = []
+
+    def run(argv, cwd):
+        calls.append(" ".join(argv))
+        failing = " ".join(argv) == "uv run pytest -q" and any("init --here --starter" in c for c in calls)
+        out = json.dumps({"steps": [], "next": "owner"}) if "onboard" in argv else ""
+        return subprocess.CompletedProcess(argv, 1 if failing else 0, out, "54 failed" if failing else "")
+
+    results = clean_room.run_steps(with_ci(tmp_path), run=run, with_node=False)
+    assert results[-1].name == "pytest after starter" and not results[-1].ok and results[-1].detail == "54 failed"
+    assert [r.name for r in results].count("onboard status") == 0
 
 
 def test_the_ci_guard_lines_run_as_the_copys_ci_runs_them(tmp_path):

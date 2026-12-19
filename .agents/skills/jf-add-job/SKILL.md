@@ -1,6 +1,6 @@
 ---
 name: jf-add-job
-description: Add one job to the tracker from a URL or pasted job description
+description: Add one job to the tracker from a URL or pasted job description. Use when the user gives a posting link or text and wants it tracked.
 argument-hint: <url or "paste">
 ---
 

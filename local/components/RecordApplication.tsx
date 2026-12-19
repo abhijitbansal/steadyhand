@@ -95,7 +95,7 @@ export function RecordView({ materials, fileStem, enums, form, busy, outcome, id
 }
 
 /**
- * Record an application from the manager (the job page's Application record section): the same record the panel makes, for a
+ * Record an application from the manager (the job page's Stage section): the same record the panel makes, for a
  * submission made elsewhere. Shown while the job is tailored, and for the one answer right after it records.
  */
 export function RecordApplication({ csrf, job, enums, fileStem }: { csrf: string; job: RecordJob; enums: { apply_methods: readonly string[] }; fileStem: string | null }) {
@@ -115,5 +115,10 @@ export function RecordApplication({ csrf, job, enums, fileStem }: { csrf: string
   }
 
   if (outcome?.done) return <p role="status" data-tone={outcome.tone} data-testid="record-done">{outcome.text.join(" ")}</p>;
-  return <RecordView materials={job.materials} fileStem={fileStem} enums={enums} form={form} busy={busy} outcome={outcome} idPrefix={idPrefix} onChange={setForm} onSubmit={() => void send()} />;
+  return (
+    <details className="lm-record-open" data-testid="record-disclosure">
+      <summary>Submitted it? Record it and move to Applied</summary>
+      <RecordView materials={job.materials} fileStem={fileStem} enums={enums} form={form} busy={busy} outcome={outcome} idPrefix={idPrefix} onChange={setForm} onSubmit={() => void send()} />
+    </details>
+  );
 }

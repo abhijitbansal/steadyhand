@@ -11,6 +11,10 @@ update to them is not applied (their version stays) and is listed. Files that gu
 are listed as "review before you push". The user's copy ships the template's own README and CODEOWNERS, so those
 update normally: the owner's manifest `exclude` list describes the private repository, never a copy. A conflict is aborted
 and reported, leaving the branch as it was. It never pushes. Exit 0 merged or nothing new, 1 refused, 2 error.
+
+The update pull request must then be merged with a merge commit, never a squash: a squash drops the template's commits from the copy's
+history, so the next update replays the first one's changes against the old base and conflicts (tests/test_upstream.py simulates both).
+`sync` says so after a merge, and again when it aborts on a conflict.
 """
 from __future__ import annotations
 
@@ -143,16 +147,32 @@ def sync(repo: Path, fetch: bool = True) -> SyncResult:
     return SyncResult(True, changed, [], [path for path in changed if _needs_review(path)], kept)
 
 
+MERGE_COMMIT_ADVICE = (
+    "when you open the pull request for this update branch, merge it with a merge commit, not squash "
+    "(gh pr merge <number> --merge, or the Merge pull request button; keep squash for your other pull requests). "
+    "A squash hides the template's commits from git, so the next update repeats this one's changes and conflicts. "
+    "If merge commits are off in your repository, turn them on under Settings, General, Pull Requests."
+)
+SQUASH_CONFLICT_HINT = (
+    "note: if you squash-merged an earlier update pull request, that is the likely cause: git no longer knows the update was applied. "
+    "Merge update pull requests with a merge commit (gh pr merge <number> --merge). To recover now, merge by hand and keep your side "
+    "where the two sides made the same change."
+)
+
+
 def cmd_sync(root, args) -> int:
     result = sync(Path(root), fetch=not args.no_fetch)
     for problem in result.problems:
         print(f"refused: {problem}")
+    if any("conflict" in problem for problem in result.problems):
+        print(SQUASH_CONFLICT_HINT)
     if result.problems:
         return EXIT_REFUSED
     if not result.merged:
         print("nothing new upstream")
         return EXIT_OK
     print(f"merged {len(result.changed)} changed file(s) from upstream/main; run the tests, then push your branch")
+    print(MERGE_COMMIT_ADVICE)
     if result.review:
         print("review before you push:")
         for path in result.review:

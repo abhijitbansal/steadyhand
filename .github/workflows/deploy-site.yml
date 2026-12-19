@@ -64,7 +64,10 @@ jobs:
       - run: |
           dirs=(--dir site/.open-next/assets)
           if [ -d site/.open-next/cache ]; then dirs+=(--dir site/.open-next/cache); fi
-          uv run jf leak-check --data site/data "${dirs[@]}"
+          # --allow-name Google (owner decision 2026-12-02): Next.js's bot regex (/[\w-]+-Google|Google-[\w-]+|.../) sits in a
+          # public chunk and matches the tracked company name Google as a whole word. Remove the flag once no tracked job is at
+          # Google: leak-check then exits 2 with "matches no name needle".
+          uv run jf leak-check --data site/data "${dirs[@]}" --allow-name Google
       - name: List PDFs for R2 (backstop before any remote write; jf validate fails first on a missing or duplicated PDF)
         # A missing or duplicated PDF already fails `jf validate` above; this is the backstop before any remote write.
         # The error names the link's alias, never the token, so it is safe in this log.

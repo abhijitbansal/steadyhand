@@ -21,16 +21,16 @@ def guard_cli(root, *argv):
 
 TITLE = "VP Engineering"  # the title in the fixture job's job.md
 HIGHLIGHTS = [
-    "Lead managers across technical design and product management (Vandelay, Initech)",
-    "Run DevOps for a whole company and for a single team's apps (Vandelay, Initech)",
-    "Scale connected-vehicle cloud systems beyond a prototype fleet (Initech)",
-    "Evaluate LLMs and agents at work (Vandelay)",
+    "Manage team leads across design, support and release work (Vandelay, Initech)",
+    "Run on-call and release practice for a whole company and for a single team's services (Vandelay, Initech)",
+    "Scale a booking platform past its first hundred customers (Initech)",
+    "Review accessibility and vendor contracts before launch (Vandelay)",
 ]
 EXPERIENCE = [
-    "Built the team from zero to 12, hiring engineers who work AI-first, with AI use part of the interview.",
-    "Led the organization's transformation: built a parallel AI-heavy team, reduced roles by about 45, and replaced purchased software with tools the team built.",
-    "Led the team that designed, deployed and scaled connected-vehicle systems across 45 vehicles: over-the-air updates, remote diagnostics and commands, telemetry, and vehicle data collection.",
-    "Currently lead the team building an agent platform at Vandelay for deploying and managing AI agents.",
+    "Grew the support tooling group from 7 to 19 engineers, hiring for teaching experience as well as coding skill.",
+    "Rebuilt the refund workflow around a managed queue, which cut escalations by 52% and shortened the average reply time to under an hour.",
+    "Led the team that moved 23 clinic booking sites onto one shared platform: calendar sync, reminders, waitlists, payments and audit exports.",
+    "Currently lead the team building a scheduling service at Vandelay for rooms, equipment and staff.",
 ]
 
 
@@ -166,7 +166,7 @@ def test_a_resume_with_no_experience_section_fails_the_repeat_check_closed(root)
 
 
 def test_flags_repeated_bullet(root):
-    repeated = "Led the organization's transformation: built a parallel AI-heavy team, reduced roles by about 45 (Vandelay)"
+    repeated = "Rebuilt the refund workflow around a managed queue, which cut escalations by 52% (Vandelay)"
     write_resume(root, highlights=[HIGHLIGHTS[0], repeated, *HIGHLIGHTS[1:]])
     assert highlight_findings(root) == [
         f"resume.md: line {line_of(root, 'resume.md', repeated)}: highlights-repeat",
@@ -175,17 +175,17 @@ def test_flags_repeated_bullet(root):
 
 
 def test_a_bullet_that_shares_only_an_employer_and_a_number_is_not_a_repeat(root):
-    write_resume(root, highlights=[*HIGHLIGHTS, "Shipped a data pipeline for 12 warehouses (Vandelay)"])
+    write_resume(root, highlights=[*HIGHLIGHTS, "Shipped a data pipeline for 12 depots (Vandelay)"])
     assert highlight_findings(root) == []
 
 
 def test_current_resume_trips_repeat(root):
-    """A resume whose Summary bullets restate its Experience bullets (the fixture's Vandelay and Initech roles) is what the owner objected to."""
-    text = (REPO / "tests" / "fixtures" / "highlights" / "vandelay-resume.md").read_text(encoding="utf-8")
+    """A resume whose Summary bullets restate its Experience bullets (the fixture's Globex and Hooli roles) is the shape the repeat rule exists for."""
+    text = (REPO / "tests" / "fixtures" / "highlights" / "sample-resume.md").read_text(encoding="utf-8")
     (job_dir(root) / "resume.md").write_text(text.replace("## Summary", f"## Highlights for {TITLE}"))
     findings = highlight_findings(root)
     assert findings and all(f.startswith("resume.md: line ") and f.endswith(": highlights-repeat") for f in findings)
-    assert len(findings) >= 4  # most of the six Summary bullets restate an Experience bullet
+    assert len(findings) == 4  # four of the six Summary bullets restate an Experience bullet (0.78 to 0.93); the other two are 0.47 and 0.17
 
 
 def test_finding_has_no_excerpt(root):
@@ -523,3 +523,148 @@ def test_a_placeholder_inside_a_sentence_is_removed_alone_and_reported_by_line()
 def test_a_placeholder_at_line_start_that_opens_a_sentence_is_reported():
     stripped, inside = tailor_guard.strip_case_link_checked("{{CASE_LINK}} is my case study.\n")
     assert stripped == " is my case study.\n" and inside == [1]
+
+
+# ---- site off: a label goes with its link, a line with other visible text is never dropped, the HTML stays balanced ----
+
+REAL_HEADER = ('<p class="contact">Springfield · <a href="mailto:a@b.com">a@b.com</a> · <a href="https://github.com/x">github.com/x</a>'
+               '<br>How this application was put together: <a href="{{CASE_LINK}}">{{CASE_LINK}}</a></p>\n')
+REAL_HEADER_STRIPPED = ('<p class="contact">Springfield · <a href="mailto:a@b.com">a@b.com</a> · <a href="https://github.com/x">github.com/x</a>'
+                        '</p>\n')
+
+
+@pytest.mark.parametrize("text,expected", [
+    (REAL_HEADER, REAL_HEADER_STRIPPED),  # the real header: the contact line stays, label and link go
+    ("Springfield, MI · a@b.com · Case study: {{CASE_LINK}}\n", "Springfield, MI · a@b.com\n"),
+    ("Springfield · a@b.com · Case study: {{CASE_LINK}} · github.com/x\n", "Springfield · a@b.com · github.com/x\n"),
+    ("Case study: {{CASE_LINK}} · gh\n", "gh\n"),
+    ('<p class="contact">Springfield · <a href="https://g">gh</a><br>{{CASE_LINK}}</p>\n', '<p class="contact">Springfield · <a href="https://g">gh</a></p>\n'),
+    ('<p class="contact">Springfield · gh\n<br>How this application was put together: <a href="{{CASE_LINK}}">x</a></p>\n<h2>H</h2>\n',
+     '<p class="contact">Springfield · gh\n</p>\n<h2>H</h2>\n'),  # the closing tag on the label's line is kept
+    ('<p class="closer">Case study: {{CASE_LINK}}</p>\n', ""),  # an empty element that held only the label goes with it
+    ('<p><strong>Case study:</strong> <a href="{{CASE_LINK}}">here</a> · gh</p>\n', "<p><strong></strong>gh</p>\n"),
+])
+def test_a_label_goes_with_its_link_and_the_rest_of_the_line_stays(text, expected):
+    stripped, inside = tailor_guard.strip_case_link_checked(text)
+    assert stripped == expected and inside == []
+    assert "{{" not in stripped
+
+
+# Replaces the tests that pinned the old heuristic (a closing sentence before the link was removed, and any phrase before a colon was taken as a label):
+# only a listed label is removed now, and any other text before the link stays and is reported.
+def test_a_closing_sentence_that_holds_the_link_keeps_its_words_and_the_line_is_reported():
+    text = "Dear team,\nI would welcome a conversation about how I could help grow. More about my work, including the system that prepared this application, is here: {{CASE_LINK}}\nJordan\n"
+    stripped, inside = tailor_guard.strip_case_link_checked(text)
+    assert stripped == ("Dear team,\nI would welcome a conversation about how I could help grow. More about my work, including the system that prepared this application, is here: \n"
+                        "Jordan\n")
+    assert inside == [2]
+
+
+def test_a_line_of_only_a_listed_label_and_link_is_dropped_without_a_note_and_any_other_phrase_stays():
+    assert tailor_guard.strip_case_link_checked("A\n\nCase study: {{CASE_LINK}}\n\nJordan\n") == ("A\n\n\nJordan\n", [])
+    stripped, inside = tailor_guard.strip_case_link_checked("A\n\nMore about my work is here: {{CASE_LINK}}\n\nJordan\n")
+    assert stripped == "A\n\nMore about my work is here: \n\nJordan\n" and inside == [3]
+
+
+def test_the_stripped_html_keeps_every_open_tag_closed():
+    html = "<body>\n<p>\nSpringfield · gh<br>Case study: <a href=\"{{CASE_LINK}}\">x</a>\n</p>\n</body>\n"
+    stripped, _ = tailor_guard.strip_case_link_checked(html)
+    assert stripped.count("<p>") == stripped.count("</p>") == 1 and "Case study" not in stripped
+
+
+# ---- the site is off: case.yaml and link-intro.txt are optional, and checked when they are there ----
+
+def _site_off(root):
+    path = root / "profile" / "owner.yaml"
+    path.write_text(path.read_text().replace("site_url: https://cases.example.com", "site_url: null"))
+
+
+def test_required_files_drop_case_yaml_only_with_the_site_off():
+    assert "case.yaml" in tailor_guard.required_files(True) and tailor_guard.required_files(True) == tailor_guard.REQUIRED_FILES
+    assert tailor_guard.required_files(False) == ("resume.html", "resume.md", "cover.md", "claims.md")
+
+
+def test_with_the_site_off_a_draft_with_no_case_yaml_and_no_intro_is_clean(root, capsys):
+    _site_off(root)
+    (job_dir(root) / "case.yaml").unlink()
+    (job_dir(root) / "link-intro.txt").unlink(missing_ok=True)
+    assert guard_cli(root, JOB) == 0
+    assert capsys.readouterr().out.strip() == "guard: clean"
+
+
+def test_with_the_site_off_a_case_yaml_that_is_there_is_still_checked(root, capsys):
+    _site_off(root)
+    (job_dir(root) / "case.yaml").write_text("not: [valid\n")
+    assert guard_cli(root, JOB) == 1
+    assert "case.yaml: is not valid YAML" in capsys.readouterr().out
+
+
+def test_with_the_site_on_a_missing_case_yaml_is_still_a_finding(root, capsys):
+    (job_dir(root) / "case.yaml").unlink()
+    assert guard_cli(root, JOB) == 1
+    assert "case.yaml: is missing" in capsys.readouterr().out
+
+
+# ---- site off: the strip never deletes more than the link, its markup, one separator and a short label ----
+
+@pytest.mark.parametrize("sep", ["&middot;", "&#183;", "&#xB7;", "&#xb7;", "&bull;", "&#8226;", "&vert;", "&#124;", "&nbsp;&middot;&nbsp;", "&#160;&bull; "])
+def test_an_entity_separator_is_a_label_boundary_and_the_contact_text_stays(sep):
+    text = f'<p class="contact">City · <a href="mailto:a@b.com">a@b.com</a> {sep} Case study: <a href="{{{{CASE_LINK}}}}">link</a></p>\n'
+    stripped, inside = tailor_guard.strip_case_link_checked(text)
+    assert stripped == '<p class="contact">City · <a href="mailto:a@b.com">a@b.com</a></p>\n' and inside == []
+
+
+@pytest.mark.parametrize("sep", ["&middot;", "&#183;", "&bull;", "&vert;", "&nbsp;&middot;&nbsp;"])
+def test_no_entity_separator_is_left_dangling_before_the_link_or_at_the_line_start(sep):
+    before = f'<p>City {sep} a@b.com {sep} <a href="{{{{CASE_LINK}}}}">Case study</a></p>\n'
+    assert tailor_guard.strip_case_link_checked(before) == ("<p>City " + sep + " a@b.com</p>\n", [])
+    opening = f'<p>{{{{CASE_LINK}}}} {sep} linkedin</p>\n'
+    assert tailor_guard.strip_case_link_checked(opening) == ("<p>linkedin</p>\n", [])
+
+
+@pytest.mark.parametrize("text,expected,reported", [
+    ("City, a@b.com, Case study: {{CASE_LINK}}\n", "City, a@b.com\n", False),  # the label is the text after the last comma
+    ("<p>Phone 555, Case study: <a href=\"{{CASE_LINK}}\">x</a></p>\n", "<p>Phone 555</p>\n", False),
+    ("a@b.com, linkedin.com/in/x, Case study: {{CASE_LINK}}\n", "a@b.com, linkedin.com/in/x\n", False),
+    ("Phone 555 1234 Case study: {{CASE_LINK}}\n", "Phone 555 1234 Case study: \n", True),  # cannot tell: only the link goes
+    ("Links: a.com, b.com and the case study: {{CASE_LINK}}\n", "Links: a.com, b.com and the case study: \n", True),
+    ('<p><a href="mailto:a@b.com">a@b.com</a> Case study: <a href="{{CASE_LINK}}">x</a></p>\n', '<p><a href="mailto:a@b.com">a@b.com</a> Case study: </p>\n', True),
+])
+def test_a_label_that_does_not_look_like_a_label_is_never_deleted(text, expected, reported):
+    stripped, inside = tailor_guard.strip_case_link_checked(text)
+    assert stripped == expected and inside == ([1] if reported else [])
+
+
+def test_a_link_in_brackets_inside_prose_is_removed_alone_and_the_line_is_reported():
+    # Replaces the paren-label tests: no narrowing at a bracket; the prose and the bracket words stay.
+    stripped, inside = tailor_guard.strip_case_link_checked("<p>Read it (case study: {{CASE_LINK}}) please.</p>\n")
+    assert stripped == "<p>Read it (case study: ) please.</p>\n" and inside == [1]
+    stripped, inside = tailor_guard.strip_case_link_checked("<p>Read it (case study: {{CASE_LINK}} and more.</p>\n")
+    assert stripped == "<p>Read it (case study:  and more.</p>\n" and inside == [1]
+
+
+def test_an_anchor_split_over_lines_loses_only_its_placeholder_and_the_line_is_reported():
+    # Replaces the multi-line anchor join: a match never crosses a newline, so the text of the anchor stays.
+    text = 'A\n<p>Springfield · <a href="{{CASE_LINK}}">\nCase study</a></p>\nB\n'
+    stripped, inside = tailor_guard.strip_case_link_checked(text)
+    assert stripped == 'A\n<p>Springfield · <a href="">\nCase study</a></p>\nB\n' and inside == [2]
+
+
+def test_a_placeholder_in_an_attribute_that_is_not_matched_whole_is_reported():
+    stripped, inside = tailor_guard.strip_case_link_checked('A\n<a\n  href="{{CASE_LINK}}">Case study</a>\nB\n')
+    assert "{{" not in stripped and inside == [3]  # an empty href may remain: the owner is told which line to read
+
+
+@pytest.mark.parametrize("text,expected", [
+    ('<html><body><h1>Jordan Example</h1><p>Built a team from zero to 12.</p><p class="closer">Case study: {{CASE_LINK}}</p></body></html>\n',
+     '<html><body><h1>Jordan Example</h1><p>Built a team from zero to 12.</p><p class="closer"></p></body></html>\n'),
+    ('<p class="contact">City · a@b.com</p><p>Case study: <a href="{{CASE_LINK}}">x</a></p>\n', '<p class="contact">City · a@b.com</p><p></p>\n'),
+])
+def test_a_label_never_reaches_back_across_a_block_tag(text, expected):
+    stripped, inside = tailor_guard.strip_case_link_checked(text)
+    assert stripped == expected and inside == []
+
+
+def test_a_phrase_that_is_not_a_listed_label_stays_in_its_list_item():
+    stripped, inside = tailor_guard.strip_case_link_checked("<li>Led a team</li><li>More about my work: {{CASE_LINK}}</li>\n")
+    assert stripped == "<li>Led a team</li><li>More about my work: </li>\n" and inside == [1]

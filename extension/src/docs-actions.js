@@ -10,11 +10,11 @@
 //   docsStop                   ends that timer (the panel calls it when it is torn down).
 //   checkDocsLink              "Check again" for the case-study link (the same route as the Fill and attach refusal).
 //
-// The server decides everything that matters (the pursue-only gate, one run at a time, the daily cap, the budget): this file
+// The server decides everything that matters (which statuses may start documents: pursue, or scored and moved first; one run at a time, the daily cap, the budget): this file
 // only shows what it says, in plain words. Nothing here touches a page, clicks, types or submits.
 
 import { ApiError } from "./api.js";
-import { APPROVED_NOTICE, ERROR_TEXT, LINK_LIVE_LATER, RUN_ENDED } from "./docs-copy.js";
+import { APPROVED_NOTICE, APPROVED_NOTICE_SITE_OFF, ERROR_TEXT, LINK_LIVE_LATER, RUN_ENDED } from "./docs-copy.js";
 
 export const RUN_POLL_MS = 3000;
 const MAX_MESSAGE = 400;
@@ -101,7 +101,8 @@ export function createDocsActions(app) {
     const approved = state.jobs.find((j) => j.id === job.id)?.status === "tailored";
     if (failure && !approved) throw failure;
     const indexNotice = answer?.code === "index-failed" && typeof answer.notice === "string" ? answer.notice.slice(0, MAX_MESSAGE) : "";
-    stillHere(job.id).notice = indexNotice ? `${indexNotice} ${LINK_LIVE_LATER}` : APPROVED_NOTICE;
+    const siteOff = state.siteOn === false; // no link is minted, so no merge or deploy to wait for
+    stillHere(job.id).notice = indexNotice ? (siteOff ? indexNotice : `${indexNotice} ${LINK_LIVE_LATER}`) : siteOff ? APPROVED_NOTICE_SITE_OFF : APPROVED_NOTICE;
   });
 
   async function cancelRunDocs() {

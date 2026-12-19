@@ -1,7 +1,8 @@
 """`jf setup check|install`: a read-only prerequisite probe and the one-time dependency install.
 
 Agent-facing: no prompts, unknown arguments are rejected by argparse with the accepted ones listed, exit 0 ok, 1 findings
-(a required tool or dependency is missing), 2 error. `check` touches nothing and talks only to 127.0.0.1; `install` prints each
+(a required tool or dependency is missing), 2 error. `check` touches nothing and talks only to 127.0.0.1, except that it asks `gh auth status` whether gh is signed in (gh may call GitHub; no repository
+or file is sent); `install` prints each
 command before it runs it and never runs `npm install` (npm 11.5.1 crashes on a fresh install of these pins, so it is `npm ci`).
 """
 from __future__ import annotations
@@ -21,13 +22,15 @@ EXIT_OK, EXIT_FINDINGS, EXIT_ERROR = 0, 1, 2
 PACKAGE_ROOT = local.PACKAGE_ROOT
 NODE_MANAGER_MIN = (20, 9, 0)  # Next 16.4.3 declares engines.node >=20.9.0: below it the manager does not build or start
 NODE_TEST_RANGES = (((22, 22, 2), (23, 0, 0)), ((24, 15, 0), (25, 0, 0)), ((26, 0, 0), (10**6, 0, 0)))  # jsdom 30 engines: ^22.22.2 || ^24.15.0 || >=26
-REQUIRED_TOOLS = (("uv", "install uv: https://docs.astral.sh/uv/"), ("node", "install Node.js 24.15 or newer (it includes npm)"),
-                  ("npm", "install Node.js 24.15 or newer (it includes npm)"), ("git", "install git"))
+NODE_MINIMUM = "24.15"  # also the repository's .nvmrc; CI runs Node 24, and 22.22.2 passes the extension tests too
+GH_FIX = "install the GitHub CLI (https://cli.github.com), then run: gh auth login"
+REQUIRED_TOOLS = (("uv", "install uv: https://docs.astral.sh/uv/"), ("node", f"install Node.js {NODE_MINIMUM} or newer (it includes npm)"),
+                  ("npm", f"install Node.js {NODE_MINIMUM} or newer (it includes npm)"), ("git", "install git"), ("gh", GH_FIX))
 OPTIONAL_TOOLS = (("python3", "install Python 3 (the headless runs' shell hook starts with a bare python3)"),
                   ("claude", "install Claude Code; without it Generate, Check email, Find jobs and the Doctor's billed check say so and the rest works"))
 INSTALL_STEPS = (["uv", "sync"], ["npm", "--prefix", "local", "ci"])
 TEST_INSTALL_STEPS = (["npm", "--prefix", "extension", "ci"], ["npm", "--prefix", "site", "ci"])
-INSTALL_FIX = "run: jf setup install"  # also the fix for stale modules after a pull
+INSTALL_FIX = "run: uv run jf setup install"  # also the fix for stale modules after a pull
 
 
 class ChromeNotFound(RuntimeError):
@@ -53,10 +56,10 @@ def _node_check(version: str) -> Check:
         return Check("node", "warn", f"could not read the version from {version!r}", "run: node --version")
     text = "v" + ".".join(map(str, parsed))
     if parsed < NODE_MANAGER_MIN:
-        return Check("node", "fail", f"{text}: the local manager needs Node 20.9 or newer", "install Node.js 24.15 or newer")
+        return Check("node", "fail", f"{text}: the local manager needs Node 20.9 or newer", f"install Node.js {NODE_MINIMUM} or newer")
     if any(low <= parsed < high for low, high in NODE_TEST_RANGES):
-        return Check("node", "ok", text)
-    return Check("node", "warn", f"{text}: the manager runs, but the extension tests need 22.22.2+, 24.15+ or 26+", "install Node.js 24.15 or newer")
+        return Check("node", "ok", f"{text} (the tested minimum is {NODE_MINIMUM}, as .nvmrc says)")
+    return Check("node", "warn", f"{text}: the manager runs, but the extension tests need 22.22.2+, 24.15+ or 26+", f"install Node.js {NODE_MINIMUM} or newer")
 
 
 def _tool_checks(which: Callable[[str], str | None]) -> list[Check]:
@@ -84,21 +87,25 @@ def _port_check(state: str, port: int) -> Check:
         return Check(name, "ok", "free")
     if state == "manager":
         return Check(name, "ok", "the local manager is already running here: do not start a second one")
-    return Check(name, "warn", f"another process holds 127.0.0.1:{port}", f"start with a different port: jf local --port <n>")
+    return Check(name, "warn", f"another process holds 127.0.0.1:{port}", f"start with a different port: uv run jf local --port <n>")
 
 
 def run_checks(*, which: Callable[[str], str | None], node_version: Callable[[], str], find_chrome: Callable[[], str],
-               port_state: Callable[[int], str], repo: Path, port: int) -> list[Check]:
+               port_state: Callable[[int], str], repo: Path, port: int,
+               gh_signed_in: Callable[[], bool] = lambda: True) -> list[Check]:
     checks = _tool_checks(which)
     if which("node"):
         checks = [_node_check(node_version()) if c.name == "node" else c for c in checks]
+    if which("gh"):  # a signed-out gh makes `jf repo visibility` answer unknown and every PR step fail
+        checks.append(Check("gh sign-in", "ok", "gh is signed in") if gh_signed_in()
+                      else Check("gh sign-in", "warn", "gh is not signed in to GitHub", "run: gh auth login"))
     try:
         checks.append(Check("chrome", "ok", find_chrome()))
     except (render.RenderError, ChromeNotFound):
         checks.append(Check("chrome", "warn", "Google Chrome not found: PDF rendering and the extension need it",
                             "install Chrome, or set JF_CHROME to the binary path"))
     checks.append(_dependency_check("local dependencies", repo / "local", "fail", INSTALL_FIX))
-    checks.append(_dependency_check("extension dependencies", repo / "extension", "warn", "run: jf setup install --with-tests (only the extension tests need them)"))
+    checks.append(_dependency_check("extension dependencies", repo / "extension", "warn", "run: uv run jf setup install --with-tests (only the extension tests need them)"))
     checks.append(_port_check(port_state(port), port))
     return checks
 
@@ -108,6 +115,13 @@ def _node_version() -> str:
         return subprocess.run(["node", "--version"], capture_output=True, text=True, timeout=10, check=False).stdout
     except (OSError, subprocess.SubprocessError):
         return ""
+
+
+def _gh_signed_in() -> bool:
+    try:
+        return subprocess.run(["gh", "auth", "status"], capture_output=True, text=True, timeout=15, check=False).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
 
 
 def _port_state(port: int) -> str:
@@ -128,7 +142,7 @@ def _render(checks: list[Check]) -> str:
 def cmd_check(root, args) -> int:
     local._check_port(args.port)  # a ValueError exits 2 with a plain message
     checks = run_checks(which=shutil.which, node_version=_node_version, find_chrome=render.find_chrome,
-                        port_state=_port_state, repo=PACKAGE_ROOT, port=args.port)
+                        port_state=_port_state, repo=PACKAGE_ROOT, port=args.port, gh_signed_in=_gh_signed_in)
     ok = all(c.status != "fail" for c in checks)
     if args.json:
         print(json.dumps({"ok": ok, "checks": [asdict(c) for c in checks]}))
@@ -149,7 +163,7 @@ def install(run: Callable[[list[str], Path], int], with_tests: bool, port_state:
     for argv in steps:
         print("+ " + " ".join(argv), flush=True)
         if run(argv, PACKAGE_ROOT) != 0:
-            print(f"error: `{' '.join(argv)}` failed; fix the output above, then run jf setup install again", file=sys.stderr)
+            print(f"error: `{' '.join(argv)}` failed; fix the output above, then run uv run jf setup install again", file=sys.stderr)
             return EXIT_ERROR
     return EXIT_OK
 
@@ -161,7 +175,7 @@ def cmd_install(root, args) -> int:
 def add_commands(sub) -> None:
     parser = sub.add_parser("setup", help="check the prerequisites of the local manager and install its dependencies")
     actions = parser.add_subparsers(dest="setup_command", required=True)
-    check = actions.add_parser("check", help="read-only probe of uv, node, npm, git, Chrome, claude, dependencies and the port")
+    check = actions.add_parser("check", help="read-only probe of uv, node, npm, git, gh, Chrome, claude, dependencies and the port")
     check.add_argument("--json", action="store_true", help="one JSON object instead of text")
     check.add_argument("--port", type=int, default=local.DEFAULT_PORT, help=f"port to probe (default {local.DEFAULT_PORT})")
     check.set_defaults(func=cmd_check)

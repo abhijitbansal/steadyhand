@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from jobfinder import cli, filters, init_workspace
+from jobfinder import cli, filters, highlights, init_workspace
 
 REPO = Path(__file__).resolve().parent.parent
 EXAMPLE_TERMS = ("Jordan", "Vandelay", "Springfield", "Initech", "Globex")
@@ -55,3 +55,13 @@ def test_demo_init_unchanged(tmp_path, capsys):
     assert cli.main(["init", str(tmp_path / "demo")]) == 0
     assert (tmp_path / "demo" / "examples").exists() is False
     assert list((tmp_path / "demo" / "tracker" / "jobs").glob("*/job.md"))
+
+
+def test_the_starter_master_resume_opens_with_the_highlights_heading_so_a_tailor_run_can_start_from_it():
+    folder = REPO / "examples" / "starter" / "profile" / "resumes" / "master"
+    html, md = (folder / "resume.html").read_text(encoding="utf-8"), (folder / "resume.md").read_text(encoding="utf-8")
+    assert '<h2 class="highlights">Highlights for {{TARGET_ROLE}}</h2>' in html and "## Highlights for {{TARGET_ROLE}}" in md
+    assert "Summary" not in html and "Summary" not in md
+    role = "VP Engineering"
+    assert highlights.html_findings(html.replace("{{TARGET_ROLE}}", role), role) == []
+    assert highlights.markdown_findings(md.replace("{{TARGET_ROLE}}", role), role) == []

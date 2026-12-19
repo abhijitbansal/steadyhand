@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acceptsFile, classifySlot, planAttachments, toBase64, uploadSpec } from "../src/attach-slots.js";
+import { acceptsFile, assignmentsFromPlan, classifySlot, planAttachments, toBase64, uploadSpec } from "../src/attach-slots.js";
 
 const RESUME = "Jordan-Example-Resume-Acme.pdf";
 const COVER_TXT = "Jordan-Example-Cover-Letter-Acme.txt";
@@ -166,6 +166,91 @@ describe("planAttachments: a hidden field with nothing visible to go with it", (
   it("does not count towards the two-of-a-kind rule: the visible one is still filled", () => {
     const plan = planAttachments({ slots: [slot("jf-1", "Resume", { hiddenNoTwin: true }), slot("jf-2", "Resume/CV")], materials, wantCover: true });
     expect(plan.assignments.map((a) => a.id)).toEqual(["jf-2"]);
+  });
+});
+
+describe("assignmentsFromPlan: the plan names the file, the page refusals stay", () => {
+  const materials = [RESUME, COVER_PDF, COVER_TXT];
+  const row = (id, file) => ({ id, widget: "file", action: "attach", source: "file", file });
+
+  it("assignmentsFromPlan CV slot gets resume", () => {
+    const plan = assignmentsFromPlan({ slots: [slot("jf-1", "Upload your thing")], rows: [row("jf-1", "resume")], materials, wantCover: true });
+    expect(plan.assignments).toEqual([{ id: "jf-1", label: "Upload your thing", kind: "resume", name: RESUME }]);
+    expect(plan.review).toEqual([]);
+  });
+
+  it("takes the row's real file name too, and the cover PDF", () => {
+    const plan = assignmentsFromPlan({ slots: [slot("jf-1", "A"), slot("jf-2", "B")], rows: [row("jf-1", RESUME), row("jf-2", COVER_PDF)], materials, wantCover: true });
+    expect(plan.assignments.map((a) => [a.id, a.kind, a.name])).toEqual([["jf-1", "resume", RESUME], ["jf-2", "cover", COVER_PDF]]);
+  });
+
+  it("none leaves slot untouched", () => {
+    const plan = assignmentsFromPlan({ slots: [slot("jf-1", "Resume/CV")], rows: [], materials, wantCover: true });
+    expect(plan).toEqual({ assignments: [], review: [] });
+  });
+
+  it("cover refused when wantCover false", () => {
+    const plan = assignmentsFromPlan({ slots: [slot("jf-2", "Cover Letter")], rows: [row("jf-2", "cover")], materials, wantCover: false });
+    expect(plan.assignments).toEqual([]);
+    expect(plan.review).toEqual([{ label: "Cover Letter", reason: "skipped: you chose to skip the cover letter", id: "jf-2" }]);
+  });
+
+  it("hidden twin refused", () => {
+    const plan = assignmentsFromPlan({ slots: [slot("jf-1", "Resume", { hiddenNoTwin: true })], rows: [row("jf-1", "resume")], materials, wantCover: true });
+    expect(plan.assignments).toEqual([]);
+    expect(plan.review[0].reason).toMatch(/hidden upload field/);
+  });
+
+  it("a slot that already holds a file is refused", () => {
+    const plan = assignmentsFromPlan({ slots: [slot("jf-1", "Resume", { hasFile: true })], rows: [row("jf-1", "resume")], materials, wantCover: true });
+    expect(plan.assignments).toEqual([]);
+    expect(plan.review[0].reason).toMatch(/already has a file/);
+  });
+
+  it("accept mismatch goes to review", () => {
+    const plan = assignmentsFromPlan({ slots: [slot("jf-1", "Resume", { accept: ".docx" })], rows: [row("jf-1", "resume")], materials, wantCover: true });
+    expect(plan.assignments).toEqual([]);
+    expect(plan.review[0].reason).toMatch(/does not accept/);
+  });
+
+  it("a cover row naming the PDF still gets the txt in a slot that accepts only text, as planAttachments does", () => {
+    const plan = assignmentsFromPlan({ slots: [slot("jf-2", "Cover Letter", { accept: ".txt" })], rows: [row("jf-2", COVER_PDF)], materials, wantCover: true });
+    expect(plan.assignments).toEqual([{ id: "jf-2", label: "Cover Letter", kind: "cover", name: COVER_TXT }]);
+    expect(plan.review).toEqual([]);
+  });
+
+  it("two resume PDFs in the folder are refused on the real-name path too", () => {
+    const two = [RESUME, "Jordan-Example-Resume-Other.pdf", COVER_PDF];
+    const plan = assignmentsFromPlan({ slots: [slot("jf-1", "Resume")], rows: [row("jf-1", RESUME)], materials: two, wantCover: true });
+    expect(plan.assignments).toEqual([]);
+    expect(plan.review[0].reason).toMatch(/more than one resume/);
+  });
+
+  it("a row naming a file that is not among the job's files is refused", () => {
+    const plan = assignmentsFromPlan({ slots: [slot("jf-1", "Resume")], rows: [row("jf-1", "Jordan-Example-Resume-Elsewhere.pdf")], materials, wantCover: true });
+    expect(plan.assignments).toEqual([]);
+    expect(plan.review[0].reason).toBe("the planned file is not in the job folder");
+  });
+
+  it("two slots same file refused", () => {
+    const plan = assignmentsFromPlan({ slots: [slot("jf-1", "A"), slot("jf-2", "B")], rows: [row("jf-1", "resume"), row("jf-2", "resume")], materials, wantCover: true });
+    expect(plan.assignments).toEqual([]);
+    expect(plan.review).toHaveLength(2);
+    expect(plan.review[0].reason).toMatch(/more than one/);
+  });
+
+  it("a file that is not an allowlisted name in the job folder is refused", () => {
+    const odd = assignmentsFromPlan({ slots: [slot("jf-1", "A")], rows: [row("jf-1", "../../etc/passwd")], materials, wantCover: true });
+    expect(odd.assignments).toEqual([]);
+    expect(odd.review).toHaveLength(1);
+    const missing = assignmentsFromPlan({ slots: [slot("jf-1", "A")], rows: [row("jf-1", "resume")], materials: ["cover.md"], wantCover: true });
+    expect(missing.review[0].reason).toBe("no resume PDF in the job folder");
+  });
+
+  it("a row for a slot that is no longer on the page goes to review", () => {
+    const plan = assignmentsFromPlan({ slots: [], rows: [row("jf-9", "resume")], materials, wantCover: true });
+    expect(plan.assignments).toEqual([]);
+    expect(plan.review).toEqual([{ label: "(file upload)", reason: "the page changed since the plan: plan again" }]);
   });
 });
 

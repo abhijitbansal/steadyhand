@@ -41,6 +41,11 @@ describe("Application link: Find application link and a withheld posting link", 
     expect(renderWith({ urls: [LINKEDIN] })).not.toContain("find-link");
   });
 
+  it("passes a withheld link to the search button as a result, so no miss is claimed beside the withheld note", () => {
+    const tree = ApplicationLinkView({ job: { ...base, urls: [LINKEDIN], links_withheld: true }, pending: false, open: false, onOpenChange: noop, onConfirm: noop, form: <form />, findLink: { csrf: "tok", availability: YES } });
+    expect(findOne(tree, (el) => el.props.job === base.id && "suggested" in el.props).props.suggested).toBe(true);
+  });
+
   it("says a posting link was withheld when the job carries the flag, and not otherwise", () => {
     const html = renderWith({ urls: [], links_withheld: true });
     expect(html).toContain("A posting link was withheld because it holds text the exports refuse.");

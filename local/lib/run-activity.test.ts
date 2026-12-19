@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   ACTIVE_POLL_MS, IDLE_POLL_MS, MAX_DISMISSED, NO_COST, QUIET_AFTER_S, elapsedText, entryTitle, groupEntries, keepSteps, lightRun, linkRunEnded, outcomeText, readDismissed, resultHref,
-  sectionTitle, costText, statusFor, totalCost, quietSeconds, writeDismissed, IDLE_RUN, isDismissedEntry, durationText, clockText,
-} from "@local/lib/run-activity";
+  sectionTitle, costText, statusFor, totalCost, quietSeconds, writeDismissed, IDLE_RUN, isDismissedEntry, durationText, clockText, foundLinks, linkRunNote } from "@local/lib/run-activity";
 import type { RunStatus } from "@local/lib/runner";
 
 const T0 = Date.parse("2026-11-27T10:00:00.000Z");
@@ -291,5 +290,59 @@ describe("the dismissed store", () => {
     expect(isDismissedEntry(ended, new Set(["1".repeat(16)]))).toBe(false);
     const running = groupEntries([search(), scoring({ state: "running" })])[0];
     expect(isDismissedEntry(running, both)).toBe(false);
+  });
+});
+
+describe("foundLinks", () => {
+  const job = (id: string, over: Record<string, unknown> = {}) => ({ id, apply_url: null, apply_url_source: null, apply_url_suggested: null, urls: [] as string[], ...over });
+  const POSTING = "https://www.linkedin.com/jobs/view/1/";
+
+  it("keeps a suggestion that waits, a saved link from any source, and the LinkedIn posting; a job with none of them is left out", () => {
+    expect(foundLinks([
+      job("waiting", { apply_url_suggested: "https://a.test/1", urls: [POSTING] }),
+      job("confirmed", { apply_url: "https://a.test/2", apply_url_source: "search" }),
+      job("typed", { apply_url: "https://a.test/3", apply_url_source: "owner", apply_url_suggested: "https://a.test/old" }),
+      job("linkedin", { urls: ["https://boards.example.test/x", POSTING] }),
+      job("none", { urls: ["https://boards.example.test/x"] }),
+    ])).toEqual({
+      waiting: { suggested: "https://a.test/1", saved: null, posting: POSTING },
+      confirmed: { suggested: null, saved: "https://a.test/2", posting: null },
+      typed: { suggested: null, saved: "https://a.test/3", posting: null },
+      linkedin: { suggested: null, saved: null, posting: POSTING },
+    });
+  });
+});
+
+describe("foundLinks and a withheld link", () => {
+  it("marks a job whose link the export left out, and keeps it listed", () => {
+    expect(foundLinks([{ id: "w", apply_url: null, apply_url_suggested: null, urls: [], links_withheld: true }])).toEqual({ w: { suggested: null, saved: null, posting: null, withheld: true } });
+  });
+});
+
+describe("linkRunNote", () => {
+  const JOB = "2026-10-26-globex-vp";
+  const END = "2026-11-29T04:00:00.000Z";
+  const AFTER = Date.parse(END) + 5_000;
+  const run = (over: Partial<RunStatus> = {}): RunStatus => ({ ...IDLE_RUN, kind: "find-jobs", find_mode: "link", link_job: JOB, state: "done", run_id: "a".repeat(16), started_at: "2026-11-29T03:59:00.000Z", last_event_at: END, ...over });
+
+  it("says nothing for a job with no link run of its own", () => {
+    expect(linkRunNote([], JOB, false, AFTER)).toBeNull();
+    expect(linkRunNote([run({ link_job: "other" }), run({ find_mode: "alerts" })], JOB, false, AFTER)).toBeNull();
+  });
+
+  it("looking while one runs; a miss once the page was read after it ended and holds no suggestion", () => {
+    expect(linkRunNote([run({ state: "running" })], JOB, false, AFTER)).toEqual({ state: "looking" });
+    expect(linkRunNote([run()], JOB, false, AFTER)).toEqual({ state: "miss" });
+    expect(linkRunNote([run()], JOB, true, AFTER)).toBeNull();
+  });
+
+  it("claims no miss from a page read before the run ended: its suggestion may not be on it yet", () => {
+    expect(linkRunNote([run()], JOB, false, Date.parse(END) - 1_000)).toEqual({ state: "reading" });
+  });
+
+  it("the newest run decides; a failed one says why, a cancelled one says nothing", () => {
+    const older = run({ run_id: "b".repeat(16), started_at: "2026-11-29T03:00:00.000Z" });
+    expect(linkRunNote([older, run({ state: "failed", error: "budget" })], JOB, false, AFTER)).toEqual({ state: "failed", text: outcomeText(run({ state: "failed", error: "budget" })) });
+    expect(linkRunNote([older, run({ state: "cancelled" })], JOB, false, AFTER)).toBeNull();
   });
 });

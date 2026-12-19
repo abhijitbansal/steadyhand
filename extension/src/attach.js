@@ -7,12 +7,14 @@
  * injected and tested.
  *
  * fileInfo reports, for the ids that are file inputs, the attributes the panel needs to decide which slot is a resume
- * or a cover letter: accept, multiple, name, id, aria-label and whether a file is already held. Never file contents.
+ * or a cover letter: accept, multiple, name, id, aria-label, its own data-automation-id, the data-automation-id of the
+ * nearest block that holds it and no other upload (`owner`: Workday names an unlabelled upload only there, as
+ * "resumeUpload"), and whether a file is already held. Never file contents.
  *
  * attachFile puts ONE file into ONE file input: it rebuilds a File from the bytes the panel fetched from the manager,
  * assigns it through a DataTransfer to `input.files`, fires input and change, and reads `files[0].name` back. It
  * refuses (with a fixed reason word) when: the page is on LinkedIn, the id is not one scanned file input, the input is
- * disabled, it is hidden with nothing visible to go with it (no shown label, no shown dropzone: a honeypot), the page
+ * disabled, it is hidden with nothing visible to go with it (no shown label, no shown dropzone around or beside it: a honeypot), the page
  * re-labelled it since the scan, it already holds a file, `accept` rules the file out, or the name or type is not a
  * resume or cover letter. A file input is often hidden behind a styled button, so a hidden one is fine when a shown
  * label or dropzone stands for it. If the input kept nothing, it dispatches one dragenter/dragover/drop on a wrapping
@@ -78,6 +80,8 @@
         name: dom.attr(el, "name").slice(0, 120),
         domId: (el.id || "").slice(0, 120),
         aria: dom.attr(el, "aria-label").slice(0, 120),
+        automationId: dom.attr(el, "data-automation-id").trim().slice(0, 120),
+        owner: ownerName(el),
         hasFile: heldFiles(el) > 0,
         hiddenNoTwin: hiddenWithoutTwin(doc, el),
       };
@@ -132,14 +136,43 @@
     return files && files.length && files[0] && typeof files[0].name === "string" ? files[0].name : "";
   }
 
-  /** A nearby ancestor that calls itself a dropzone (class, id or test id), or null. */
+  /** Whether an element calls itself a dropzone by class, id or test id; `byAutomationId` also reads data-automation-id (Workday's "file-upload-drop-zone"). */
+  function isDropzone(node, byAutomationId) {
+    var hint = (node.className && typeof node.className === "string" ? node.className : "") + " " + (node.id || "") + " " + dom.attr(node, "data-testid") + (byAutomationId ? " " + dom.attr(node, "data-automation-id") : "");
+    return DROPZONE_HINT.test(hint);
+  }
+
+  /** A nearby ancestor that calls itself a dropzone by class, id or test id, or null. The only element a drop is ever dispatched on. */
   function dropzoneFor(el) {
     var node = el.parentElement;
     for (var depth = 0; node && depth < MAX_CLIMB; depth++, node = node.parentElement) {
-      var hint = (node.className && typeof node.className === "string" ? node.className : "") + " " + (node.id || "") + " " + dom.attr(node, "data-testid");
-      if (DROPZONE_HINT.test(hint)) return node;
+      if (isDropzone(node, false)) return node;
     }
     return null;
+  }
+
+  /**
+   * A sibling of the input that calls itself a dropzone, also by automation id (Workday puts the styled zone beside its hidden
+   * input), or null, and only when the parent holds no other upload and the zone shows some text ("Drop file here", a "Select
+   * file" button): an empty box is no twin. It counts as the input's visible twin; nothing is ever dropped on it.
+   */
+  function dropzoneBeside(el) {
+    var parent = el.parentElement;
+    if (!parent || parent.querySelectorAll("input[type=file]").length !== 1) return null;
+    for (var node = parent.firstElementChild; node; node = node.nextElementSibling) {
+      if (node !== el && isDropzone(node, true) && dom.collapse(dom.textOf(node)) !== "") return node;
+    }
+    return null;
+  }
+
+  /** The data-automation-id of the nearest ancestor (MAX_CLIMB up) that has one, when it holds this one upload only; else "". */
+  function ownerName(el) {
+    var node = el.parentElement;
+    for (var depth = 0; node && depth < MAX_CLIMB; depth++, node = node.parentElement) {
+      var name = dom.attr(node, "data-automation-id").trim();
+      if (name) return node.querySelectorAll("input[type=file]").length === 1 ? name.slice(0, 120) : "";
+    }
+    return "";
   }
 
   // ---- hidden fields and replaced nodes -------------------------------------------------------------------
@@ -219,7 +252,7 @@
     });
   }
 
-  /** A shown label for the input (wrapping it or pointing at its id), a shown upload button beside it or a shown dropzone around it: something the applicant can see. */
+  /** A shown label for the input (wrapping it or pointing at its id), a shown upload button beside it or a shown dropzone around or beside it: something the applicant can see. */
   function hasVisibleTwin(doc, el) {
     if (hasUploadButton(el)) return true;
     var wrapping = el.closest("label");
@@ -229,7 +262,9 @@
       for (var i = 0; i < labels.length; i++) if (labels[i].getAttribute("for") === el.id && isShownLabel(labels[i])) return true;
     }
     var zone = dropzoneFor(el);
-    return !!zone && !isHidden(zone);
+    if (zone && !isHidden(zone)) return true;
+    var beside = dropzoneBeside(el);
+    return !!beside && !isHidden(beside);
   }
 
   /** A file input nobody can see and nothing visible stands for: a honeypot, not an upload field. A visible input is never one. */

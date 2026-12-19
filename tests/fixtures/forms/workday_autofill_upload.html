@@ -1,0 +1,27 @@
+<!doctype html>
+<html>
+<head>
+<title>Director, Example Platform</title>
+<!--
+  Reduced from the live Workday "Autofill with Resume" step of a company's wd5.myworkdayjobs.com site (application step 1 of 6), read
+  in the applicant's own signed-in Chrome on 2026-12-03 with a read-only DOM query; nothing was clicked, typed or uploaded.
+  - The div[data-automation-id=resumeUpload] block is copied verbatim apart from the svg icon (dropped) and the generated
+    css-* class names (dropped, except the one that hides the input).
+  - The real page hides the input with a generated class whose computed style is display:none; .css-1hyfx7x below stands in
+    for it, so a test sees the same hidden input the page has.
+  - The input has no id, name, aria-label or label: its only name is its own data-automation-id. The styled dropzone is its
+    sibling, named only by data-automation-id="file-upload-drop-zone", and holds the "Select file" button.
+-->
+<style>
+  .css-1hyfx7x{display:none}
+</style>
+</head>
+<body>
+<h2>Autofill with Resume</h2>
+<p>Make completing your job application easier by uploading your resume or CV.</p>
+<div data-automation-id="formField-"><p>Upload either DOC, DOCX, HTML, PDF, or TXT file types (5MB max)</p>
+<div data-automation-id="resumeUpload"><div><div data-automation-id="file-upload-drop-zone" color="#76B900"><div><span></span></div><div>Drop file here</div><div><div>or</div><button type="button" data-automation-id="select-files" id="input-4"><span>Select file</span></button></div></div><input data-automation-id="file-upload-input-ref" type="file" class="css-1hyfx7x"></div><div></div></div>
+</div>
+<button type="button" data-automation-id="pageFooterNextButton">Continue</button>
+</body>
+</html>

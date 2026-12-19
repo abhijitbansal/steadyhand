@@ -313,3 +313,14 @@ describe("hit areas and tokens", () => {
     expect(html).not.toMatch(/https?:\/\//);
   });
 });
+
+// jsdom lays nothing out, so this pins the two rules the layout depends on; a real render is the proof (shot at 376px).
+describe("a file row with several buttons", () => {
+  const css = readFileSync(join(import.meta.dirname, "..", "src", "panel.css"), "utf8");
+  const rule = (selector) => css.split("\n").find((line) => line.startsWith(`${selector} {`)) ?? "";
+
+  it("wraps, and gives a resume or cover letter name its own line so its four buttons cannot squeeze it", () => {
+    expect(rule(".files li")).toContain("flex-wrap: wrap");
+    expect(rule(".files li:has([data-action=download-file]) .name")).toContain("flex-basis: 100%");
+  });
+});

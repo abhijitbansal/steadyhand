@@ -21,9 +21,10 @@ const ALERT_QUERY_FAILED = "Claude could not be started: the Gmail search for jo
 
 /**
  * What a start asks for, as the routes pass it on (untrusted until checked). A find-jobs start takes mode, text, job and target (`findRequest`); an answer start takes the
- * question and the most characters of its answer (`startRun` checks them; the question goes to `jf answer-request` on stdin and nowhere else).
+ * question and the most characters of its answer (`startRun` checks them; the question goes to `jf answer-request` on stdin and nowhere else); a form-plan start takes the
+ * scanned form as one JSON text (`startRun` checks it is text of at most 512 KB; it goes to `jf form-plan request` on stdin and nowhere else).
  */
-export interface StartOptions { mode?: unknown; text?: unknown; job?: unknown; target?: unknown; question?: unknown; maxChars?: unknown }
+export interface StartOptions { mode?: unknown; text?: unknown; job?: unknown; target?: unknown; question?: unknown; maxChars?: unknown; inventory?: unknown }
 
 /** A find-jobs request after the checks. The text and the ids never reach `claude`'s argv: the text goes to `jf candidates new-run`, which writes `request.json`. */
 export interface FindRequest { mode: FindMode; text?: string; job?: string; target?: string }

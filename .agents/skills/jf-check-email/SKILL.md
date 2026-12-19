@@ -1,6 +1,6 @@
 ---
 name: jf-check-email
-description: Sweep Gmail for job replies and recruiter emails, file them in the tracker, draft replies (never send)
+description: Sweep Gmail for job replies and recruiter emails, file them in the tracker, draft replies (never send). Use when the user wants to catch up on job email or asks whether anyone has replied.
 compatibility: "Needs a Gmail connector with create_draft. The send denies in .claude/settings.json exist only in Claude Code; in any other agent, never sending rests on you."
 ---
 

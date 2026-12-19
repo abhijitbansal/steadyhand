@@ -7,7 +7,7 @@ const TODAY = "2026-10-25";
 
 const job = (id: string, over: Partial<LocalJob> = {}): LocalJob => ({
   id, company: "Acme", title: "VP", status: "applied", score: 80, score_band: "pursue", found: "2026-10-01", applied_on: "2026-10-05",
-  next_action: "follow up", next_action_due: "2026-10-20", location: "Remote", remote: "remote-us", apply_method: "ats", apply_url: "https://x.example/apply", apply_url_source: null, apply_url_suggested: null, links_withheld: false,
+  next_action: "follow up", next_action_due: "2026-10-20", location: "Remote", remote: "remote-us", apply_method: "ats", apply_url: "https://x.example/apply", apply_url_source: null, apply_url_suggested: null, links_withheld: false, jd_empty: false,
   ats: "ashby", comp_posted: "$1 to $2", sources: [], urls: [], contacts: [], score_reasons: [], materials: [], record_missing: [], record_missing_no_cover: [],
   fields: [{ label: "Name", type: "text", value: "PLANTED-FIELD-VALUE", source: "bank", read_back: true, canonical_key: "full-name" }],
   messages: [{ file: "m.md", date: "2026-10-05", direction: "out", channel: "email", counterpart: "Sam", subject: "Hi", body: "PLANTED-MESSAGE-BODY" }],

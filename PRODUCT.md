@@ -8,7 +8,7 @@ web
 
 ## Users
 
-Senior job seekers and technical builders who run a serious, selective search and could run a local tool themselves. Confirmed by the owner, 2026-11-03. They are wary of mass-apply bots and of anything that could send the wrong thing in their name.
+Senior job seekers and technical builders who run a serious, selective search and could run a local tool themselves. They are wary of mass-apply bots and of anything that could send the wrong thing in their name.
 
 ## Purpose
 
@@ -18,7 +18,7 @@ Steadyhand is a local-first job search system: find, score, tailor, apply, recor
 
 Its different mechanism is contained AI with human gates. Searches land candidates, not jobs. Tailored claims trace to a fact sheet and pass a leak guard. A side panel fills forms, and the person submits. Drafts are created and never sent.
 
-## Stance of the public site (owner, 2026-11-03)
+## Stance of the public site
 
 Showcase, do not sell. It presents a working tool that people can customise, improve and learn from, and use for only the job search, for everything, or for anything between. Visitors decide for themselves whether to use it.
 
@@ -40,7 +40,8 @@ Showcase, do not sell. It presents a working tool that people can customise, imp
 - Never claim auto-apply. It never submits and never sends.
 - The extension is unpacked (Developer mode), not on the Chrome Web Store. Claude usage is required for AI runs.
 
-## Open decisions
+## Status
 
-- Address: the default GitHub Pages address, which shows the owner's account name (owner ruling 2026-11-04). The page content still never names the owner.
-- Open source: the site says the repository goes public soon, and that this is in beta testing (owner, 2026-11-03). No date is set. The repo and its history need sanitizing first. Until then the site cannot offer a clone command as live.
+- Address: the default GitHub Pages address, which shows the template author's account name. The page content never names a person.
+- Open source: the repository is public and the site says it is in beta testing. The pages point to the getting-started steps in the repository (`docs/getting-started.md`) for installing.
+- This showcase belongs to the template, not to your search. Its Pages deploy is off by default; a copy leaves it alone (see the README).

@@ -1,6 +1,6 @@
 ---
 name: jf-score
-description: Score jobs 0-100 against the search criteria and suggest pursue/review/skip
+description: Score jobs 0-100 against the search criteria and suggest pursue/review/skip. Use when the user wants new or unscored jobs ranked, or one job re-scored.
 argument-hint: <job-id | new>
 ---
 

@@ -14,7 +14,8 @@ import { explain } from "@local/lib/explainers";
 import { isoWeek } from "@local/lib/dates";
 import { toShared } from "@local/lib/data";
 import { stageSummary } from "@local/lib/stages";
-import { availability, getRunStatus } from "@local/lib/runner";
+import { draftingJobIds } from "@local/lib/drafting-jobs";
+import { availability, getRunStatus, listRuns } from "@local/lib/runner";
 import { budgetFor } from "@local/lib/runner-config";
 import { emailAvailabilityByJob } from "@local/lib/row-availability";
 import { ownerSources } from "@local/lib/sources-for-page";
@@ -41,6 +42,7 @@ export default async function Page() {
           : undefined
       }
       tier="owner"
+      drafting={draftingJobIds(listRuns())}
       explain={explain}
       sources={ownerSources(view.data)}
       shared={toShared(view.data)}

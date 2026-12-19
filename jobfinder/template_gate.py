@@ -19,6 +19,9 @@ gzip, bzip2, xz, zip, PNG compressed text, PDF Flate streams and base64 `data:` 
 Whole strings listed in template/leak-allow.txt are removed first (each line carries the owner ruling it rests on); one counts only
 as a whole address, so it must not be followed by a character that carries the address on (`steadyhand-private`, `steadyhand/x.html`).
 Findings are `<path>: <kind> <count>`, never the term; a path that holds a term has it replaced by `***`.
+Text that paraphrases the owner's career without an exact term is `template_overlap`'s job; `jf template export` runs both.
+Run the gate by hand on any folder (paths, kinds and counts only):
+    uv run python -c "from pathlib import Path; from jobfinder import template_gate as g; r = Path('.'); print(*g.scan(Path('<folder>'), g.terms(r), g.read_allow(r / g.ALLOW_FILE)), sep='\\n')"
 """
 from __future__ import annotations
 
@@ -61,7 +64,7 @@ COMPANY_FILES = ("README.md", "AGENTS.md", "CLAUDE.md", "PRODUCT.md", "LICENSE")
 # Files that list tool and host vendors by name (the plugin trim, the generic-host and MCP tool lists, and the Cloudflare runtime
 # types Wrangler generates, which name every Workers AI model vendor): a tracked company can share a vendor's name, so company terms
 # are not read in them. Every other kind still is. Two are code-owner files, edited by the owner.
-VENDOR_LISTS = ("jobfinder/platforms.py", "local/lib/runner-config.ts", "local/lib/runner-email-config.test.ts", ".claude/settings.json",
+VENDOR_LISTS = ("jobfinder/platforms.py", "local/lib/runner-config.ts", "local/lib/runner-config-base.ts", "local/lib/runner-email-config.test.ts", ".claude/settings.json",
                 "tests/test_project_settings.py", "tests/test_email_seeds.py", "site/cloudflare-env.d.ts")
 ALLOW_FILE = Path("template") / "leak-allow.txt"
 _EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
@@ -319,11 +322,81 @@ def _edged(term: str, case_sensitive: bool, camel: bool = True) -> str:
     return (_LEFT_EDGE if long else _STRICT_LEFT) + body + (_RIGHT_EDGE if long else _STRICT_RIGHT)
 
 
-def _pattern(words: set[str], *, case_sensitive: bool = False, camel: bool = True) -> re.Pattern | None:
+@lru_cache(maxsize=1)
+def _ascii_fold_table() -> dict[int, str]:
+    """Every non-ASCII character that `re.IGNORECASE` matches to an ASCII letter (the Kelvin sign, the long s, the dotted and dotless
+    i), mapped to that letter. Read from `re` itself over every code point, so it cannot drift from what the full pattern matches."""
+    every = "".join(map(chr, range(0x80, 0x110000)))
+    table = {}
+    for match in re.finditer("[a-z]", every, re.IGNORECASE):
+        char = match.group()
+        table[ord(char)] = next(letter for letter in "abcdefghijklmnopqrstuvwxyz" if re.fullmatch(letter, char, re.IGNORECASE))
+    return table
+
+
+@lru_cache(maxsize=4)
+def _fold(text: str) -> str:
+    """Text in which an ASCII word that `re.IGNORECASE` would match shows as its lowercase self: a necessary test, never a sufficient one
+    (lowercasing other characters may add letters, which only costs a full match). The table's characters are replaced before `lower`,
+    which would turn the dotted capital I into two characters. Cached: every kind folds the same text."""
+    if text.isascii():
+        return text.lower()
+    for code, letter in _ascii_fold_table().items():
+        text = text.replace(chr(code), letter)
+    return text.lower()
+
+
+class _TermPattern:
+    """One kind's terms as one ordered alternation. `regex` is the definition; `findall` returns exactly what `regex.findall` returns,
+    faster: per text it drops each alternative whose needle cannot occur there, then runs the same ordered alternation over the rest. The
+    needle is the term's longest word: every word of a term is a contiguous literal in each of its matches, so a dropped alternative
+    matches nowhere in that text and no position's first-matching alternative changes. `sub` uses `regex`."""
+
+    MAX_SUBSETS = 512  # compiled subsets kept; past this the cache starts again rather than grow with every distinct text
+
+    def __init__(self, alternatives: list[tuple[str, str, bool]]):
+        self.regex = re.compile("|".join(body for body, _, _ in alternatives))
+        self._bodies = [body for body, _, _ in alternatives]
+        self._ascii: dict[str, list[tuple[int, str, bool]]] = {}  # lowercase needle: (index, needle, case sensitive)
+        self._other: list[tuple[int, Callable[[str], bool]]] = []
+        self._subsets: dict[tuple[int, ...], re.Pattern] = {}
+        for index, (_, word, case_sensitive) in enumerate(alternatives):
+            if not word:
+                self._other.append((index, lambda text: True))
+            elif word.isascii():
+                self._ascii.setdefault(word.lower(), []).append((index, word, case_sensitive))
+            elif case_sensitive:
+                self._other.append((index, lambda text, word=word: word in text))
+            else:
+                first = re.compile(re.escape(word), re.IGNORECASE)
+                self._other.append((index, lambda text, first=first: first.search(text) is not None))
+
+    def sub(self, repl: str, text: str) -> str:
+        return self.regex.sub(repl, text)
+
+    def findall(self, text: str) -> list[str]:
+        folded = _fold(text)
+        keep = [index for index, occurs in self._other if occurs(text)]
+        for needle, members in self._ascii.items():
+            if needle in folded:
+                keep += [index for index, word, case_sensitive in members if not case_sensitive or word in text]
+        if not keep:
+            return []
+        if len(keep) == len(self._bodies):
+            return self.regex.findall(text)
+        subset = tuple(sorted(keep))
+        if subset not in self._subsets:
+            if len(self._subsets) >= self.MAX_SUBSETS:
+                self._subsets.clear()
+            self._subsets[subset] = re.compile("|".join(self._bodies[index] for index in subset))
+        return self._subsets[subset].findall(text)
+
+
+def _pattern(words: set[str], *, case_sensitive: bool = False, camel: bool = True) -> _TermPattern | None:
     ordered = sorted(words, key=len, reverse=True)
     if not ordered:
         return None
-    return re.compile("|".join(_edged(w, case_sensitive, camel) for w in ordered))
+    return _TermPattern([(_edged(w, case_sensitive, camel), max(w.split() or [""], key=len), case_sensitive) for w in ordered])
 
 
 MIN_BINARY_TERM = 4  # inside binaries, shorter terms (a two-letter company) match random printable runs
@@ -565,8 +638,8 @@ class _Matchers:
         def long(kind: str) -> set[str]:
             return {t for t in found_terms.get(kind, set()) if len(t) >= min_len}
         ordinary = found_terms.get("common_words", set())
-        self.patterns: dict[str, re.Pattern | None] = {}
-        self.scoped: dict[str, re.Pattern | None] = {}
+        self.patterns: dict[str, _TermPattern | re.Pattern | None] = {}
+        self.scoped: dict[str, _TermPattern | None] = {}
         for kind in KINDS:
             if kind == "phone":
                 self.patterns[kind] = _phone_pattern(long(kind))
@@ -579,7 +652,7 @@ class _Matchers:
                 self.patterns[kind] = _pattern(long(kind))
 
 
-def _count(pattern: re.Pattern | None, texts: list[str]) -> int:
+def _count(pattern: _TermPattern | re.Pattern | None, texts: list[str]) -> int:
     return max((len(pattern.findall(text)) for text in texts), default=0) if pattern else 0
 
 
@@ -588,6 +661,12 @@ def _mask(rel: str, matchers: _Matchers) -> str:
     for pattern in matchers.patterns.values():
         rel = pattern.sub("***", rel) if pattern else rel
     return rel
+
+
+def path_masker(found_terms: dict[str, set[str]]) -> Callable[[str], str]:
+    """The gate's own path mask for another check's findings (the overlap gate): every owner term in a path becomes `***`."""
+    matchers = _Matchers(found_terms)
+    return lambda rel: _mask(rel, matchers)
 
 
 def _name_findings(rel: str, text: str, matchers: _Matchers, label: str) -> list[str]:

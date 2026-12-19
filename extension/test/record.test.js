@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SENSITIVE_LABEL_PATTERNS, buildRecordRows, plannedAnswerHeld } from "../src/record.js";
+import { SENSITIVE_LABEL_PATTERNS, buildRecordRows, plannedAnswerHeld, textDigest } from "../src/record.js";
 
 // validate.FIELD_TYPES (jobfinder/validate.py); local/lib/field-enums.ts mirrors it and has its own drift test.
 const FIELD_TYPES = ["text", "select", "react-select", "typeahead", "checkbox", "radio", "file", "date", "textarea"];
@@ -197,5 +197,59 @@ describe("record redaction of sensitive identifiers", () => {
     const rows = buildRecordRows(plan, { "jf-1": "passport.pdf", "jf-2": ["a", "b"], "jf-3": "x" }, [field("jf-1", "Scan", "file"), field("jf-2", "Bank account", "select"), field("jf-3", "National ID", "radio")]);
     expect(rows.map((r) => r.value)).toEqual(["[redacted]", "[redacted]", "[redacted]"]);
     expect(rows.every((r) => r.source === "user" && r.read_back === true)).toBe(true);
+  });
+});
+
+// Plan with Claude: the items of a planned fill carry the manager's `source` for the text that went in (the executable plan's ExecRow).
+describe("rows from a planned fill", () => {
+  const DRAFT = "I would bring the scale and the people focus the role asks for.";
+  const why = [field("jf-1", "Why this role?", "textarea")];
+  it("record marks unchanged draft generated guarded", () => {
+    const plan = [item("jf-1", "Why this role?", "textarea", { key: undefined, value: DRAFT, source: "generated" })];
+    expect(buildRecordRows(plan, { "jf-1": DRAFT }, why)).toEqual([{ label: "Why this role?", type: "textarea", value: DRAFT, source: "generated", guarded: true, read_back: true }]);
+    expect(buildRecordRows(plan, { "jf-1": ` ${DRAFT.replace(" ", "  ")} ` }, why)[0]).toMatchObject({ source: "generated", guarded: true });
+  });
+  it("a draft the applicant changed on the page is theirs", () => {
+    const plan = [item("jf-1", "Why this role?", "textarea", { key: undefined, value: DRAFT, source: "generated" })];
+    const rows = buildRecordRows(plan, { "jf-1": `${DRAFT} And more.` }, why);
+    expect(rows).toEqual([{ label: "Why this role?", type: "textarea", value: `${DRAFT} And more.`, source: "user", read_back: true }]);
+  });
+  it("a question the applicant answered, or a draft they edited, is user although the extension typed it", () => {
+    const plan = [item("jf-1", "Preferred office", "text", { key: undefined, value: "Detroit", source: "user" })];
+    const rows = buildRecordRows(plan, { "jf-1": "Detroit" }, [field("jf-1", "Preferred office", "text")]);
+    expect(rows).toEqual([{ label: "Preferred office", type: "text", value: "Detroit", source: "user", read_back: true }]);
+  });
+  it("record marks Claude option as bank with committed text", () => {
+    const plan = [item("jf-1", "Work authorization", "select", { key: "work-authorization", value: "Yes", chosen_option: "Yes, I am authorized", source: "claude-option" })];
+    const rows = buildRecordRows(plan, { "jf-1": "Yes, I am authorized" }, [field("jf-1", "Work authorization", "select")]);
+    expect(rows).toEqual([{ label: "Work authorization", type: "select", value: "Yes, I am authorized", source: "bank", canonical_key: "work-authorization", read_back: true }]);
+  });
+  it("a Claude-chosen dropdown option records the text the page committed, with the key", () => {
+    const plan = [item("jf-1", "Work from", "typeahead", { key: "work-country", value: "United States", option_texts: ["USA", "United States of America"], source: "claude-option" })];
+    const rows = buildRecordRows(plan, { "jf-1": "United States of America" }, [field("jf-1", "Work from", "typeahead")]);
+    expect(rows).toEqual([{ label: "Work from", type: "typeahead", value: "United States of America", source: "bank", canonical_key: "work-country", read_back: true }]);
+  });
+  describe("items of a planned fill carry digests, never the texts", () => {
+    const withDigests = (texts, over) => ({ id: "jf-1", label: over.label, widget: over.widget, action: "fill", ...(over.key ? { key: over.key } : {}), source: over.source, digests: texts.map(textDigest) });
+    it("an unchanged draft is generated and guarded, and an edit on the page is the applicant's", () => {
+      const plan = [withDigests([DRAFT], { label: "Why this role?", widget: "textarea", source: "generated" })];
+      expect(buildRecordRows(plan, { "jf-1": ` ${DRAFT.replace(" ", "  ")} ` }, why)).toEqual([{ label: "Why this role?", type: "textarea", value: DRAFT.replace(" ", "  ").trim(), source: "generated", guarded: true, read_back: true }]);
+      expect(buildRecordRows(plan, { "jf-1": `${DRAFT} And more.` }, why)[0]).toMatchObject({ source: "user" });
+    });
+    it("a bank or Claude-chosen answer is a bank row with the committed text, and a changed page value is the applicant's", () => {
+      const plan = [withDigests(["Yes", "Yes, I am authorized"], { label: "Work authorization", widget: "select", source: "claude-option", key: "work-authorization" })];
+      const fields = [field("jf-1", "Work authorization", "select")];
+      expect(buildRecordRows(plan, { "jf-1": "Yes, I am authorized" }, fields)).toEqual([{ label: "Work authorization", type: "select", value: "Yes, I am authorized", source: "bank", canonical_key: "work-authorization", read_back: true }]);
+      expect(buildRecordRows(plan, { "jf-1": "No" }, fields)[0]).toMatchObject({ source: "user", value: "No" });
+    });
+    it("a digest item holds no text", () => {
+      const keys = Object.keys(withDigests(["x"], { label: "L", widget: "text", source: "bank" }));
+      expect(keys).not.toContain("value");
+      expect(keys).not.toContain("chosen_option");
+    });
+  });
+  it("a sensitive label is still redacted, whatever the source", () => {
+    const plan = [item("jf-1", "Date of Birth", "text", { key: undefined, value: "1980-01-01", source: "user" })];
+    expect(buildRecordRows(plan, { "jf-1": "1980-01-01" }, [field("jf-1", "Date of Birth", "text")])[0]).toMatchObject({ value: "[redacted]", source: "user" });
   });
 });

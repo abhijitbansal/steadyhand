@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from jobfinder import bank, init_workspace
+from tests import owner_data
 
 REAL_ROOT = Path(__file__).resolve().parent.parent
 
@@ -49,7 +50,12 @@ EXPECTED = {
 }
 
 
-@pytest.fixture(scope="module", params=["starter", "owner"])
+# The owner's bank is this repository's own: a copy has a profile/answer-bank.yaml too (the starter's, then its own), which is not the
+# bank these label tables were written against.
+BANKS = ["starter", *(["owner"] if owner_data.HAS_OVERLAY else [])]
+
+
+@pytest.fixture(scope="module", params=BANKS)
 def starter(request):
     """The bank under test (named `starter` for the tests below): the starter bank, then the owner's bank."""
     if request.param == "starter":

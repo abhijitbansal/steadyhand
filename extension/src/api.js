@@ -101,7 +101,8 @@ export function createClient(base, token, fetchImpl = (...args) => fetch(...args
 
   async function jobsAndRun() {
     const body = await json("/api/ext/jobs");
-    return { jobs: Array.isArray(body.jobs) ? body.jobs : [], run: body.run !== null && typeof body.run === "object" ? body.run : null };
+    // `site_on` false: the case-study site is off (site_url unset), so the panel hides the link state and the merge and deploy words. Anything else reads as on.
+    return { jobs: Array.isArray(body.jobs) ? body.jobs : [], run: body.run !== null && typeof body.run === "object" ? body.run : null, siteOn: body.site_on !== false };
   }
 
   return {
@@ -131,6 +132,18 @@ export function createClient(base, token, fetchImpl = (...args) => fetch(...args
     answerStart: (job, question, maxChars) => post("/api/ext/answer", { job, question, max_chars: maxChars, confirm: true }),
     answerStatus: (job, n) => post("/api/ext/answer-status", { job, n }),
     answerCheck: (job, n, text) => post("/api/ext/answer-check", { job, n, text }),
+    /**
+     * Plan with Claude. A plan starts only from the panel's own confirmation (form-plan-actions.js startPlan); the server refuses it without
+     * confirm: true and counts it against its own daily limit. `body` is { url, ats, fields, slots } as form-plan-flow.js builds it (never
+     * sent to the fill-plan route, which refuses the keys a plan needs). The answers carry the plan's status and checked rows, never a bank
+     * value; only formPlanValues does, for the rows of one checked plan, on the applicant's Fill with plan press.
+     */
+    formPlan: (job, body) => post("/api/ext/form-plan", { job, ...body, confirm: true }),
+    formPlanStatus: (job, n) => post("/api/ext/form-plan-status", { job, n }),
+    /** `edit` is { kind: "answer" | "draft", id, text } or { kind: "approve" | "choice", id, value }. A text edit takes one answer-check slot on the server. */
+    formPlanEdit: (job, n, edit) => post("/api/ext/form-plan-edit", { job, n, ...edit, confirm: true }),
+    formPlanValues: (job, n) => post("/api/ext/form-plan-values", { job, n, confirm: true }),
+    formPlanCancel: (job, n) => post("/api/ext/form-plan-cancel", { job, n }),
     /** The Answers tab: every bank entry's key, question, labels, policy and whether a value is stored. Never a value; the comp entry is not listed. */
     bank: async () => {
       const body = await post("/api/ext/bank", {});

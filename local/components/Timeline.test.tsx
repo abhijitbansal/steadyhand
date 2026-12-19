@@ -28,6 +28,13 @@ describe("Timeline", () => {
     expect(html).toContain("Not yet");
   });
 
+  it("passes the site state down: four draft files read as a written draft only with the site off", () => {
+    const four = ["resume.html", "resume.md", "cover.md", "claims.md"];
+    const pursue = job({ status: "pursue", materials: four });
+    expect(renderToStaticMarkup(<Timeline job={pursue} enums={ENUMS} today="2026-10-25" siteOn={false} />)).toContain("Draft written, not approved yet");
+    expect(renderToStaticMarkup(<Timeline job={pursue} enums={ENUMS} today="2026-10-25" />)).toContain("Draft incomplete");
+  });
+
   it("marks the current step for assistive tech and none on a closed job", () => {
     expect(render(job())).toContain('aria-current="step"');
     expect(render(job({ status: "rejected", applied_on: "2026-10-10" }))).not.toContain("aria-current");

@@ -54,4 +54,4 @@ Stop before Submit on every form. Never type a password, tick a truthfulness or 
 
 ## Related
 
-`docs/superpowers/plans/2026-10-19-multi-ats-apply-skills.md` (the per-ATS skills this one underpins), `.agents/skills/jf-apply/SKILL.md`.
+`jf-ats-greenhouse`, `jf-ats-ashby` and `jf-ats-workday` (the per-ATS skills this one underpins), `.agents/skills/jf-apply/SKILL.md`.

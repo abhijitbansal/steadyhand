@@ -227,8 +227,8 @@ HL = [
     {"text": "AI harness used by 300+ people (Vandelay)", "source": "now used by 300+ people"},
     {"text": "Saved $2M+ with in-house tools (Vandelay)", "source": "$2M+ from replacing bought software"},
 ]
-INITECH_HL = {"text": "Led the team behind connected-vehicle systems across 45 vehicles (Initech)", "source": "led the team that designed connected-vehicle systems across 45 vehicles"}
-DEVOPS_HL = {"text": "Team owns DevOps for its apps; owned DevOps company-wide at Initech (Vandelay, Initech)", "source": "the Vandelay team owns DevOps for its own apps; at Initech owned DevOps for all"}
+INITECH_HL = {"text": "Led the team behind clinic booking systems across 23 clinics (Initech)", "source": "led the team that built clinic booking systems across 23 clinics"}
+DEVOPS_HL = {"text": "Team runs its own release pipeline; ran release company-wide at Initech (Vandelay, Initech)", "source": "the Vandelay team runs its own release pipeline; at Initech ran release for all"}
 FIXTURE_CASE = (FIXTURE / "tracker" / "jobs" / JOB / "case.yaml").read_text(encoding="utf-8")
 SECTIONED_SHEET = """# Fact sheet (fixture)
 ## Vandelay Industries — Director. 2023–present, Springfield IL.
@@ -236,13 +236,13 @@ SECTIONED_SHEET = """# Fact sheet (fixture)
 ### Vandelay scale
 - Savings: $2M+ from replacing bought software with in-house tools.
 - AI harness/tooling built for the team now used by 300+ people.
-- USER NOTE: the Vandelay team owns DevOps for its own apps; at Initech owned DevOps for all.
+- USER NOTE: the Vandelay team runs its own release pipeline; at Initech ran release for all.
 ## Initech — Director. 2019–2023, Springfield IL.
-- USER NOTE: led the team that designed connected-vehicle systems across 45 vehicles.
+- USER NOTE: led the team that built clinic booking systems across 23 clinics.
 ## Identity
 Jordan Example · Springfield, IL · fixture@example.com
 ## Usage rules
-- Hiring: hired engineers who use AI, with AI use built into the interview.
+- Hiring: hired engineers with teaching experience, with a lesson demo built into the interview.
 """
 
 
@@ -362,12 +362,12 @@ def test_a_vandelay_fact_tagged_with_initech_too_is_a_finding(root):
 
 
 def test_tags_that_match_their_sections_pass(root):
-    _with_highlights(root, [HL[0], HL[1], INITECH_HL, DEVOPS_HL])  # DevOps: a Vandelay line that names Initech
+    _with_highlights(root, [HL[0], HL[1], INITECH_HL, DEVOPS_HL])  # release: a Vandelay line that names Initech
     assert case.case_errors(root, _job(root)) == []
 
 
 def test_a_source_outside_the_employer_sections_does_not_constrain_the_tag(root):
-    hiring = {"text": "Hired engineers who use AI, with AI use built into the interview (Vandelay)", "source": "hired engineers who use AI, with AI use built into the interview"}
+    hiring = {"text": "Hired engineers with teaching experience, with a lesson demo built into the interview (Vandelay)", "source": "hired engineers with teaching experience, with a lesson demo built into the interview"}
     _with_highlights(root, [*HL[:3], hiring])
     assert case.case_errors(root, _job(root)) == []
 
@@ -439,7 +439,7 @@ def test_the_first_listed_employer_may_always_be_in_the_tag_but_the_others_need_
 
 
 def test_a_tag_naming_a_later_employer_needs_a_source_even_outside_the_employer_sections(root):
-    hiring = {"text": "Hired engineers who use AI, with AI use built into the interview (Initech)", "source": "hired engineers who use AI, with AI use built into the interview"}
+    hiring = {"text": "Hired engineers with teaching experience, with a lesson demo built into the interview (Initech)", "source": "hired engineers with teaching experience, with a lesson demo built into the interview"}
     _with_highlights(root, [*HL[:3], hiring])
     assert "highlights[3].text tag names Initech, but its source is not from the Initech section or about Initech" in case.case_errors(root, _job(root))
 

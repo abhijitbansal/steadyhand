@@ -343,7 +343,12 @@ def _comp_screen(root: Path):
     except bank.BankError:
         return frozenset(), _never, False
     try:
-        return keys, localdata.comp_literal_matcher(root), True
+        holds_figure = localdata.comp_literal_matcher(root)
+        # "No figure, by choice" (`jf bank set-comp --none`) lets the scans run with nothing to match; here it stays unchecked, so a pay
+        # answer typed into a form is still withheld (nothing can tell it from the figure the person may type later).
+        if any(not str(e.value or "").strip() for e in bank.load_merged(root).entries if e.comp):
+            return keys, holds_figure, False
+        return keys, holds_figure, True
     except bank.BankError:
         return keys, _never, False
 
@@ -472,6 +477,9 @@ def record_application(root: Path, job_ref: str, fields_file: Path, method: str,
         lines = [f"{'created' if created else 'exists'}: {path.relative_to(root)}"]
     if meta.get("status") != "applied":  # one write: the status and, for an ATS form, the link it went through
         store.set_status(root, job_dir.name, "applied", on, {"apply_method": method, **_submission_link(meta, doc, method)})
+    from . import formplan_user  # late import: it pulls in the form-plan checks, which this module does not otherwise need
+
+    formplan_user.clear_after_write(root, job_dir.name)  # the record holds what matters; a plan for the form is spent
     return [*lines, f"applied: {job_dir.name} ({method})"]
 
 

@@ -50,7 +50,9 @@ function parse(stdout: string): LocalData {
     throw new Error("jf local-data returned an unexpected shape");
   }
   // The two flags are read strictly but default to "fine", so an older `jf` that does not send them cannot hide a list or take the pages down.
-  return { ...data, search_scope: data.search_scope ?? { criteria: [], companies: [], unreadable: false }, candidates_unreadable: Number.isInteger(data.candidates_unreadable) ? data.candidates_unreadable : 0, ignored_unreadable: data.ignored_unreadable === true } as LocalData;
+  // A job row without `jd_empty` (an older `jf`) reads as false, so a missing flag refuses no tailor start.
+  const jobs = data.jobs.map((job) => (typeof job.jd_empty === "boolean" ? job : { ...job, jd_empty: false }));
+  return { ...data, jobs, search_scope: data.search_scope ?? { criteria: [], companies: [], unreadable: false }, candidates_unreadable: Number.isInteger(data.candidates_unreadable) ? data.candidates_unreadable : 0, ignored_unreadable: data.ignored_unreadable === true } as LocalData;
 }
 
 let cached: { stamp: number; root: string; data: LocalData } | null = null;

@@ -2,14 +2,14 @@
  * The answer service: one drafted answer to one application question, as the panel and the manager's job page see it. The words and the numbers of the
  * contract (`AnswerStatus`) live here; `ext-answer.ts` (the panel's pair-gated routes) and `answer-route.ts` (the manager's UI-session routes) only carry them.
  *
- * Where a state comes from: a request that waits, runs, was cancelled or failed for timeout, budget, claude-error or could-not-start is the runner's memory (`answerRun`); anything else
+ * Where a state comes from: a request that waits, runs, was cancelled, was held by the end-of-run comp scan (its files are deleted) or failed for timeout, budget, claude-error or could-not-start is the runner's memory (`answerRun`); anything else
  * (a run that ended `failed` or with no result line included, which may have left a draft) is the files, read by `jf answer-status` (the guard and the comp scan run there, so a draft is never judged here). A draft that touches the comp figure is `held`: it is
  * deleted by jf and no text, rule or word of it comes back. A comp scan that could not run is neither: the answer is a fixed 502 and no text.
  */
 import type { LocalConfig } from "./config";
 import { ExtError, jobRef, object } from "./ext-input";
 import { runJf } from "./jf";
-import { answerRun, forgetAnswerRun, startRun, type RunVia, type StartHooks } from "./runner";
+import { answerRun, forgetAnswerRun, rememberAnswerHeld, startRun, type RunVia, type StartHooks } from "./runner";
 
 /** The states of an `AnswerStatus`, in the order of the contract. (`jf answer-status` may also print `none`, a request with no draft: it is not a state here.) Repeats jobfinder/answers.py (a drift test compares). */
 export const ANSWER_STATES = ["queued", "running", "ready", "needs-edits", "held", "failed", "cancelled"] as const;
@@ -176,6 +176,7 @@ export async function readAnswer(_cfg: LocalConfig, job: string, n: number): Pro
   const read = await viaJf(["answer-status", job, String(n)], job, n);
   if (isResult(read)) return read;
   if ("none" in read) return { ok: true, answer: remembered ?? status(job, n, "failed", read.none, { error: "no-result" }) };
+  if (read.status.state === "held") rememberAnswerHeld(job, n, read.status.max_chars); // jf has just deleted the files: remember it for the next poll
   return { ok: true, answer: read.status };
 }
 
@@ -189,7 +190,8 @@ export async function checkAnswer(_cfg: LocalConfig, job: string, n: number, tex
   const read = await viaJf(["answer-edit", job, String(n)], job, n, text);
   if (isResult(read)) return read;
   if ("none" in read) return refuse(502, MSG_UNREADABLE); // an edit always leaves a draft: anything else is not an answer
-  forgetAnswerRun(job, n);
+  if (read.status.state === "held") rememberAnswerHeld(job, n, read.status.max_chars); // the edit touched the figure and jf deleted the files: the draft is held, not a failed run
+  else forgetAnswerRun(job, n);
   return { ok: true, answer: read.status };
 }
 

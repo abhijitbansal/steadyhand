@@ -15,7 +15,7 @@ from datetime import date
 from pathlib import Path
 
 from . import apply_record, case, comp_scan, dossier, links, render, store, tailor_finalize, tailor_guard
-from .linktokens import site_url
+from .linktokens import active_company_tokens, site_url
 
 EXIT_OK = 0
 OPEN_STATUSES = ("pursue", "tailored")
@@ -23,14 +23,17 @@ PDF_DOCS = ("resume", "cover")
 DOCS = (*PDF_DOCS, "case")
 PACKAGE_ROOT = Path(__file__).resolve().parent.parent
 INTRO_FILE = "link-intro.txt"
+SITE_OFF = "the case-study site is off (site_url is not set)"
 
 
 def _read_drafts(root: Path, job_dir: Path) -> dict[str, str]:
-    """Every draft file as written, after the checks Approve makes. A missing optional file is left out."""
+    """Every draft file as written, after the checks Approve makes. A missing optional file is left out (with the site off that
+    includes case.yaml). With the site off a job's old link URL reads as the placeholder, because Approve removes it the same way."""
     texts: dict[str, str] = {}
     problems: list[str] = []
+    site_on = site_url(root) is not None
     for name in tailor_guard.DRAFT_FILES:
-        text, problem = tailor_guard.read_draft(job_dir, name)
+        text, problem = tailor_guard.read_draft(job_dir, name, site_on)
         if problem:
             problems.append(problem)
         elif text is not None:
@@ -40,7 +43,10 @@ def _read_drafts(root: Path, job_dir: Path) -> dict[str, str]:
     findings = comp_scan.comp_findings(root, {name: text.replace(tailor_guard.PLACEHOLDER, "") for name, text in texts.items()})
     if findings:
         raise store.TrackerError(f"{job_dir.name}: " + "; ".join(findings))
-    return texts
+    if site_on:
+        return texts
+    old_token = active_company_tokens(root).get(job_dir.name)
+    return {name: tailor_guard.old_link_to_placeholder(text, old_token) for name, text in texts.items()}
 
 
 def _preview_url(root: Path) -> str | None:
@@ -94,6 +100,8 @@ def render_pdf(job_dir: Path, doc: str, texts: dict[str, str], out: Path, url: s
 
 def case_view(root: Path, job_dir: Path, meta: dict, texts: dict[str, str], today: date) -> dict:
     url = _preview_url(root)
+    if url is None:
+        raise store.TrackerError(SITE_OFF)
     problems = links.prerequisite_errors(root, job_dir) + tailor_guard.outbound_findings(root, texts)
     if problems:
         raise store.TrackerError("; ".join(problems))
@@ -117,6 +125,8 @@ def cmd_draft_preview(root: Path, args) -> int:
     if args.doc == "case":
         if args.out:
             raise store.TrackerError("--doc case prints JSON and takes no --out")
+        if site_url(root) is None:  # there is no case page to preview; say so before any draft file is judged
+            raise store.TrackerError(SITE_OFF)
         print(json.dumps(case_view(root, job_dir, meta, _read_drafts(root, job_dir), tailor_finalize._today())))
         return EXIT_OK
     if not args.out:

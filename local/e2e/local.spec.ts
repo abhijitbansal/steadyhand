@@ -98,7 +98,7 @@ test("headless runs: the routes need the UI gate, and an unavailable runner is e
   expect((await request.post("/api/run", { data: body, headers: { origin: ORIGIN } })).status()).toBe(403); // cookie alone is not enough
   expect((await request.post("/api/run", { data: body, headers: { origin: "https://evil.example", "x-jf-csrf": csrf } })).status()).toBe(403);
   const refused = await request.post("/api/run", { data: body, headers: { origin: ORIGIN, "x-jf-csrf": csrf } });
-  expect(refused.status()).toBe(422); // scored, not pursue (and the example workspace has no git checkout): nothing started
+  expect(refused.status()).toBe(422); // nothing started: the example job has no jd.md, so the no-posting-text check refuses it first (it would also be refused later, since the example workspace has no git checkout)
   const status = (await (await request.get("/api/run/status")).json()) as { status: { state: string }; availability: { tailor: { available: boolean; reason: string } } };
   expect(status.status.state).toBe("idle");
   expect(status.availability.tailor.available).toBe(false);

@@ -5,6 +5,7 @@ import http.server
 import os
 import re
 import secrets
+import shutil
 import subprocess
 import threading
 from pathlib import Path
@@ -14,7 +15,15 @@ from . import html_safety
 CHROME_PATHS = (
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
     "/Applications/Chromium.app/Contents/MacOS/Chromium",
+    "/usr/bin/google-chrome",
+    "/usr/bin/google-chrome-stable",
+    "/opt/google/chrome/chrome",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+    "/snap/bin/chromium",
 )
+# Linux installs that put the binary elsewhere (Nix, Homebrew on Linux, a package manager's own prefix) are found on PATH.
+CHROME_COMMANDS = ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser")
 RENDER_TIMEOUT_SECONDS = 90
 STDERR_TAIL_CHARS = 2000
 _PAGE = re.compile(rb"/Type\s*/Page(?!s)")
@@ -38,6 +47,10 @@ def find_chrome() -> str:
     for candidate in CHROME_PATHS:
         if Path(candidate).exists():
             return candidate
+    for command in CHROME_COMMANDS:
+        found = shutil.which(command)
+        if found:
+            return found
     raise RenderError("Google Chrome not found; install it or set JF_CHROME to the binary path")
 
 

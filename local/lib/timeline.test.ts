@@ -54,6 +54,17 @@ describe("timeline steps", () => {
     }
   });
 
+  it("site off: four files (no case.yaml, no link-intro.txt) are a written draft; with the site on they are still incomplete", () => {
+    const four = DRAFT_COMPLETE.filter((name) => name !== "case.yaml" && name !== "link-intro.txt");
+    const j = job({ status: "pursue", materials: four }, { documents: { ...EMPTY.documents, files: 4, draft_files: 4, newest_on: "2026-10-24" } });
+    const off = timelineSteps(j, ENUMS, TODAY, false).find((s) => s.id === "documents")!;
+    expect(off.detail).toContain("Draft written, not approved");
+    expect(step(j, "documents").detail).toContain("Draft incomplete");
+    expect(timelineSteps(j, ENUMS, TODAY, true).find((s) => s.id === "documents")!.detail).toContain("Draft incomplete");
+    const missing = job({ status: "pursue", materials: four.slice(1) }, { documents: { ...EMPTY.documents, draft_files: 3 } });
+    expect(timelineSteps(missing, ENUMS, TODAY, false).find((s) => s.id === "documents")!.detail).toContain("Draft incomplete");
+  });
+
   it("a leftover resume PDF does not make a pursue job's documents done", () => {
     const leftover = { documents: { ...EMPTY.documents, resume_pdf: true, cover_text: true, files: 2, newest_on: "2026-09-01" } };
     for (const status of ["found", "scored", "pursue"]) {

@@ -1,6 +1,6 @@
 ---
 name: jf-revalidate
-description: Recheck open jobs, whether their postings still exist, still fit the filters and what they score now; reports and asks before changing a status
+description: Recheck open jobs, whether their postings still exist, still fit the filters and what they score now; reports and asks before changing a status. Use when the user wants stale or gone postings found, or old jobs rechecked.
 argument-hint: "[job-id]"
 ---
 

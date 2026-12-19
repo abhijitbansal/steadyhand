@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
 import * as file from "../app/api/ext/file/route";
+import * as formPlanCancel from "../app/api/ext/form-plan-cancel/route";
+import * as formPlanEdit from "../app/api/ext/form-plan-edit/route";
+import * as formPlan from "../app/api/ext/form-plan/route";
+import * as formPlanStatus from "../app/api/ext/form-plan-status/route";
+import * as formPlanValues from "../app/api/ext/form-plan-values/route";
 import * as jobs from "../app/api/ext/jobs/route";
 import * as linkCheck from "../app/api/ext/link-check/route";
 import * as ping from "../app/api/ext/ping/route";
@@ -18,4 +23,13 @@ describe("extension routes that the panel POSTs", () => {
     expect(typeof linkCheck.OPTIONS).toBe("function");
     expect((linkCheck as Record<string, unknown>).GET).toBeUndefined();
   });
+
+  it.each([["form-plan", formPlan], ["form-plan-status", formPlanStatus], ["form-plan-edit", formPlanEdit], ["form-plan-values", formPlanValues], ["form-plan-cancel", formPlanCancel]] as const)(
+    "%s answers POST and the preflight only (it starts or reads a plan, never a GET)",
+    (_name, route) => {
+      expect(typeof route.POST).toBe("function");
+      expect(typeof route.OPTIONS).toBe("function");
+      expect((route as Record<string, unknown>).GET).toBeUndefined();
+    },
+  );
 });

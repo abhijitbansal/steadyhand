@@ -1,6 +1,7 @@
 """`jf upstream sync` (phase 3 Task 8, spec 6.5): merge Steadyhand updates onto a session branch; never touch the person's data."""
 import subprocess
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -361,3 +362,64 @@ def test_a_copy_without_a_readable_manifest_refuses_rather_than_guessing(real_re
     publish(template, "jobfinder/a.py", "VALUE = 2\n", "template v2")
     result = upstream.sync(mine)
     assert not result.merged and any("manifest" in p for p in result.problems)
+
+
+# ---- two updates with a pull request merged in between (release review F3) ----
+
+def _start_next_update(mine: Path) -> None:
+    git(mine, "switch", "-q", "main")
+    git(mine, "switch", "-q", "-c", "feat/update-2")
+
+
+def _first_update_merged(template: Path, mine: Path, how: str) -> None:
+    """Template v2, synced on feat/update, then that branch lands on main the way the copy's pull request merges it."""
+    publish(template, "jobfinder/a.py", "VALUE = 2\n", "template v2")
+    assert upstream.sync(mine).merged
+    git(mine, "switch", "-q", "main")
+    if how == "merge commit":
+        git(mine, "merge", "-q", "--no-ff", "-m", "Merge pull request: update 1", "feat/update")
+    else:
+        git(mine, "merge", "-q", "--squash", "feat/update")
+        git(mine, "commit", "-q", "-m", "update 1 (squashed)")
+
+
+def test_a_merge_commit_of_the_first_update_lets_the_second_update_merge_cleanly(repos):
+    """The copy merges its update pull request with a merge commit: git then knows the first update was applied."""
+    template, mine = repos
+    _first_update_merged(template, mine, "merge commit")
+    publish(template, "jobfinder/a.py", "VALUE = 3\n", "template v3")
+    _start_next_update(mine)
+    result = upstream.sync(mine)
+    assert result.merged and result.problems == []
+    assert (mine / "jobfinder" / "a.py").read_text() == "VALUE = 3\n"
+    assert (mine / "profile" / "owner.yaml").is_file()
+
+
+def test_a_squash_merge_of_the_first_update_makes_the_second_update_conflict(repos):
+    """Documentation of why the instruction exists: a squash drops the template's commit from the copy's history, so git sees both
+    sides changing the same lines from the old base."""
+    template, mine = repos
+    _first_update_merged(template, mine, "squash")
+    publish(template, "jobfinder/a.py", "VALUE = 3\n", "template v3")
+    _start_next_update(mine)
+    result = upstream.sync(mine)
+    assert not result.merged and any("conflict" in p for p in result.problems)
+    assert (mine / "jobfinder" / "a.py").read_text() == "VALUE = 2\n"  # nothing changed: the merge was aborted
+
+
+def test_sync_tells_the_person_to_merge_the_update_pull_request_with_a_merge_commit(repos, capsys):
+    template, mine = repos
+    publish(template, "jobfinder/a.py", "VALUE = 2\n", "template v2")
+    assert upstream.cmd_sync(mine, SimpleNamespace(no_fetch=False)) == 0
+    out = capsys.readouterr().out
+    assert "merge commit" in out and "not squash" in out.lower() and "gh pr merge" in out and "--merge" in out
+
+
+def test_a_conflict_explains_the_squash_cause(repos, capsys):
+    template, mine = repos
+    _first_update_merged(template, mine, "squash")
+    publish(template, "jobfinder/a.py", "VALUE = 3\n", "template v3")
+    _start_next_update(mine)
+    assert upstream.cmd_sync(mine, SimpleNamespace(no_fetch=False)) == 1
+    out = capsys.readouterr().out
+    assert "squash" in out and "merge commit" in out

@@ -359,7 +359,9 @@ function extensionRow(cfg: LocalConfig, deps: DoctorDeps): Promise<Row[]> {
 }
 
 const PRIVATE_ANSWERS_FILE = "private-answers.yaml";
-const PRIVATE_ANSWERS_HINT = "Restore <config>/jf-local/private-answers.yaml from your own backup, or run `uv run jf bank privatize-comp` if the bank still holds the figure.";
+const PRIVATE_ANSWERS_HINT =
+  "In your own terminal window, type your salary figure with `uv run jf bank set-comp`, or record that you have none with `uv run jf bank set-comp --none`. " +
+  "If you had a file, restore <config>/jf-local/private-answers.yaml from your own backup, or run `uv run jf bank privatize-comp` if the bank still holds the figure.";
 
 /**
  * The comp figure lives outside the repository, in `<config>/jf-local/private-answers.yaml` (or the file `JF_PRIVATE_ANSWERS` names). Existence
@@ -378,6 +380,20 @@ function privateAnswersRow(cfg: LocalConfig, deps: DoctorDeps): Promise<Row[]> {
 }
 
 const LINK_UNKNOWN = new Set(["could not reach the site", "site address unknown"]);
+
+/** What a site row says when the case-study site is off (`site_on` false from `jf local-data`): one ok row, so Help can list nothing missing. */
+const SITE_OFF_DETAIL = "the case-study site is off (site_url is not set); nothing to check";
+
+/** Runs a site check (Cloudflare, deploy, links) only when the site is on; with it off the row is one ok line and nothing is asked of GitHub or the site. An unreadable bundle reads as on. */
+async function whenSiteOn(run: () => Promise<Row[]>): Promise<Row[]> {
+  let siteOn = true;
+  try {
+    siteOn = (await getData()).site_on !== false;
+  } catch {
+    // no owner data: run the check as before; the other rows say why the data failed
+  }
+  return siteOn ? run() : one("ok", SITE_OFF_DETAIL);
+}
 
 const summaryStatus = (rows: readonly Row[]): CheckStatus =>
   rows.some((row) => row.status === "failing") ? "failing" : rows.some((row) => row.status === "not-checked") ? "not-checked" : "ok";
@@ -550,11 +566,11 @@ function specs(cfg: LocalConfig, deps: DoctorDeps): Spec[] {
     { id: "git-branch", label: "Branch", usedFor: "Commit and push, and every headless run", hint: "Switch to a session branch.", run: () => branchRow(status) },
     { id: "gh-auth", label: "GitHub login", usedFor: "pull request and deploy status", hint: "Run `gh auth login`.", run: () => ghRows(deps, ["auth", "status"], (result) => (result.code === 0 ? [{ status: "ok", detail: "logged in" }] : [{ status: "failing", detail: "not logged in" }])) },
     { id: "gh-pr", label: "Pull request", usedFor: "knowing whether the branch is up for review", hint: "Check `gh pr list` in a terminal.", run: () => pullRequestRows(deps, status) },
-    { id: "gh-deploy", label: "Last deploy", usedFor: "whether the hosted site is current", hint: "Open the deploy workflow's page on GitHub.", run: () => ghRows(deps, ["run", "list", "--workflow", DEPLOY_WORKFLOW, "--limit", "1", "--json", "status,conclusion,createdAt"], onStdout((out) => deployRow(out, deps.now()))) },
-    { id: "cloudflare", label: "Cloudflare setup", usedFor: "publishing the case-study pages", hint: "Follow `docs/site/runbook.md`, sections 1 to 7.", run: () => cloudflareRow(deps) },
+    { id: "gh-deploy", label: "Last deploy", usedFor: "whether the hosted site is current", hint: "Open the deploy workflow's page on GitHub.", run: () => whenSiteOn(() => ghRows(deps, ["run", "list", "--workflow", DEPLOY_WORKFLOW, "--limit", "1", "--json", "status,conclusion,createdAt"], onStdout((out) => deployRow(out, deps.now())))) },
+    { id: "cloudflare", label: "Cloudflare setup", usedFor: "publishing the case-study pages", hint: "Follow `docs/site/runbook.md`, sections 1 to 7.", run: () => whenSiteOn(() => cloudflareRow(deps)) },
     { id: "extension", label: "Chrome extension", usedFor: "the apply panel", hint: "Pair the extension again.", run: () => extensionRow(cfg, deps) },
     { id: "extension-install", label: "Extension install", usedFor: "the apply panel's code being current", hint: "Run `uv run jf extension status` for the steps, or type `/jf-extension`.", run: () => extensionInstallRow(deps) },
-    { id: "links", label: "Case-study links", usedFor: "attaching a link to an application", hint: "Check the link in the Link panel.", timeoutMs: LINK_TIMEOUT_MS, run: () => linkRows(deps) },
+    { id: "links", label: "Case-study links", usedFor: "attaching a link to an application", hint: "Check the link in the Link panel.", timeoutMs: LINK_TIMEOUT_MS, run: () => whenSiteOn(() => linkRows(deps)) },
     { id: "jf-validate", label: "Tracker validation", usedFor: "every commit and the deploy", hint: "Run `uv run jf validate` to see the findings.", timeoutMs: VALIDATE_TIMEOUT_MS, run: () => validateRow(deps) },
     { id: "jf-bank", label: "Answer bank", usedFor: "filling application forms", hint: "Run `uv run jf bank check`.", run: () => bankRow(deps) },
     { id: "bank-entries", label: "Answer bank entries", usedFor: "filling application forms", hint: "Run `uv run jf bank check`.", run: () => bankEntriesRow(deps) },

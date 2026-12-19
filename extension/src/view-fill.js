@@ -4,6 +4,7 @@
 import { isRecorded } from "./record-flow.js";
 import { el, button, step } from "./ui.js";
 import { renderAttachControls, renderAttachResult } from "./view-attach.js";
+import { renderFormPlan } from "./view-form-plan.js";
 
 /** Large frames from sites that are not on the ATS list: named, never requested by themselves; the applicant's Allow press asks Chrome. */
 function renderEmbedded(app, fill) {
@@ -23,5 +24,6 @@ export function renderFill(app) {
     fill.error ? el("p", { "data-role": "fill-error", class: "error", role: "alert" }, fill.error) : null,
     el("div", { class: "row quiet-row" },
       button(fill.scanned ? "Rescan page" : "Scan page and plan", "scan", () => app.actions.scan(), { disabled: fill.busy, class: "quiet" }),
-      fillable > 0 ? button(`Fill ${fillable} exact ${fillable === 1 ? "match" : "matches"}`, "fill", () => app.actions.fill(), { disabled: fill.busy, class: "quiet" }) : null));
+      fillable > 0 ? button(`Fill ${fillable} exact ${fillable === 1 ? "match" : "matches"}`, "fill", () => app.actions.fill(), { disabled: fill.busy, class: "quiet" }) : null),
+    renderFormPlan(app));
 }

@@ -51,7 +51,7 @@ describe("stage control markup", () => {
   it("pursuing: unavailable, pointing at the panel, and the menu offers only skip and withdrawn", () => {
     const html = render("tailored");
     expect(html).toMatch(/<button[^>]*data-testid="stage-next" aria-disabled="true"/);
-    expect(html).toContain("Approve the documents first. Once the job is tailored, record the application from the panel after you submit it, or with Record application below.");
+    expect(html).toContain("Approve the documents first. Once the job is tailored, record the application from the panel after you submit it, or with Record application, which shows here once the job is tailored.");
     expect(html).not.toContain('value="applied"');
     expect(html).not.toContain('value="screen"');
     expect(html).not.toContain('value="tailored"');
@@ -60,6 +60,27 @@ describe("stage control markup", () => {
     expect(pursue).toContain('<option value="withdrawn">');
     expect(pursue).not.toContain('value="screen"');
     expect(pursue).not.toContain('value="tailored"');
+  });
+
+  it("tailored with the record form: the form stands in for the dead Move button, above the comment box", () => {
+    const html = renderToStaticMarkup(<StageControlView status="tailored" enums={ENUMS} pending={false} onMove={() => undefined} record={<div data-testid="the-record" />} />);
+    expect(html).toContain('data-testid="the-record"');
+    expect(html).not.toContain("stage-next");
+    expect(html).not.toContain("Approve the documents first.");
+    expect(html.indexOf("the-record")).toBeLessThan(html.indexOf("stage-note"));
+    expect(html).not.toContain('value="applied"');
+  });
+
+  it("pursue keeps the unavailable button and its reason even with a record slot", () => {
+    const html = renderToStaticMarkup(<StageControlView status="pursue" enums={ENUMS} pending={false} onMove={() => undefined} record={null} />);
+    expect(html).toMatch(/data-testid="stage-next" aria-disabled="true"/);
+    expect(html).toContain("Approve the documents first.");
+  });
+
+  it("the record slot stays in place after the move to applied, so its Recorded answer survives the page refresh", () => {
+    const html = renderToStaticMarkup(<StageControlView status="applied" enums={ENUMS} pending={false} onMove={() => undefined} record={<p data-testid="the-record">Recorded.</p>} />);
+    expect(html).toContain("Recorded.");
+    expect(html).toContain("stage-next");
   });
 
   it("interviewing: a close menu with no default option selected and only the allowed closing statuses", () => {

@@ -4,10 +4,10 @@ import { Block } from "./Block";
 import { rowItems, type StatusLabel } from "./JobRow";
 import { JobRows } from "./JobRows";
 
-/** Jobs found, scored, pursued or tailored, best score first. Open, ten at a time. */
+/** Jobs found or scored and not pursued yet, best score first. Open, ten at a time. */
 export function Pipeline({ jobs, skipped, jobHref, statusLabel, via, info = explain("pipeline") }: { jobs: SharedJob[]; skipped: number; jobHref?: (id: string) => string | undefined; statusLabel?: StatusLabel; via?: (id: string) => string | null; info?: Explainer }) {
   return (
-    <Block id="pipeline" title="Pipeline" count={jobs.length} hint="Not applied yet, best score first." testId="pipeline" info={info}>
+    <Block id="pipeline" title="Pipeline" count={jobs.length} hint="Not pursuing yet, best score first." testId="pipeline" info={info}>
       {jobs.length === 0 ? (
         <p className="empty">Nothing in the pipeline.</p>
       ) : (

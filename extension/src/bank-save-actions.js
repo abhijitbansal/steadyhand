@@ -71,5 +71,18 @@ export function createBankSaveActions(app) {
     }
   }
 
-  return { bankDraft, saveToBank };
+  /**
+   * Save to bank for a question of a Claude plan (form-plan-actions.js): the same refusals (canSaveToBank on `item`, a plan-style
+   * { action: "manual", widget, label } of the field) and the same route, but it keeps no state of the Fill step and plans nothing again: the
+   * answer is already the plan row's own. Resolves with the new entry's key; rejects with the route's failure, or a TypeError when the question
+   * or the answer may not be saved.
+   */
+  async function saveAnswerToBank(item, value) {
+    const answer = String(value ?? "").trim().slice(0, MAX_VALUE);
+    if (!canSaveToBank(item) || answer === "" || !app.client) throw new TypeError("not saveable");
+    const result = await app.client.bankAdd(item.label, answer);
+    return typeof result?.key === "string" ? result.key : "";
+  }
+
+  return { bankDraft, saveToBank, saveAnswerToBank };
 }

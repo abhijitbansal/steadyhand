@@ -61,6 +61,16 @@ describe("the help content", () => {
     for (const text of allText()) expect(text).not.toMatch(pronouns);
   });
 
+  it("every sentence about the case-study link says it holds only when the case-study site is on (with the site off the link condition is skipped)", () => {
+    const sentences = allText().filter((text) => /case-study link/.test(text));
+    expect(sentences.length).toBeGreaterThanOrEqual(4);
+    for (const text of sentences) expect(text, text).toMatch(/when the case-study site is on|with the site off/i);
+    const all = allText().join("\n");
+    expect(all).toContain("creates the company's case-study link when the case-study site is on");
+    expect(all).toContain("when the case-study site is on, its case-study link is live");
+    expect(all).not.toContain("and its case-study link is live (otherwise");
+  });
+
   it("carries no money amount and no answer value", () => {
     for (const text of allText()) expect(text).not.toMatch(/[$£€]\s?\d|\d[\d,.]*\s?(?:k|usd|eur|gbp)\b/i);
   });
@@ -89,6 +99,7 @@ describe("the help content", () => {
       "Manager link on a tab row": '"tab-manager-link"',
       "Allow <host>": '`Allow ${frame.host}`', // view-fill.js builds it from the frame's own host
       "Draft answer": '"Draft answer"', // view-answer.js: the label is "Draft answer", or "Draft again" after a failed draft
+      "Plan with Claude": '"Plan again" : "Plan with Claude"', // view-form-plan.js: the label is "Plan again" after a failed plan or one that failed its own check
       Answers: 'tab("Answers", "view-answers"', // view-bank.js builds both view tabs through its local tab(label, action, name)
     };
     // Described by their own entry, with no text of their own in the extension: the status line, a button on the manager's page, the banners' shared buttons.

@@ -143,7 +143,7 @@ export function createPage(api, tab, opts = {}) {
     highlight: (items) => run((list) => globalThis.__jf.highlight(document, list), [items]),
     clearHighlights: () => run(() => globalThis.__jf.clearHighlights(document)),
     readBack: (ids) => run((list) => globalThis.__jf.readBack(document, list), [ids]),
-    /** { id: { accept, multiple, name, domId, aria, hasFile, hiddenNoTwin } } for the ids that are file inputs. Attributes only. */
+    /** { id: { accept, multiple, name, domId, aria, automationId, owner, hasFile, hiddenNoTwin } } for the ids that are file inputs. Attributes only. */
     fileInfo: (ids) => run((list) => globalThis.__jf.fileInfo(document, list), [ids]),
     /** Puts one resume or cover-letter file into one file input: { ok, name, via } or { ok: false, reason }. */
     attachFile: (id, spec) => run((fieldId, file) => globalThis.__jf.attachFile(document, fieldId, file), [id, spec]),

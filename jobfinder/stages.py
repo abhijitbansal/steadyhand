@@ -39,7 +39,7 @@ STAGES: tuple[Stage, ...] = (
           {"kind": "status", "status": "pursue", "blocked": "Score it first."},
           quiet=("pursue", "skip"), by_hand="Setting this by hand means scoring is skipped."),
     Stage("pursuing", "Pursuing", ("pursue", "tailored"),
-          {"kind": "blocked", "note": "Approve the documents first. Once the job is tailored, record the application from the panel after you submit it, or with Record application below."},
+          {"kind": "blocked", "note": "Approve the documents first. Once the job is tailored, record the application from the panel after you submit it, or with Record application, which shows here once the job is tailored."},
           quiet=("skip", "withdrawn"),
           by_hand="Setting this by hand means the application record is skipped, and so are the tailoring and approval steps."),
     Stage("applied", "Applied", ("applied", "ghosted"),

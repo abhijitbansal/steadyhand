@@ -11,6 +11,17 @@
     "from": "The tracker, as exported when the site was last deployed. The date under the page title is the day of that export. Nothing here is read live.",
     "actions": []
   },
+  "pursuing": {
+    "title": "Pursuing",
+    "what": "Jobs you are working toward an application, one card each: Needs documents (status pursue) and Docs ready (status tailored), neither applied for yet. A card shows the company, the role, a chip with the follow-up state or what the job needs next, and the next step with its date. Overdue cards come first, then Docs ready, then Needs documents, each by score. A card that is also due now says so.",
+    "from": "The tracker, as exported when the site was last deployed. The status, score and dates are the ones in each job's file at that time. Nothing here is read live.",
+    "actions": [
+      {
+        "name": "All, Needs documents, Docs ready",
+        "does": "Chips with a count each. Pressing one shows only the cards of that stage; All shows every card."
+      }
+    ]
+  },
   "applied": {
     "title": "Applied",
     "what": "Jobs whose status is applied and that are waiting to hear back. The first six cards are always shown; the rest sit behind Show all. A card has the company, the role, a chip with the follow-up state, the day applied, and the next step with its date.",
@@ -24,7 +35,7 @@
   },
   "pipeline": {
     "title": "Pipeline",
-    "what": "Jobs that are found, scored, pursued or tailored but not applied for yet, best score first. Skipped jobs are not listed; a line under the list says how many are hidden. Ten rows show at first.",
+    "what": "Jobs that are found or scored and not being pursued yet, best score first. Skipped jobs are not listed; a line under the list says how many are hidden. Ten rows show at first.",
     "from": "The tracker, as exported when the site was last deployed. The score is the one saved in each job's file.",
     "actions": [
       {

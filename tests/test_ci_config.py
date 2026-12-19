@@ -107,7 +107,7 @@ def test_explainer_text_passes_the_guard_against_the_real_fact_sheet():
 
     text = (ROOT / "site" / "content" / "explainers.json").read_text(encoding="utf-8")
     if owner_data.HAS_OVERLAY:  # this repository's own content; a template copy edits its explainers
-        assert len(json.loads(text)) == 14  # 14th: visits (2026-11-15)
+        assert len(json.loads(text)) == 15  # 14th: visits (2026-11-15); 15th: pursuing (2026-12-01)
     fact_sheet = (ROOT / "profile" / "fact-sheet.md").read_text(encoding="utf-8")
     terms = guard.load_terms(ROOT / "profile" / "confidential-terms.txt")
     assert guard.check_outbound(text, fact_sheet, terms) == []

@@ -16,9 +16,12 @@ import yaml
 from jobfinder.comp_scan import comp_findings
 
 REPO = Path(__file__).resolve().parent.parent
-# The owner's files: in the private repository this file sits in template/overlay/tests/, so walk up to find them; a template
-# copy has none and the owner-term checks skip.
-OWNER_ROOT = next((p for p in Path(__file__).resolve().parents if (p / "profile" / "owner.yaml").is_file()), REPO)
+# The owner's files: in the private repository this file sits in template/overlay/tests/, so walk up to the folder that holds both
+# profile/owner.yaml and template/overlay/. A copy of the template has a profile/ too once /jf-start has run (the starter's "Your Name",
+# then the person's own), so profile/ alone is no owner marker: there the owner-term checks have nothing to look for and skip.
+OWNER_ROOT = next((p for p in Path(__file__).resolve().parents
+                   if (p / "profile" / "owner.yaml").is_file() and (p / "template" / "overlay").is_dir()), None)
+owner_repo_only = pytest.mark.skipif(OWNER_ROOT is None, reason="no owner data here: a template copy's own profile is not the owner's")
 PAGES = REPO / "pages"
 DIST = PAGES / "dist"
 TEXT_SUFFIXES = {".html", ".js", ".css", ".json", ".txt"}
@@ -45,6 +48,8 @@ def _owner_terms() -> list[str]:
     """The owner's name, file stem and handle (profile/owner.yaml) and the current employer's words (profile/employer.json): read
     from the owner's own files, so this test names none of them. Empty in a template copy, which has neither file."""
     terms: list[str] = []
+    if OWNER_ROOT is None:
+        return terms
     owner_file, employer_file = OWNER_ROOT / "profile" / "owner.yaml", OWNER_ROOT / "profile" / "employer.json"
     if owner_file.is_file():
         data = yaml.safe_load(owner_file.read_text()) or {}
@@ -57,13 +62,17 @@ def _owner_terms() -> list[str]:
 
 
 def _confidential_terms() -> list[str]:
-    path = OWNER_ROOT / "profile" / "confidential-terms.txt"
-    extra = path.read_text().splitlines() if path.is_file() else []
+    path = OWNER_ROOT / "profile" / "confidential-terms.txt" if OWNER_ROOT else None
+    extra = path.read_text().splitlines() if path and path.is_file() else []
     return [*_owner_terms(), *(t.strip() for t in extra if t.strip() and not t.startswith("#"))]
 
 
-def _tracked_companies(root: Path = OWNER_ROOT) -> list[str]:
-    """Every company on the owner's tracker or candidate lists: the jobs being looked at."""
+def _tracked_companies(root: Path | None = None) -> list[str]:
+    """Every company on the owner's tracker or candidate lists: the jobs being looked at. [] without an owner (a template copy:
+    the person's own jobs are theirs to track, whatever the showcase names)."""
+    root = root or OWNER_ROOT
+    if root is None:
+        return []
     names = set()
     for job in sorted((root / "tracker" / "jobs").glob("*/job.md")):
         head = job.read_text().split("---")[1]
@@ -195,10 +204,12 @@ def test_company_reader_finds_jobs_and_candidates(tmp_path):
     assert _tracked_companies(tmp_path) == ["Other Inc", "Secret Co", "Skipped Corp", "Watched Ltd"]
 
 
+@owner_repo_only
 def test_public_site_has_no_owner_or_confidential_terms():
     assert leaks(_text_files(PAGES, built=False), _confidential_terms()) == []
 
 
+@owner_repo_only
 def test_public_site_names_no_tracked_company():
     assert leaks(_text_files(PAGES, built=False), _tracked_companies(), ignorecase=False) == []
 
@@ -209,7 +220,7 @@ def test_public_site_has_no_salary_like_amount():
 
 def test_public_site_has_no_comp_figure():
     texts = {str(p): p.read_text(errors="ignore") for p in _text_files(PAGES, built=False)}
-    findings = comp_findings(OWNER_ROOT, texts)  # the owner's answer bank, in the private repository; REPO (the overlay) has none
+    findings = comp_findings(OWNER_ROOT or REPO, texts)  # the owner's answer bank, in the private repository; REPO (the overlay) has none
     if any("cannot run" in f or "could not run" in f for f in findings):
         pytest.skip("no private answers file or answer bank here (a template copy); the money check still runs")
     assert findings == []
@@ -228,7 +239,7 @@ def test_built_site_is_clean():
 
 def test_built_site_has_no_comp_figure():
     _require_dist()
-    findings = comp_findings(OWNER_ROOT, {str(p): p.read_text(errors="ignore") for p in _own_built_text()})
+    findings = comp_findings(OWNER_ROOT or REPO, {str(p): p.read_text(errors="ignore") for p in _own_built_text()})
     if any("cannot run" in f or "could not run" in f for f in findings):
         pytest.skip("no private answers file here; the number checks still run")
     assert findings == []
@@ -379,10 +390,25 @@ def test_both_films_credit_make_motion_by_link():
         assert "Portable Artifacts" in body, section
 
 
-def test_every_page_carries_the_beta_notice():
+def test_every_page_carries_the_beta_notice_and_says_it_is_public():
     for page in (PAGES / "index.html", PAGES / "guide" / "index.html"):
         text = page.read_text()
-        assert "Beta testing" in text and "going public soon" in text, page
+        assert "Beta testing" in text and "public and ready to install" in text, page
+
+
+def test_no_page_says_the_repository_is_still_private_or_not_installable():
+    """Release day: the repository is public and installable. These phrases were true before it, and would now be wrong."""
+    stale = ("private today", "going public", "goes public", "nothing to install", "once it opens", "when it opens")
+    pages = (PAGES / "index.html", PAGES / "guide" / "index.html")
+    assert [f"{p.relative_to(PAGES)}: phrase {i}" for p in pages for i, s in enumerate(stale) if s in p.read_text().lower()] == []
+
+
+def test_the_guide_walks_the_private_copy_and_jf_start_before_the_manager():
+    html = (PAGES / "guide" / "index.html").read_text()
+    setup = html.split('<section id="setup">')[1].split("</section>")[0]
+    for step in ("git remote rename origin upstream", "gh repo create", "--private", "/jf-start"):
+        assert step in setup, step
+    assert setup.index("/jf-start") < setup.index("uv run jf local")
 
 
 def test_pages_deploy_is_off_by_default_and_ships_only_the_build():

@@ -1,6 +1,6 @@
 /**
  * The panel's four run routes (owner override 2026-10-25): Generate, its status, Cancel, and Approve documents. They start
- * nothing the manager cannot start: the same runner (containment, availability, the pursue-only status gate, the 409 write
+ * nothing the manager cannot start: the same runner (containment, availability, the status gate (pursue, or scored, which the runner moves to pursue first), the 409 write
  * lock, the per-run budget) and the same tailor-finalize action. What is new is the door, so the door is narrow:
  *   - the pair token and the extension's Origin (the same gate as every /api/ext/* route), POST only, strict bodies;
  *   - an explicit `confirm: true`, which the panel sends only after its own two-step confirmation;
@@ -12,7 +12,7 @@
 import { runAction, type ActionRefusal } from "./actions";
 import type { LocalConfig } from "./config";
 import { getData } from "./data";
-import { DRAFT_COMPLETE } from "./documents-copy";
+import { isDraftComplete, siteIsOn } from "./documents-copy";
 import { actionBody, busyDone, extRunState, json, serve, type Done } from "./ext";
 import { jobRef, readJsonBody } from "./ext-input";
 import { MAX_RUNS_PER_DAY, RUNS_ENV, dayKey, recordApprove, releaseRun, reserveRun, runsPerDay } from "./ext-ledger";
@@ -109,10 +109,11 @@ const approving = sharedState("ext-approve-running", () => new Set<string>());
 
 /** Whether this job may be approved now, read from the tracker as it is at this moment; null means it may. */
 async function approveRefusal(job: string): Promise<ActionRefusal | null> {
-  const entry = (await getData()).jobs.find((j) => j.id === job);
+  const data = await getData();
+  const entry = data.jobs.find((j) => j.id === job);
   if (!entry) return { status: NOT_FOUND, code: "not-found", error: "job not found" };
   if (entry.status !== "pursue") return { status: UNPROCESSABLE, code: "not-pursue", error: `Approve documents needs the job in pursue; it is ${entry.status}.` };
-  if (!DRAFT_COMPLETE.every((name) => entry.materials.includes(name))) {
+  if (!isDraftComplete(entry.materials, siteIsOn(data))) {
     return { status: UNPROCESSABLE, code: "draft-incomplete", error: "The draft is not complete yet: some files are missing or empty, or Claude is still writing. Generate again, or open the job in the manager." };
   }
   return null;

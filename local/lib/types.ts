@@ -93,6 +93,8 @@ export interface LocalJob {
   timeline: TimelineSummary;
   /** True when a posting or suggested link was left out because it holds text the exports refuse (a money amount, a withheld answer, the comp figure). */
   links_withheld: boolean;
+  /** True when the job's `jd.md` holds no posting text (`store.jd_is_empty`): a tailor run is refused for it. A boolean only, never the text. */
+  jd_empty: boolean;
   /** Status changes, dismissals, snoozes and follow-ups, oldest first; `note` and `action` come redacted and masked. */
   history: LocalHistoryEntry[];
 }
@@ -233,5 +235,5 @@ export const LOCAL_JOB_KEYS: readonly string[] = [
   "id", "company", "title", "status", "score", "score_band", "found", "applied_on", "next_action", "next_action_due",
   "location", "remote", "apply_method", "apply_url", "apply_url_source", "apply_url_suggested", "ats", "comp_posted", "sources", "urls", "contacts", "score_reasons",
   "messages", "materials", "record_missing", "record_missing_no_cover", "fields", "link_token", "timeline",
-  "history", "links_withheld",
+  "history", "links_withheld", "jd_empty",
 ];

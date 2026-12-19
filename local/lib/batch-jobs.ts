@@ -8,15 +8,15 @@ export interface BatchJob {
   company: string;
   title: string;
   score: number | null;
-  /** `pursue` (a first draft) or `tailored` (a redraft: the documents must be approved again). */
+  /** `scored` (a first draft: the run moves it to pursue), `pursue` (a first draft) or `tailored` (a redraft: the documents must be approved again). */
   status: string;
 }
 
 /** The statuses the manager's tailor run accepts (`KINDS.tailor.statuses` in runner-config.ts; a test compares them). */
-export const BATCH_STATUSES: readonly string[] = ["pursue", "tailored"];
+export const BATCH_STATUSES: readonly string[] = ["scored", "pursue", "tailored"];
 
 /**
- * The jobs a manager tailor run accepts (status pursue or tailored, not applied), best score first, an unscored job last, ties by company;
+ * The jobs a manager tailor run accepts (status scored, pursue or tailored, not applied), best score first, an unscored job last, ties by company;
  * only the five fields the picker shows.
  */
 export function tailorBatchJobs(jobs: readonly (BatchJob & { applied_on?: string | null })[]): BatchJob[] {

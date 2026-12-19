@@ -163,7 +163,7 @@ export function resetRunStatusStoreForTests(): void {
  * The runs the manager shows and one status among them: with a `job`, that job's active run (else its newest finished one, else idle);
  * without, the newest active run (else the newest finished). `initial` is what the page rendered; it stands until the first answer.
  */
-export function useRunStatus(job?: string, initial?: RunStatus): { status: RunStatus; runs: RunStatus[]; refresh: () => void } {
+export function useRunStatus(job?: string, initial?: RunStatus): { status: RunStatus; runs: RunStatus[]; loaded: boolean; refresh: () => void } {
   const [snap, setSnap] = useState<Snapshot>(getSnapshot);
   useEffect(() => {
     const sync = (): void => setSnap(getSnapshot());
@@ -172,5 +172,5 @@ export function useRunStatus(job?: string, initial?: RunStatus): { status: RunSt
     return off;
   }, []);
   const status = snap.loaded ? statusFor(snap.runs, job) : (initial ?? statusFor([], job));
-  return { status, runs: snap.runs, refresh: refreshRuns };
+  return { status, runs: snap.runs, loaded: snap.loaded, refresh: refreshRuns };
 }

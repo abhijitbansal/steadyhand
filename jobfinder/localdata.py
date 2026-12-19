@@ -267,6 +267,8 @@ def _job(job_dir: Path, meta: dict, config: guard.GuardConfig | None, comp_keys:
         "link_token": link_token,
         "timeline": _timeline(job_dir, meta, fields_doc, messages),
         "history": _history(meta),
+        # A boolean only (the posting text never travels): the runner refuses a tailor run for a job with no posting text.
+        "jd_empty": store.jd_is_empty(job_dir / "jd.md"),
     }
 
 
@@ -290,7 +292,7 @@ def _load_bank(root: Path, *, missing_ok: bool = False) -> bank.Bank:
     return bank.load_merged(root, missing_ok=missing_ok)
 
 
-def _bank_rows(entries: bank.Bank) -> list[dict]:
+def bank_rows(entries: bank.Bank) -> list[dict]:
     return [
         {
             "key": e.key, "question": e.question, "labels": list(e.labels), "policy": e.policy, "comp": e.comp,
@@ -360,8 +362,8 @@ def build(root: Path, generated_at: str, the_bank: bank.Bank | None = None) -> d
     config = guard.load_config(root)
     entries = _guarded_bank(root, the_bank)
     comp_keys = frozenset(e.key for e in entries.entries if e.comp)
-    tokens = linktokens.active_company_tokens(root)
     site = linktokens.site_url(root)
+    tokens = linktokens.active_company_tokens(root) if site is not None else {}  # site off: a left-over link is no link; the manager gates on site_on
     candidate_runs, candidates_unreadable = _candidates(root)
     ignore_list, ignored_unreadable = _ignored(root)
     bundle = {
@@ -381,7 +383,7 @@ def build(root: Path, generated_at: str, the_bank: bank.Bank | None = None) -> d
         "owner": _owner(root),
         "jobs": [_job(path, doc.meta, config, comp_keys, tokens.get(doc.meta.get("id"))) for path, doc in store.load_jobs(root)],
         "contacts": _contacts(root),
-        "bank": _bank_rows(entries),
+        "bank": bank_rows(entries),
         "candidates": candidate_runs,
         "candidates_unreadable": candidates_unreadable,
         "ignored": ignore_list,

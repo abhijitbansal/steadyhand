@@ -147,7 +147,7 @@ def test_real_public_file_is_in_sync_and_clean():
 ANNOTATED = """# Search criteria
 
 ## Location
-Illinois or US-remote (USER 2026-10-10; supersedes Aug 2026 "open to Orange County" note). Long Beach is fine.
+Illinois or US-remote (USER 2026-10-10; supersedes the earlier "open to Lakeside County" note). Harbor Falls is fine.
 - No relocation (USER 2026-10-10) for two years.
 
 ## Titles
@@ -157,8 +157,8 @@ VP or Director.
 
 def test_render_public_strips_the_owner_annotations_and_keeps_the_sentence_around_them():
     rendered = criteria.render_public(ANNOTATED)
-    assert "USER" not in rendered and "supersedes" not in rendered and "Orange County" not in rendered
-    assert "Illinois or US-remote. Long Beach is fine." in rendered
+    assert "USER" not in rendered and "supersedes" not in rendered and "Lakeside County" not in rendered
+    assert "Illinois or US-remote. Harbor Falls is fine." in rendered
     assert "- No relocation for two years." in rendered
     assert "  " not in rendered.split("-->", 1)[1]  # no gap where an annotation was
 

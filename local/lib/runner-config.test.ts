@@ -110,6 +110,29 @@ describe("prompt", () => {
     expect(buildSystemPrompt()).not.toContain("secrets");
   });
 
+  it("site off: the tailor system prompt says so in one fixed line; site on or unknown carries no site line (C5)", () => {
+    const off = buildSystemPrompt({ ...PROFILE, siteOn: false });
+    expect(off.split("\n")).toContain("- Case-study site: off (site_url is not set)");
+    expect(off).toContain(PROFILE.masterResumeDir);
+    expect(buildSystemPrompt(PROFILE)).not.toContain("Case-study site");
+    expect(buildSystemPrompt({ ...PROFILE, siteOn: true })).not.toContain("Case-study site");
+    const base = { repo: REPO, configDir: CONFIG_DIR, settingsFile: `${REPO}/.claude/runner-settings.json`, budgetUsd: 5, maxTurns: 40 };
+    const argv = buildArgv({ kind: "tailor", job: JOB, ...base, profile: { ...PROFILE, siteOn: false } });
+    expect(argv[argv.indexOf("--append-system-prompt") + 1]).toContain("- Case-study site: off (site_url is not set)");
+  });
+
+  it("jf-tailor-headless.md tells the run what to do with the site off and with no archetype folders (C5)", () => {
+    const command = readFileSync(path.join(REPO_ROOT, ".claude", "commands", "jf-tailor-headless.md"), "utf8");
+    expect(command).toContain("- Case-study site: off (site_url is not set)");
+    expect(command).toMatch(/skip steps 2 and 3/);
+    expect(command).toMatch(/never carry an old case-study URL/);
+    expect(command).toMatch(/leave `case\.yaml` and `link-intro\.txt` unwritten/);
+    expect(command).toMatch(/reviewer reads only the files that exist/);
+    expect(command).toMatch(/archetype folders as `\(none\)`/);
+    expect(command).toMatch(/copy `profile\/resumes\/<master>\/resume\.html`/);
+    expect(command).toMatch(/skip step 9/);
+  });
+
   it("does not allow the Skill tool: the command must expand in the prompt, not be loaded by the model", () => {
     for (const kind of ["tailor", "check-email"] as const) {
       expect(KINDS[kind].allowedTools(JOB, REPO, ["screen"])).not.toContain("Skill");
@@ -301,14 +324,14 @@ describe("argv", () => {
     expect(after(argv("check-email"), "--allowedTools").some((t) => t.startsWith("Agent"))).toBe(false);
   });
 
-  it("the tailor statuses are pursue and tailored (owner decision 2026-11-27), and the command's status line names exactly those, leaves job.md's status alone and keeps a tailored job's link", () => {
-    expect([...(KINDS.tailor.statuses ?? [])]).toEqual(["pursue", "tailored"]);
+  it("the tailor statuses are scored (moved to pursue by the runner first, owner ruling 2026-12-01), pursue and tailored (owner decision 2026-11-27), and the command's status line names only the last two, leaves job.md's status alone and keeps a tailored job's link", () => {
+    expect([...(KINDS.tailor.statuses ?? [])]).toEqual(["scored", "pursue", "tailored"]);
     const command = readFileSync(path.join(REPO_ROOT, ".claude", "commands", "jf-tailor-headless.md"), "utf8");
     expect(command).toContain("Status must be `pursue` or `tailored` (else stop and say so).");
     expect(command).not.toContain("Status must be `pursue` (else");
     expect(command).toMatch(/For a `tailored` job[^\n]*existing case-study URL[^\n]*`\{\{CASE_LINK\}\}`/);
     expect(command).toMatch(/never change the status in `job\.md`/);
-    expect(EXTENSION_TAILOR_STATUSES).toEqual(["pursue"]); // the panel's own routes keep the narrower rule
+    expect(EXTENSION_TAILOR_STATUSES).toEqual(["pursue", "scored"]); // the panel's own routes keep the narrower rule: no redraft of a tailored job
   });
 
   it("the draft names the run may write are the ones the command writes", () => {
@@ -621,7 +644,7 @@ describe("denies that hold for every kind and mode", () => {
   });
 
   it("the runner's own settings file and its hook scripts (the Bash hook and the find-jobs guard it loads) are unreadable, under every case variant, and no allow rule names them", () => {
-    for (const name of ["runner-settings.json", "runner_bash_guard.py", "runner_find_guard.py"]) {
+    for (const name of ["runner-settings.json", "runner_bash_guard.py", "runner_find_guard.py", "runner_form_plan_guard.py"]) {
       for (const variant of caseVariants(name)) expect(ALWAYS_DENIED, variant).toContain(`Read(**/${variant})`);
       for (const run of everyRun()) {
         expect(run.denied, `${run.name}: ${name}`).toContain(`Read(**/${name})`);

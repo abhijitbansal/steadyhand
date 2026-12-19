@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 REPO = Path(__file__).resolve().parents[1]
-FILES = ("scripts/hooks/runner_bash_guard.py", "scripts/hooks/runner_find_guard.py", "jobfinder/employer.py", "jobfinder/platforms.py",
+FILES = ("scripts/hooks/runner_bash_guard.py", "scripts/hooks/runner_find_guard.py", "scripts/hooks/runner_form_plan_guard.py", "jobfinder/employer.py", "jobfinder/platforms.py",
          "jobfinder/archetypes.py")
 CALL = json.dumps({"tool_name": "Bash", "tool_input": {"command": "uv run jf validate"}})
 

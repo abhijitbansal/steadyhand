@@ -137,6 +137,12 @@ a { color: var(--accent); }
 .mc .chip[data-tone="due"] { background: var(--tone-due-bg); color: var(--tone-due-fg); }
 .mc .chip[data-tone="overdue"] { background: var(--tone-overdue-bg); color: var(--tone-overdue-fg); }
 .mc .chip[data-tone="status"] { background: var(--surface-2); color: var(--muted); }
+/* Pursuing stage chips: toggle buttons above the cards. */
+.mc .stage-chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: 0 0 var(--sp-3); }
+.mc .stage-chip { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--hit); padding: 0 var(--sp-3); font: 600 var(--fs-sm)/1.4 var(--sans); color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 99px; cursor: pointer; transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease); }
+.mc .stage-chip:hover { border-color: var(--line-strong); }
+.mc .stage-chip[aria-pressed="true"] { color: var(--fg); background: var(--surface-2); border-color: var(--line-strong); }
+.mc .stage-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .mc .show-all { margin-top: var(--sp-3); }
 .mc .show-all summary { display: inline-flex; align-items: center; min-height: var(--hit); font: 600 var(--fs-md)/1.4 var(--sans); color: var(--accent); cursor: pointer; }
 .mc .show-all[open] summary { margin-bottom: var(--sp-2); }

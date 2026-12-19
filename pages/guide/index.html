@@ -21,7 +21,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%231c3a57'/><path d='M13 4h6v24h-6z' fill='%23c99a2e'/></svg>">
 </head>
 <body class="guide">
-<p class="beta"><b>Beta testing</b> <span>The repository is private today and going public soon. Commands below work once it opens.</span></p>
+<p class="beta"><b>Beta testing</b> <span>Steadyhand is public and ready to install. It is early software, so expect rough edges.</span></p>
 <nav class="topnav" aria-label="Pages">
   <a class="tape" href="../">steadyhand</a>
   <a href="../#run">A run</a><a href="../#built">How it's built</a><a href="../#howmuch">How much</a><a href="../#rules">Rules</a><a href="./" aria-current="page">Guide</a>
@@ -63,15 +63,20 @@
 <section id="setup">
   <h2>Setup</h2>
   <ol class="steps">
-    <li><span>Install dependencies.</span><pre><code>uv sync
+    <li><span>Make your own private copy. Never fork: a fork of a public repository cannot be private, and your copy will hold your resume and your search. Replace the address with the Steadyhand repository's.</span><pre><code>git clone &lt;the Steadyhand repository address&gt; my-search
+cd my-search
+git remote rename origin upstream
+gh repo create my-search --private --source . --push</code></pre></li>
+    <li><span>Install dependencies. In Claude Code, <code>/jf-setup</code> does this for you.</span><pre><code>uv sync
 npm --prefix local ci</code></pre></li>
+    <li><span>Build your own record. Open Claude Code in your copy and type <code>/jf-start</code>. It writes empty starter files, drafts your fact sheet from your resume, interviews you about the roles you want, picks companies with you, sets up your standing answers and runs a first scored search. You can stop at any point and pick it up later.</span></li>
     <li><span>Try the fictional workspace first. It runs no Claude.</span><pre><code>uv run jf init ~/jf-demo
 JF_ROOT=~/jf-demo uv run jf local</code></pre></li>
     <li><span>Start the manager on your own workspace. The first launch builds the app. Open the exact <code>http://127.0.0.1:4827/?t=...</code> link it prints; any other address answers 403.</span><pre><code>uv run jf local</code></pre></li>
     <li><span>Load the extension. In <code>chrome://extensions</code>, turn on Developer mode, press Load unpacked and choose <code>extension/</code>. There is no build step. Set Site access to On click or On specific sites.</span></li>
     <li><span>Pair it. Open <code>http://127.0.0.1:4827/pair</code>, press Pair the extension, then Pair in the panel. The panel should read Connected. Keep the pairing token out of notes, chats and commits.</span></li>
-    <li><span>Fill in your own record: <code>profile/fact-sheet.md</code>, <code>profile/answer-bank.yaml</code>, <code>profile/confidential-terms.txt</code>, <code>profile/search-criteria.md</code> and <code>research/companies.yaml</code>.</span></li>
   </ol>
+  <p>The full walk-through is <code>docs/getting-started.md</code> in the repository.</p>
   <h3><code>jf local</code> flags</h3>
   <table>
     <tbody>

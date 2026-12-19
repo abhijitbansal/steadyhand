@@ -16,9 +16,10 @@ include:
   - CLAUDE.md
   - docs/user-guide.md
   - docs/user-guide/**
-  - docs/explainer/**
   - docs/getting-started.md
+  - docs/privacy.md
   - docs/other-agents.md
+  - docs/reference/**
   - docs/local/**
   - examples/**
   - extension/**
@@ -36,6 +37,8 @@ include:
   - tests/**
   - template/manifest.yaml
   - template/leak-allow.txt
+  # Wave B (release review): the tested Node minimum.
+  - .nvmrc
 exclude:
   # The person's own data.
   - profile/**
@@ -64,6 +67,9 @@ exclude:
   # Never shipped, and no overlay twin: a newcomer's copy has no branch protection, so auto-merge would put Dependabot bumps on main
   # unreviewed (and then in front of the deploy job's Cloudflare token); with auto-merge off it would fail on every Dependabot PR.
   - .github/workflows/dependabot-auto-merge.yml
+  # The two explainers: one is an internal branch recap, the other carries a rendered video of an earlier worked example that cannot be
+  # re-rendered without a browser. Nothing shipped links to either; the user guide has its own explainer and tour (docs/user-guide/).
+  - docs/explainer/**
   # Copied to their target paths by the export, never shipped as themselves.
   - template/overlay/**
   # Owner-only tests: pins on the owner's own answer bank that name real companies and the owner's employers.

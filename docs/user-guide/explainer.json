@@ -20,7 +20,7 @@
       "label": "The short version",
       "text": "Searches land candidates, tailoring drafts documents, the panel fills forms. Nothing becomes a job, goes live or gets submitted without you.",
       "points": [
-        "Start everything with `uv run jf local`, then open the exact link it prints.",
+        "First time: make a private copy and run `/jf-start`. Later, `uv run jf local` starts the manager.",
         "Every tracker write goes through `jf`, which validates it.",
         "The full reference is `docs/user-guide.md`."
       ],
@@ -31,7 +31,7 @@
       "title": "A narrated tour of the whole loop",
       "label": "Video tour",
       "video": "steadyhand-tour.mp4",
-      "caption": "About 110 seconds, with a voiceover: three doors, six steps, the guardrails, and where to start."
+      "caption": "About 100 seconds, with a voiceover: three doors, six steps, the guardrails, and where to start. The video predates the guided first session, `/jf-start`."
     },
     {
       "type": "cards",
@@ -65,8 +65,12 @@
       "label": "One-time setup",
       "items": [
         {
+          "title": "Make your private copy",
+          "text": "Clone the template, push it to a new private repository (never fork), then type `/jf-start` in Claude Code. It walks your profile one step at a time."
+        },
+        {
           "title": "Install",
-          "text": "Run `uv sync`, then `npm --prefix local ci`. You need Node 24, Chrome and the `claude` CLI."
+          "text": "Run `/jf-setup`, or `uv sync`, then `npm --prefix local ci`. You need Node 24, Chrome and the `claude` CLI."
         },
         {
           "title": "Start the manager",
@@ -135,7 +139,7 @@
         ],
         [
           "Record a submission",
-          "not available",
+          "Record application form (Stage section)",
           "Record application",
           "`jf apply-record`"
         ],
@@ -214,7 +218,7 @@
       "items": [
         {
           "title": "Account and DNS",
-          "text": "Free Cloudflare account, `wrangler login`, move the DNS of your site's domain (the address in `profile/owner.yaml`, for example `build.example.com`) (runbook 1 and 2)."
+          "text": "Free Cloudflare account, `wrangler login`, move the DNS of the domain you will use for your site (for example `build.example.com`) (runbook 1 and 2). `/jf-site-setup` walks it."
         },
         {
           "title": "D1 and R2",
@@ -369,7 +373,7 @@
       "type": "callout",
       "tone": "warn",
       "title": "Five things the system never does",
-      "text": "- Sends email: Gmail drafts only.\n- Clicks Submit, LinkedIn Easy Apply, Connect, Message or Follow.\n- Reads `profile/private-comp.md` or puts the salary answer anywhere but an exact bank match.\n- Ticks certifications, SMS opt-ins or legal questions.\n- Merges to `main`: you run `gh pr merge <N> --squash --admin`."
+      "text": "- Sends email: Gmail drafts only.\n- Clicks Submit, LinkedIn Easy Apply, Connect, Message or Follow.\n- Reads `profile/private-comp.md` or puts the salary answer anywhere but an exact bank match.\n- Ticks certifications, SMS opt-ins or legal questions.\n- Merges to `main`: you merge each pull request yourself, in GitHub."
     },
     {
       "type": "table",

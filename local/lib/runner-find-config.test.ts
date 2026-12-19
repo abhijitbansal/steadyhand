@@ -36,7 +36,7 @@ const pythonSchema = readFileSync(path.join(REPO_ROOT, "jobfinder", "candidates_
 
 describe("the vocabulary repeats the Python side (a drift test per number)", () => {
   it("kinds and modes", () => {
-    expect(RUN_KINDS).toEqual(["tailor", "check-email", "find-jobs", "doctor", "answer"]);
+    expect(RUN_KINDS).toEqual(["tailor", "check-email", "find-jobs", "doctor", "answer", "form-plan"]);
     expect([...FIND_MODES]).toEqual(["alerts", "boards", "free", "score", "link", "links", "page"]);     expect(hardModes).toEqual(["alerts", "boards", "free", "score", "link", "links"]);
     const python = /^MODES = \(([^)]*)\)/m.exec(pythonSchema)?.[1].split(",").map((s) => s.trim().replaceAll('"', "")).filter(Boolean);
     expect(python).toEqual([...FIND_MODES]);

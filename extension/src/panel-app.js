@@ -14,6 +14,7 @@ import { clearSession, endWatch, getBindings, getSessions, hasAutoScan, setBindi
 import { createFileActions } from "./file-actions.js";
 import { createFillActions } from "./fill-actions.js";
 import { createFindActions, emptyFindState } from "./find-actions.js";
+import { createFormPlanActions, emptyFormPlan } from "./form-plan-actions.js";
 import { bindingKey, isLinkedInUrl, matchTab, normalizeUrl } from "./match.js";
 import { createRecordActions } from "./record-actions.js";
 import { DEFAULT_METHOD, coverModeFor, defaultAts, resumeChoices } from "./record-flow.js";
@@ -65,6 +66,7 @@ const freshFill = (carry, rescanDue = false) => ({
   skipCover: carry?.skipCover ?? false, // the "Skip the cover letter" box of Fill and attach: its own control, not the Record form's cover mode
   uploaded: carry?.uploaded ?? new Set(), // file names Fill and attach put in upload fields of this tab for this job (the Record form's cover mode follows them)
   attach: null,
+  plannedItems: new Map(), // field name -> the plan item Fill with plan typed there ({ source, key, value ... }; form-plan-record.js): what Mark applied needs to name where an answer came from
   bankSave: null, // Save to bank (bank-save-actions.js): the answers typed for questions no bank entry matched, until saved or the page changes
 });
 const freshRecord = (job, carry, url) => ({
@@ -112,7 +114,7 @@ export async function mountPanel(root, rawDeps) {
   const { chrome } = deps;
   const state = {
     phase: "loading", httpStatus: 0, settings: { server: DEFAULT_SERVER, token: "" }, jobs: [], tab: null, tabs: [], bindings: {}, sessions: {},
-    pending: null, pairError: "", run: null, view: "apply", bank: emptyBankState(), answers: new Map(), answersJob: "", docs: emptyDocsState(), find: emptyFindState(), key: "", match: null, search: "", pick: null, pickError: "", notice: null, contextKey: "", fill: freshFill(), record: freshRecord(null), watch: emptyWatchState(),
+    pending: null, pairError: "", run: null, siteOn: true, view: "apply", bank: emptyBankState(), answers: new Map(), answersJob: "", docs: emptyDocsState(), find: emptyFindState(), key: "", match: null, search: "", pick: null, pickError: "", notice: null, contextKey: "", fill: freshFill(), record: freshRecord(null), watch: emptyWatchState(), formPlan: emptyFormPlan(),
   };
   const app = { state, deps, client: null, actions: {} };
   const containers = Object.fromEntries([...SECTIONS, "views"].map((name) => [name, el("div", { "data-section": name })]));
@@ -203,7 +205,7 @@ export async function mountPanel(root, rawDeps) {
       chrome.tabs.query({ active: true, lastFocusedWindow: true }), chrome.tabs.query({}),
       getBindings(chrome.storage.local), getSessions(chrome.storage.session), app.client.jobsAndRun(),
     ]);
-    return { active: active ?? null, tabs, bindings, sessions, jobs: listed.jobs, run: listed.run };
+    return { active: active ?? null, tabs, bindings, sessions, jobs: listed.jobs, run: listed.run, siteOn: listed.siteOn };
   }
 
   /** Which job the active tab belongs to: the applicant's pick for this URL first, then automatic matching. */
@@ -245,14 +247,15 @@ export async function mountPanel(root, rawDeps) {
     const changed = contextKey !== state.contextKey;
     const previous = { tab: state.tab, scanned: state.fill.scanned, jobId: state.match?.job.id ?? "", frameId: state.fill.frameId };
     if (changed) rememberCarry(previous.tab, previous.jobId);
-    Object.assign(state, { jobs: context.jobs, run: context.run ?? null, tab: context.active, tabs: context.tabs, bindings: context.bindings, sessions: context.sessions, key, match: found, contextKey });
+    Object.assign(state, { jobs: context.jobs, run: context.run ?? null, siteOn: context.siteOn !== false, tab: context.active, tabs: context.tabs, bindings: context.bindings, sessions: context.sessions, key, match: found, contextKey });
     if (!changed) return;
     // A draft belongs to the job it was asked for, and it cost a paid, capped run: a visit to a tab that matches no job keeps it, another job drops it.
     if (found && found.job.id !== state.answersJob) Object.assign(state, { answers: new Map(), answersJob: found.job.id });
     if (previous.tab && previous.scanned) void app.actions.clearHighlightsOn(previous.tab, previous.frameId); // the outlines belong to the page left behind
     const carry = context.active && found ? carried.get(carryKey(context.active.id, found.job.id)) : undefined;
     const rescanDue = !!carry?.scanUrl && !!context.active && carry.scanUrl === withoutHash(context.active.url);
-    Object.assign(state, { fill: freshFill(carry, rescanDue), record: freshRecord(found?.job ?? null, carry, context.active?.url), pick: null, pickError: "", notice: state.notice?.survive ? { ...state.notice, survive: false } : null });
+    app.actions.formPlanStop?.(); // a plan belongs to the tab, job and page it was made for: its polling ends, and formPlanSync restores it when the applicant comes back
+    Object.assign(state, { fill: freshFill(carry, rescanDue), record: freshRecord(found?.job ?? null, carry, context.active?.url), formPlan: emptyFormPlan(), pick: null, pickError: "", notice: state.notice?.survive ? { ...state.notice, survive: false } : null });
   }
 
   /**
@@ -318,6 +321,7 @@ export async function mountPanel(root, rawDeps) {
       app.actions.findSync?.(); // a search in progress likewise; the results are read once, after the panel is drawn
       await endWatchOnOtherJob().catch(() => undefined);
       await app.actions.watchSync().catch(() => undefined); // before the first redraw, so the banner is there with the page
+      await app.actions.formPlanSync().catch(() => undefined); // the plan this tab had: its report and inventory come from session storage, the rest from the manager
       if (mine !== sequence) return;
     } catch (error) {
       if (mine !== sequence) return;
@@ -494,7 +498,7 @@ export async function mountPanel(root, rawDeps) {
   Object.assign(app.actions, { load, refresh, savePairing, acceptPendingPair, declinePendingPair, confirmPick, openMaterial, focusTab });
   const fillActions = createFillActions(app);
   Object.assign(app.actions, createWatchActions(app, { carryFor }));
-  Object.assign(app.actions, fillActions, createRecordActions(app, fillActions.internals), createAttachActions(app, fillActions.internals), createDocsActions(app), createFindActions(app), createBankActions(app), createBankSaveActions(app), createFileActions(app), createAnswerActions(app, fillActions.internals));
+  Object.assign(app.actions, fillActions, createRecordActions(app, fillActions.internals), createAttachActions(app, fillActions.internals), createDocsActions(app), createFindActions(app), createBankActions(app), createBankSaveActions(app), createFileActions(app), createAnswerActions(app, fillActions.internals), createFormPlanActions(app, fillActions.internals));
 
   const onTabUpdated = (_id, changeInfo) => {
     if (changeInfo && changeInfo.url === undefined && changeInfo.status !== "complete") return;
@@ -519,6 +523,7 @@ export async function mountPanel(root, rawDeps) {
     app.actions.docsStop?.(); // the Documents timer too
     app.actions.findStop?.(); // and the Find jobs one
     app.actions.answersStop?.(); // and the drafted answers' polls
+    app.actions.formPlanStop?.(); // and the plan's poll
   };
 
   await syncPending(); // a request that arrived while the panel was closed

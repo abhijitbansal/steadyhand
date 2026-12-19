@@ -126,6 +126,13 @@ describe("availability", () => {
     expect(noGuard.reason).toContain("runner_find_guard.py");
     expect(await startRun(r.cfg, "tailor", JOB)).toMatchObject({ ok: false, code: 422 });
     expect(r.started()).toBe(false);
+    // and the form-plan module the hook loads beside it
+    copyFileSync(path.join(REPO_ROOT, "scripts", "hooks", "runner_find_guard.py"), path.join(r.cfg.repo, "scripts", "hooks", "runner_find_guard.py"));
+    unlinkSync(path.join(r.cfg.repo, "scripts", "hooks", "runner_form_plan_guard.py"));
+    const noPlanGuard = await availability("tailor", r.cfg, JOB);
+    expect(noPlanGuard.available).toBe(false);
+    expect(noPlanGuard.reason).toContain("runner_form_plan_guard.py");
+    expect(r.started()).toBe(false);
   });
 
   it.each([["main"], ["master"], [null]])("is unavailable on %s with the branch-first message", async (branch) => {
@@ -202,7 +209,7 @@ describe("startRun preconditions", () => {
     expect(r.started()).toBe(false);
   });
 
-  it.each(["found", "scored", "applied", "screen", "skip"])("tailor refuses a job in %s (only pursue or tailored)", async (status) => {
+  it.each(["found", "applied", "screen", "skip"])("tailor refuses a job in %s (only scored, pursue or tailored)", async (status) => {
     setJfRunner(async () => ({ code: 0, stdout: localData(status), stderr: "" }));
     const result = await startRun(r.cfg, "tailor", JOB);
     expect(result).toMatchObject({ ok: false, code: 422 });
@@ -227,11 +234,11 @@ describe("startRun preconditions", () => {
     expect(r.started()).toBe(false);
   });
 
-  it("the extension's door stays pursue-only: a tailored job is refused for via extension, and a pursue job still starts", async () => {
+  it("the extension's door takes pursue and scored only: a tailored job is refused for via extension, and a pursue job still starts", async () => {
     setJfRunner(async () => ({ code: 0, stdout: localData("tailored"), stderr: "" }));
     const refused = await startRun(r.cfg, "tailor", JOB, "extension");
     expect(refused).toMatchObject({ ok: false, code: 422 });
-    expect(JSON.stringify(refused)).toContain("needs the job in pursue; it is tailored");
+    expect(JSON.stringify(refused)).toContain("needs the job in pursue or scored; it is tailored");
     expect(r.started()).toBe(false);
     resetDataCache();
     setJfRunner(async () => ({ code: 0, stdout: localData("pursue"), stderr: "" }));
@@ -346,6 +353,17 @@ describe("a run", () => {
     for (const secret of [UI_TOKEN, PAIR_TOKEN, r.cfg.pairTokenFile, "sk-test-not-real"]) expect(JSON.stringify(env)).not.toContain(secret);
     expect(env.CLAUDECODE).toBeUndefined();
     expect(Object.keys(env).some((k) => k.startsWith("CLAUDE_CODE_"))).toBe(false);
+  });
+
+  it("hands the site state from jf local-data to the tailor run's system prompt when the site is off", async () => {
+    const data = (extra: Record<string, unknown>) => JSON.stringify({ ...JSON.parse(localData()), ...extra });
+    const systemOf = () => { const argv = JSON.parse(r.read("argv.json")) as string[]; return argv[argv.indexOf("--append-system-prompt") + 1]; };
+    setJfRunner(async () => ({ code: 0, stdout: data({ site_on: false, owner: { archetypes: [], master_resume_dir: "profile/resumes/master" } }), stderr: "" }));
+    resetDataCache();
+    await startRun(r.cfg, "tailor", JOB);
+    await settled();
+    expect(systemOf()).toContain("- Case-study site: off (site_url is not set)");
+    expect(systemOf()).toContain("Archetype folders under profile/resumes/archetypes: (none)");
   });
 
   it("passes USER to the child, because claude finds its keychain login by it", async () => {

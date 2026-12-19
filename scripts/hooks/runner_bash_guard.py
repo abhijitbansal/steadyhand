@@ -25,6 +25,10 @@ An answer run (a drafted answer to one application question) has the job id as i
 `uv run jf answer-guard <job> <n>`. Read is one of nine exact files (the command file, `profile/fact-sheet.md`, the job's `jd.md`, `case.yaml`, `resume.md` and `cover.md`, and its own request, draft and claims
 files), Write is one of the two draft files of this job and number, judged like a find run's files (symbolic links followed, project-relative only from the project folder), Edit and every other tool are refused.
 
+A form-plan run (one application form; `form-plan` kind) has the job id as its "job" and `JF_RUN_FORM_PLAN=<n>` (1 to 99, no leading zero; a missing or malformed value denies every call). Bash is exactly
+`uv run jf form-plan values <job> <n>` or `check <job> <n>`; Read is one of 31 exact files and Write one of 21, Edit and every other tool are refused. The file lists and the full rule are in the sibling
+`scripts/hooks/runner_form_plan_guard.py`, loaded from this script's own folder.
+
 Bash: a command is allowed only when it is printable ASCII, contains none of `; & | < > ` $ ( ) { } * ? [ ] ' " \\ ~ #`, and
 matches, in full, one of the kind's patterns below. The permission rules in the run's allow list are the first layer; this is the
 second, and it does not depend on how the CLI splits compound commands or expands globs and quotes. For check-email every field
@@ -90,6 +94,7 @@ EMPLOYER = employer.load(REPO / "profile" / "employer.json")  # unusable: load r
 EMPLOYER_MISSING = EMPLOYER is None and employer.required(REPO)  # absent while profile/owner.yaml wants one: a check-email run is refused (fail closed)
 platforms = _load("jf_platforms", REPO / "jobfinder" / "platforms.py")
 find_guard = _load("jf_runner_find_guard", HERE / "runner_find_guard.py")
+form_plan_guard = _load("jf_runner_form_plan_guard", HERE / "runner_form_plan_guard.py")  # the form-plan run's numbers and file lists
 _project_dir, _plain_text = find_guard.project_dir, find_guard.plain_text  # the two helpers both halves use
 
 JOB_REF = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9-]{1,120}")
@@ -305,6 +310,9 @@ def _patterns(kind: str, job: str, env) -> list[str]:
         return [*_email_patterns(job, env), *common]
     if kind == "answer":
         return [rf"uv run jf answer-guard {re.escape(job)} {_answer_number(env)}"]  # the one command, for this run's own job and number; no validate, no index
+    if kind == "form-plan":
+        # exactly `values` and `check` for this run's own job and number; `request`, `status`, `edit`, `resolve` and `clear` are the manager's, and no validate, no index
+        return [rf"uv run jf form-plan {sub} {re.escape(job)} {form_plan_guard.number(env)}" for sub in form_plan_guard.FORM_PLAN_SUBCOMMANDS]
     return []  # doctor: no shell command at all (its tool list does not offer Bash; this is the second layer)
 
 
@@ -383,6 +391,8 @@ def _run_identity(env) -> tuple[str, str] | None:
         return (kind, job)
     if kind == "answer":
         return (kind, job) if _answer_number(env) else None
+    if kind == "form-plan":
+        return (kind, job) if form_plan_guard.number(env) else None
     if kind == "find-jobs" and find_guard.FIND_RUN_ID.fullmatch(job):
         return (kind, job)
     return (kind, job) if kind == "doctor" and DOCTOR_RUN_ID.fullmatch(job) else None
@@ -565,6 +575,14 @@ def _answer_denial(tool: str, payload, env, identity) -> str | None:
     return f"runner_bash_guard: {problem}" if problem else None
 
 
+def _form_plan_denial(tool: str, payload, env, identity) -> str | None:
+    """Bash is the two commands; the file rules (Read 31 files, Write 21, no Edit) are in the sibling runner_form_plan_guard.py."""
+    if tool == "Bash":
+        return _bash_denial(payload, env, identity, None, None)
+    problem = form_plan_guard.file_denial(tool, payload.get("tool_input") if tool == "Read" else _against_project(payload, env), env, identity[1], find_guard)
+    return f"runner_bash_guard: {problem}" if problem else None
+
+
 def denial(payload, env) -> str | None:
     """The reason to refuse this tool call, or None to let the permission rules decide."""
     if not isinstance(payload, dict):
@@ -584,6 +602,8 @@ def denial(payload, env) -> str | None:
         return "runner_bash_guard: this run has no valid query from the local manager, so no call is allowed"  # the hook does not take the manager's word for what the query is
     if kind == "answer":
         return _answer_denial(tool, payload, env, identity)
+    if kind == "form-plan":
+        return _form_plan_denial(tool, payload, env, identity)  # before the file-tool shortcut below, which would leave a tailor-like kind to its permission rules alone
     if tool in ("Write", "Edit") and kind == "check-email":
         return _email_write_denial(tool, payload, identity[1], env)
     if tool in FILE_TOOLS and kind not in ("find-jobs", "doctor"):

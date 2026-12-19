@@ -168,7 +168,7 @@ def data_errors(data: dict, fact_sheet: str, terms, config, describe=lambda find
 
 
 def _numbers_in(text: str) -> set[str]:
-    """Digit runs only ('90+' -> 175, '$2M' -> 3, '0 → 12' -> 0 and 27); every one in evidence must also be in its source."""
+    """Digit runs only ('90+' -> 90, '$2M' -> 2, '0 → 12' -> 0 and 12); every one in evidence must also be in its source."""
     return set(NUMBER.findall(text))
 
 

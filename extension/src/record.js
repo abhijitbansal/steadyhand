@@ -67,6 +67,33 @@ function observedValue(raw) {
   return typeof raw === "string" ? raw.trim().slice(0, MAX_VALUE_CHARS) : "";
 }
 
+/**
+ * A short digest of a text, with case, spacing and compatibility forms folded as matchesPlan folds them. A plan item typed by Fill with plan carries
+ * the digests of the texts it may show as (`digests`), never the texts: the panel keeps no answer or bank value after the fill, and the record step
+ * only needs to know whether the page still holds what the extension put there. cyrb53 with a salt drawn when the panel loads: not for secrecy
+ * against someone with the panel's memory (a short answer could be tried), only so that no value sits in the state or in a log of it.
+ */
+const DIGEST_SALT = (() => {
+  const bytes = globalThis.crypto?.getRandomValues?.(new Uint32Array(1));
+  return bytes ? bytes[0] : 0x9e3779b9;
+})();
+export function textDigest(text) {
+  const input = fold(text);
+  let h1 = 0xdeadbeef ^ DIGEST_SALT;
+  let h2 = 0x41c6ce57 ^ DIGEST_SALT;
+  for (let i = 0; i < input.length; i += 1) {
+    const code = input.charCodeAt(i);
+    h1 = Math.imul(h1 ^ code, 2654435761);
+    h2 = Math.imul(h2 ^ code, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return 4294967296 * (2097151 & h2) + (h1 >>> 0);
+}
+
+/** The page holds one of the texts the item was typed with (by digest: an item of a planned fill has no texts). */
+const heldByDigest = (item, observed) => Array.isArray(item?.digests) && typeof observed === "string" && observed !== "" && item.digests.includes(textDigest(observed));
+
 const planned = (item) => [item.chosen_option, item.value].find((v) => typeof v === "string" && v.trim() !== "") ?? "";
 
 /** The texts a planned answer may show as: chosen_option, value and, for a dropdown filled by combo.js, its option_texts. */
@@ -99,9 +126,14 @@ function rowFor(field, item, observed, filledIds, unsure, generatedText) {
   if (isSensitive(label)) return observed === "" ? null : { label, type, value: REDACTED, source: "user", read_back: true };
   const key = typeof item?.key === "string" && item.key !== "" ? { canonical_key: item.key } : {};
   // A drafted answer the applicant put in this field (Draft answer, Put in field) and left as it was: recorded as generated and guarded; edited, it is theirs (user).
-  if (typeof generatedText === "string" && observed !== "" && typeof observed === "string" && fold(observed) === fold(generatedText)) return { label, type, value: observed, source: "generated", guarded: true, ...key, read_back: true };
+  // The same for a draft typed by Fill with plan: its item carries the manager's `source` for the text (`generated` while it is Claude's text, `user` once it is the applicant's).
+  const drafted = typeof generatedText === "string" ? generatedText : item?.source === "generated" ? item.value : undefined;
+  if (typeof drafted === "string" && observed !== "" && typeof observed === "string" && fold(observed) === fold(drafted)) return { label, type, value: observed, source: "generated", guarded: true, ...key, read_back: true };
+  if (item?.source === "generated" && attempted(item, filledIds) && heldByDigest(item, observed)) return { label, type, value: observed, source: "generated", guarded: true, ...key, read_back: true };
+  // An answer the applicant gave (a question answered in Plan with Claude, or a draft they edited) is theirs although the extension typed it.
+  if (item?.source === "user" && attempted(item, filledIds) && observed !== "") return { label, type, value: observed, source: "user", ...key, read_back: true };
   if (attempted(item, filledIds)) {
-    if (observed !== "" && matchesPlan(observed, item)) return { label, type, value: bankRowValue(item, observed), source: "bank", ...key, read_back: true };
+    if (observed !== "" && (matchesPlan(observed, item) || heldByDigest(item, observed))) return { label, type, value: bankRowValue(item, observed), source: "bank", ...key, read_back: true };
     // The extension wrote it but the page holds something else: the applicant corrected it, and the page value is what is sent.
     if (observed !== "") return { label, type, value: observed, source: "user", ...key, read_back: true };
     // Written, and the read-back sees nothing: unconfirmed (validate.py requires read_back false for assumed). When the

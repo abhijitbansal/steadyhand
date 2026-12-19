@@ -4,7 +4,7 @@
  * LOADING: a classic script that needs src/dom.js loaded first (it throws a clear error otherwise). It exposes
  * `globalThis.__jf.scanForm`. See the header of dom.js for how the files are injected and tested.
  *
- * scanForm returns plain, JSON-safe data: [{ id, label, widget, required, options }] and tags each field's element(s)
+ * scanForm returns plain, JSON-safe data: [{ id, label, widget, required, options, context? }] and tags each field's element(s)
  * with data-jf-id="jf-N" (N counts from 1 in document order; every call clears old ids and numbers again, so ids from
  * the page or an earlier scan never leak through). Radio inputs of one group, and the segments of one date group, share
  * one id: fillable lookups go through that attribute only.
@@ -17,6 +17,10 @@
  * button and its file name is the record's evidence), password inputs, buttons that submit or merely act, and
  * anything inside iframes or shadow roots. describeFields(doc) is the same scan without touching the page (fill.js
  * uses it to detect a stale id).
+ *
+ * `context` (optional, one line, at most 300 characters) is for the Claude form plan: the nearest preceding heading
+ * (h1-h4, legend, role=heading) inside the field's form, its aria-describedby help text and its placeholder, joined
+ * with " | ", minus anything the label already says. Hidden, aria-hidden and zero-size text is never used. Omitted when empty.
  *
  * A file input is often named by a styled button ("Attach", "Upload"), with the real field's name on the group around it (a
  * role=group headed "Resume/CV"). A label that is only such an action word is skipped for a file input, and a group's heading names
@@ -35,7 +39,11 @@
   var MAX_FIELDS = 500;
   var MAX_OPTIONS = 200;
   var MAX_OPTION_CHARS = 300;
-  var SKIP_INPUT_TYPES = { hidden: 1, submit: 1, image: 1, button: 1, reset: 1, password: 1 };
+  var MAX_CONTEXT = 300;
+  var MAX_CONTEXT_RAW = 4000;
+  var HEADING = /^(H1|H2|H3|H4|LEGEND)$/;
+  var CONTEXT_SKIP_TAGS = { SCRIPT: 1, STYLE: 1, TITLE: 1, SELECT: 1, OPTION: 1, TEXTAREA: 1, NOSCRIPT: 1 };
+  var SKIP_INPUT_TYPES ={ hidden: 1, submit: 1, image: 1, button: 1, reset: 1, password: 1 };
   var DATE_INPUT_TYPES = { date: 1, month: 1, "datetime-local": 1, week: 1 };
   var POPUP_VALUES = { listbox: 1, menu: 1, "true": 1, dialog: 1, grid: 1, tree: 1 };
   var GENERIC_PLACEHOLDER = /^(type|start typing|enter|select|search|choose|please)\b/i;
@@ -128,6 +136,80 @@
     return !!group && (dom.isTrue(group, "aria-required") || dom.clean(groupLabel(group)).marked);
   }
 
+  // ---- context --------------------------------------------------------------------------------------------
+
+  /** A rendered box with no size at all (inline width or height of 0): jsdom has no layout, so only the inline style is read. */
+  function isZeroSized(el) {
+    var style = el.style || {};
+    return /^0(px|em|rem|%)?$/.test(style.width || "x") || /^0(px|em|rem|%)?$/.test(style.height || "x");
+  }
+
+  function isHiddenText(ctx, el) {
+    var reason = dom.unusableReason(el, ctx.cache);
+    return reason === "hidden" || reason === "aria-hidden" || isZeroSized(el);
+  }
+
+  /** The text a reader can see in `el`: skips hidden, aria-hidden, zero-size subtrees and form-control internals. */
+  function visibleText(ctx, el) {
+    var parts = [];
+    var size = 0;
+    function walk(node, depth) {
+      if (size > MAX_CONTEXT_RAW || depth > 40) return;
+      if (node.nodeType === 3) {
+        parts.push(node.data);
+        size += node.data.length;
+      } else if (node.nodeType === 1 && !CONTEXT_SKIP_TAGS[node.tagName.toUpperCase()] && !isHiddenText(ctx, node)) {
+        for (var c = node.firstChild; c; c = c.nextSibling) walk(c, depth + 1);
+      }
+    }
+    walk(el, 0);
+    return parts.join(" ");
+  }
+
+  /** In a walk, remember each visible heading so the next field can name its section. */
+  function noteHeading(ctx, el) {
+    if (!HEADING.test(el.tagName) && lower(el, "role") !== "heading") return;
+    var text = dom.clean(visibleText(ctx, el), MAX_CONTEXT).text;
+    ctx.heading = text ? { el: el, text: text } : null;
+  }
+
+  /** The latest heading before the field, only when it sits inside the field's own form. */
+  function sectionHeading(ctx, el) {
+    var heading = ctx.heading;
+    if (!heading) return "";
+    var form = el.closest("form");
+    if (form ? !form.contains(heading.el) : heading.el.closest("form")) return "";
+    return heading.text;
+  }
+
+  function helpText(ctx, els) {
+    for (var i = 0; i < els.length; i++) {
+      var ids = attr(els[i], "aria-describedby").split(/\s+/).filter(Boolean).slice(0, 10);
+      var parts = [];
+      for (var j = 0; j < ids.length; j++) {
+        var target = els[i].ownerDocument.getElementById(ids[j]);
+        var text = target && !isHiddenText(ctx, target) ? dom.clean(visibleText(ctx, target), MAX_CONTEXT).text : "";
+        if (text) parts.push(text);
+      }
+      if (parts.length) return parts.join(" ");
+    }
+    return "";
+  }
+
+  /** One line (at most MAX_CONTEXT characters): the section heading, the help text and the placeholder, minus anything the label already says. */
+  function fieldContext(ctx, spec, label) {
+    var seen = [dom.fold(label)];
+    var pieces = [];
+    [sectionHeading(ctx, spec.els[0]), helpText(ctx, spec.els.concat(spec.group ? [spec.group] : [])), placeholder(spec.els)].forEach(function (raw) {
+      var text = dom.clean(raw, MAX_CONTEXT).text;
+      var key = dom.fold(text);
+      if (!text || seen.indexOf(key) >= 0) return;
+      seen.push(key);
+      pieces.push(text);
+    });
+    return dom.clean(pieces.join(" | "), MAX_CONTEXT).text;
+  }
+
   // ---- fields ---------------------------------------------------------------------------------------------
 
   /** Put the field id on the page; a dry scan (describeFields) leaves the page untouched. */
@@ -145,6 +227,8 @@
       els: els,
       field: { id: id, label: label.text, widget: widget, required: !!(required || label.marked), options: options || null },
     };
+    var context = fieldContext(ctx, spec, label.text);
+    if (context) entry.field.context = context;
     ctx.entries.push(entry);
     ctx.prelude = "";
     return entry;
@@ -309,13 +393,17 @@
     if (!top) return [];
     var ctx = {
       assign: assign, entries: [], claimed: new Set(), cache: new Map(), forMap: dom.labelForMap(doc),
-      radios: new Map(), dateGroups: new Map(), prelude: "",
+      radios: new Map(), dateGroups: new Map(), prelude: "", heading: null,
     };
     var SHOW_ELEMENT_AND_TEXT = 0x1 | 0x4;
     var walker = doc.createTreeWalker(top, SHOW_ELEMENT_AND_TEXT);
     for (var node = walker.nextNode(); node && ctx.entries.length < MAX_FIELDS; node = walker.nextNode()) {
-      if (node.nodeType === 3) onText(ctx, node);
-      else visit(ctx, node);
+      if (node.nodeType === 3) {
+        onText(ctx, node);
+      } else {
+        noteHeading(ctx, node);
+        visit(ctx, node);
+      }
     }
     return ctx.entries;
   }

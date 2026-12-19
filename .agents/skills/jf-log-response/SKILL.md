@@ -1,6 +1,6 @@
 ---
 name: jf-log-response
-description: Log a call, LinkedIn message, or other non-email response against a job
+description: Log a call, LinkedIn message, or other non-email response against a job. Use when the user reports a reply that did not come by email.
 argument-hint: <job-id> <short description>
 ---
 

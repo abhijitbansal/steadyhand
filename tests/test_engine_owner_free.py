@@ -5,7 +5,7 @@ from urllib.parse import urlsplit
 import pytest
 import yaml
 
-from tests import owner_scan
+from tests import owner_data, owner_scan
 
 OWNER_FILE = owner_scan.REPO / "profile" / "owner.yaml"
 
@@ -19,6 +19,7 @@ def owner_terms() -> list[str]:
     return [t for t in terms if t]
 
 
+@owner_data.private_repo_only  # a copy has a profile/owner.yaml too once /jf-start ran: its name is no engine leak
 @pytest.mark.skipif(not OWNER_FILE.is_file(), reason="no profile/owner.yaml: nothing to scan for (a template copy)")
 def test_engine_owner_free():
     assert owner_scan.problems("owner", owner_scan.word_pattern(owner_terms())) == []

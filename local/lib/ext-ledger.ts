@@ -35,6 +35,11 @@ export const ANSWER_CHECK_LEDGER = "ext-answer-checks.log";
 export const DEFAULT_ANSWER_CHECKS_PER_DAY = 60;
 export const MAX_ANSWER_CHECKS_PER_DAY = 500;
 export const ANSWER_CHECKS_ENV = "JF_EXT_ANSWER_CHECKS_PER_DAY";
+/** Form plans the panel starts (Plan with Claude), counted apart from the billed runs and the answer drafts above: their own file and their own limit. Each is a billed run of at most $1.50. */
+export const FORM_PLAN_LEDGER = "ext-form-plans.log";
+export const DEFAULT_FORM_PLANS_PER_DAY = 20;
+export const MAX_FORM_PLANS_PER_DAY = 100;
+export const FORM_PLANS_ENV = "JF_EXT_FORM_PLANS_PER_DAY";
 /** Bank entries the panel adds for a question with no bank entry (owner request 2026-11-28): nothing is billed, but each is a write to the bank. */
 export const BANK_ADD_LEDGER = "ext-bank-adds.log";
 export const DEFAULT_BANK_ADDS_PER_DAY = 30;
@@ -70,6 +75,9 @@ export const pagesPerDay = (env: Env = process.env): RunCap => dailyCap(env, PAG
 
 /** Answer drafts started from the panel a day (JF_EXT_ANSWERS_PER_DAY, default 20, at most 100; 0 or a bad value turns them off). Each is a billed run of at most one dollar, counted in `ANSWER_LEDGER`. */
 export const answersPerDay = (env: Env = process.env): RunCap => dailyCap(env, ANSWERS_ENV, DEFAULT_ANSWERS_PER_DAY, MAX_ANSWERS_PER_DAY);
+
+/** Form plans started from the panel a day (JF_EXT_FORM_PLANS_PER_DAY, default 20, at most 100; 0 or a bad value turns them off), counted in `FORM_PLAN_LEDGER`. */
+export const formPlansPerDay = (env: Env = process.env): RunCap => dailyCap(env, FORM_PLANS_ENV, DEFAULT_FORM_PLANS_PER_DAY, MAX_FORM_PLANS_PER_DAY);
 
 /** Answer checks the panel makes a day (JF_EXT_ANSWER_CHECKS_PER_DAY, default 60, at most 500; 0 or a bad value turns them off). Nothing is billed, but each is a guess at the comp figure, counted in `ANSWER_CHECK_LEDGER`. */
 export const answerChecksPerDay = (env: Env = process.env): RunCap => dailyCap(env, ANSWER_CHECKS_ENV, DEFAULT_ANSWER_CHECKS_PER_DAY, MAX_ANSWER_CHECKS_PER_DAY);

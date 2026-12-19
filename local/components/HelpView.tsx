@@ -1,5 +1,5 @@
 import type { DoctorCheck } from "@local/lib/doctor";
-import { GETTING_STARTED, HOW_COMMANDS_WORK } from "@local/lib/help-content";
+import { HOW_COMMANDS_WORK, gettingStarted } from "@local/lib/help-content";
 import { agentsText, groupCommands, problemsFirst, type HelpCommand, type HelpGroup, type OnboardStep } from "@local/lib/help-data";
 import { STATUS_TONE, STATUS_WORD, hintText, whenText } from "./doctor-display";
 
@@ -10,6 +10,8 @@ export interface HelpViewProps {
   commands: readonly HelpCommand[] | null;
   /** `jf onboard status`; null when it could not run (the Doctor's checks still show). */
   onboarding: readonly OnboardStep[] | null;
+  /** The case-study site is on (`site_on` from `jf local-data`); false drops the case page, link and deploy words from the guide. Absent reads as on. */
+  siteOn?: boolean;
 }
 
 const ONBOARD_WORD: Record<OnboardStep["state"], string> = { done: "Done", todo: "To do", optional: "Optional", unknown: "Could not tell" };
@@ -118,7 +120,7 @@ function Commands({ commands }: Pick<HelpViewProps, "commands">) {
 }
 
 /** What is missing, how to get going, and what every command does, in that order. Rendered on the server: it holds no state and no token. */
-export function HelpView({ checks, billed, commands, onboarding }: HelpViewProps) {
+export function HelpView({ checks, billed, commands, onboarding, siteOn = true }: HelpViewProps) {
   return (
     <div className="lm-doctor lm-help">
       <section aria-labelledby="help-missing-title" data-testid="help-missing">
@@ -129,7 +131,7 @@ export function HelpView({ checks, billed, commands, onboarding }: HelpViewProps
       <section aria-labelledby="help-start-title" data-testid="help-start">
         <h2 id="help-start-title">Getting started</h2>
         <ol className="lm-help-steps">
-          {GETTING_STARTED.map((step) => <li key={step.title}><strong>{step.title}.</strong> {hintText(step.text)}</li>)}
+          {gettingStarted(siteOn).map((step) => <li key={step.title}><strong>{step.title}.</strong> {hintText(step.text)}</li>)}
         </ol>
       </section>
       <section aria-labelledby="help-commands-title" data-testid="help-commands">

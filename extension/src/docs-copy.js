@@ -13,19 +13,37 @@ export const DRAFT_FILES = [
 export const DRAFT_NAMES = DRAFT_FILES.map(([name]) => name);
 export const DRAFT_LABELS = new Map(DRAFT_FILES);
 
+/** The two drafts that only feed the case-study page: with the site off (site_on false from /api/ext/jobs) a draft is complete without them. */
+export const SITE_ONLY_DRAFTS = ["case.yaml", "link-intro.txt"];
+/** The files that make a draft complete: all six, or four with the site off (an absent siteOn reads as on). */
+export const draftNamesFor = (siteOn) => (siteOn === false ? DRAFT_NAMES.filter((name) => !SITE_ONLY_DRAFTS.includes(name)) : [...DRAFT_NAMES]);
+
 export const HOW_TO_APPROVE = [
   "Generate the resume and cover letter. Claude drafts them in a few minutes.",
   "Review the resume PDF, the cover letter PDF and the case page in the manager, and check claims.md.",
   "Press Approve documents. It creates the case-study link and renders the PDF.",
 ];
+/** The same steps with the case-study site off (safety.test.js pins them to the manager's copy). */
+export const HOW_TO_APPROVE_SITE_OFF = [
+  "Generate the resume and cover letter. Claude drafts them in a few minutes.",
+  "Review the resume PDF and the cover letter PDF in the manager, and check claims.md.",
+  "Press Approve documents. It checks the drafts and renders the resume and cover letter PDFs.",
+];
+export const howToApproveFor = (siteOn) => (siteOn === false ? HOW_TO_APPROVE_SITE_OFF : HOW_TO_APPROVE);
 
 /** The two in-panel confirmations (owner override 2026-10-25). The server also refuses a run or an approval without `confirm: true`. */
 export const GENERATE_CONFIRM = "Runs /jf-tailor with Claude on your account. Uses your Claude usage. Takes a few minutes.";
 export const approveConfirm = (company) =>
   `This creates the public case-study link for ${company} and renders the PDF. The link goes live only after you merge this branch and it deploys.`;
 
+/** The same confirmation with the case-study site off: nothing is minted, merged or deployed. */
+export const approveConfirmSiteOff = (company) =>
+  `This checks the drafts and renders the resume and cover letter PDFs for ${company}. Nothing is published.`;
+export const approveConfirmFor = (company, siteOn) => (siteOn === false ? approveConfirmSiteOff(company) : approveConfirm(company));
+
 export const LINK_LIVE_LATER = "The case-study link goes live only after you merge your branch and it deploys. Then press Check again.";
 export const APPROVED_NOTICE = `Approved. ${LINK_LIVE_LATER}`;
+export const APPROVED_NOTICE_SITE_OFF = "Approved. The resume and cover letter PDFs are rendered.";
 export const APPROVING = "Approving\u2026 this can take a few minutes.";
 export const TOO_LARGE_TO_OPEN = "That file is too large to open here.";
 export const RUN_ENDED = "That run has ended. Check the files below.";

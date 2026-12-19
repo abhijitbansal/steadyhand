@@ -77,10 +77,32 @@ def test_bundle_has_all_top_level_keys(ws):
     job_keys = {
         "id", "company", "title", "status", "score", "score_band", "found", "applied_on", "next_action", "next_action_due",
         "location", "remote", "apply_method", "apply_url", "apply_url_source", "apply_url_suggested", "ats", "comp_posted", "sources", "urls", "contacts",
-        "score_reasons", "messages", "materials", "record_missing", "record_missing_no_cover", "fields", "link_token", "timeline", "history", "links_withheld",
+        "score_reasons", "messages", "materials", "record_missing", "record_missing_no_cover", "fields", "link_token", "timeline", "history", "links_withheld", "jd_empty",
     }
     assert all(set(job) == job_keys for job in bundle["jobs"])
     json.dumps(bundle)  # every value is JSON-serialisable
+
+
+HEADER_ONLY_JD = "# VP — Acme\n\nSource: https://www.linkedin.com/jobs/view/1/\nCaptured: 2026-12-13\n\n"
+
+
+def test_jd_empty_is_true_for_a_header_only_a_blank_and_a_missing_jd(ws):
+    jobs = ws / "tracker" / "jobs"
+    (jobs / TAILORED / "jd.md").write_text(HEADER_ONLY_JD, encoding="utf-8")
+    (jobs / APPLIED / "jd.md").write_text("  \n", encoding="utf-8")
+    (jobs / SCORED / "jd.md").unlink(missing_ok=True)
+    bundle = bundle_of(ws)
+    assert [job_of(bundle, j)["jd_empty"] for j in (TAILORED, APPLIED, SCORED)] == [True, True, True]
+
+
+def test_jd_empty_is_false_once_the_posting_text_is_there_and_carries_no_text(ws):
+    jobs = ws / "tracker" / "jobs"
+    (jobs / TAILORED / "jd.md").write_text(HEADER_ONLY_JD + "Lead engineering at scale.\n", encoding="utf-8")
+    (jobs / SCORED / "jd.md").write_text("# my notes\nPasted JD", encoding="utf-8")  # a hand-pasted file with no Captured line
+    bundle = bundle_of(ws)
+    assert job_of(bundle, TAILORED)["jd_empty"] is False
+    assert job_of(bundle, SCORED)["jd_empty"] is False
+    assert "Lead engineering" not in json.dumps(bundle)  # a boolean only: the posting text never travels
 
 
 def test_enums_match_validate_channels():
@@ -203,7 +225,7 @@ def test_materials_are_job_folder_file_names_without_job_md(ws):
     materials = job_of(bundle_of(ws), TAILORED)["materials"]
     assert materials == sorted(materials)
     assert "job.md" not in materials and "messages" not in materials
-    assert {"cover.md", "resume.md", "Example-Resume-AcmeAI.pdf"} <= set(materials)
+    assert {"cover.md", "resume.md", "Jordan-Example-Resume-AcmeAI.pdf"} <= set(materials)
     assert job_of(bundle_of(ws), SCORED)["materials"] == []
 
 
@@ -868,6 +890,13 @@ def test_job_carries_its_active_company_link_token_and_the_bundle_a_site_url(ws)
     assert bundle["site_url"] == "https://cases.example.com"
 
 
+def test_with_the_site_off_no_job_carries_a_link_token_even_when_an_active_link_is_left(ws):
+    _link_job(ws, TAILORED)  # the owner file says `site_url: null`: a left-over link is not a link anyone can open
+    bundle = bundle_of(ws)
+    assert bundle["site_on"] is False and bundle["site_url"] is None
+    assert all(job["link_token"] is None for job in bundle["jobs"])
+
+
 def test_site_on_is_false_for_the_example_workspace_whose_owner_file_has_no_site_url(ws):
     assert bundle_of(ws)["site_on"] is False
 
@@ -921,6 +950,8 @@ def test_assert_clean_does_not_scan_the_link_token_as_a_bank_literal(ws):
     comp["value"] = "98765"
     bank_path.write_text(yaml.safe_dump(doc, sort_keys=False), encoding="utf-8")
     token = "aaaa98765bbbbccccddddeeee"
+    owner_file = ws / "profile" / "owner.yaml"
+    owner_file.write_text(owner_file.read_text().replace("site_url: null", "site_url: https://cases.example.com"))  # the site is on: tokens are carried
     _link_job(ws, TAILORED, token=token)
     bundle = bundle_of(ws)
     assert job_of(bundle, TAILORED)["link_token"] == token
@@ -989,14 +1020,14 @@ def _timeline_version(ws, version):
     return timeline_of(bundle_of(ws), TAILORED)["documents"]["resume_version"]
 
 
-@pytest.mark.parametrize("version", ["ai-lab@abc1234", "ai-enterprise-startup@0123456789abcdef0123456789abcdef01234567", "ai-lab", "vehicle-software@9876543"])
+@pytest.mark.parametrize("version", ["research-lab@abc1234", "growth-startup@0123456789abcdef0123456789abcdef01234567", "research-lab", "devices-software@9876543"])
 def test_the_resume_version_the_pipeline_writes_is_kept(ws, version):
     assert _timeline_version(ws, version) == version
 
 
 @pytest.mark.parametrize("version", [
-    "base pay 987654 and more words here", "987654@abc1234", "ai-lab@ABC1234", "ai-lab@abc12", "ai-lab@zzzzzzz", "AI-LAB@abc1234",
-    "ai-lab@abc1234 plus words", "ai-987654@abc1234", "ai-lab@abc1234\nnext", "a" * 60, "@abc1234", "ai_lab@abc1234", "$250,000",
+    "base pay 987654 and more words here", "987654@abc1234", "research-lab@ABC1234", "research-lab@abc12", "research-lab@zzzzzzz", "RESEARCH-LAB@abc1234",
+    "research-lab@abc1234 plus words", "lab-987654@abc1234", "research-lab@abc1234\nnext", "a" * 60, "@abc1234", "research_lab@abc1234", "$250,000",
 ])
 def test_anything_else_is_not_a_resume_version(ws, version):
     assert _timeline_version(ws, version) is None

@@ -15,6 +15,7 @@ import { rowItems } from "./JobRow";
 import { JobRows } from "./JobRows";
 import { NeedsAction } from "./NeedsAction";
 import { Pipeline } from "./Pipeline";
+import { Pursuing } from "./Pursuing";
 import { StatRow } from "./StatRow";
 
 export interface MissionControlViewProps {
@@ -52,6 +53,8 @@ export interface MissionControlViewProps {
   dismissedControl?: (row: DismissedRow) => ReactNode;
   /** job id -> source words (`sourcesFor`): shown as "how it was found" on cards and rows. Owner tier only: dropped for the shared tier. */
   sources?: Record<string, string[]>;
+  /** job ids with a documents run active or queued: those Pursuing cards show "Drafting documents". The local manager passes it; the hosted page cannot know. Owner tier only. */
+  drafting?: ReadonlySet<string>;
   /** The text for each section's info drawer. The hosted page uses the shared texts; the local manager passes its own, which describe its extra buttons. */
   explain?: (id: string) => Explainer;
 }
@@ -59,9 +62,9 @@ export interface MissionControlViewProps {
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** One line under the title: what needs doing, what is moving, what is waiting. */
-export function summaryLine(needs: number, active: number, pipeline: number): string {
+export function summaryLine(needs: number, active: number, pursuing: number, pipeline: number): string {
   const first = needs === 0 ? "Nothing needs action now" : `${plural(needs, "follow-up needs", "follow-ups need")} action now`;
-  return `${first}, ${plural(active, "active application", "active applications")}, ${pipeline} in the pipeline.`;
+  return `${first}, ${plural(active, "active application", "active applications")}, ${pursuing} pursuing, ${pipeline} in the pipeline.`;
 }
 
 // Presentational and server-import free: the hosted page and the local manager both render it.
@@ -84,7 +87,7 @@ export function MissionControlView(p: MissionControlViewProps) {
         {p.themeSwitch && <div className="theme-slot">{p.themeSwitch}</div>}
         <p className="eyebrow">{weekdayDate(p.today)}</p>
         <h1>Mission control</h1>
-        <p className="lede">{summaryLine(g.needsAction.length, active, g.pipeline.length)}</p>
+        <p className="lede">{summaryLine(g.needsAction.length, active, g.pursuing.length, g.pipeline.length)}</p>
         <p className="byline">Data updated {longDay(p.shared.generated_at)} · {isOwner ? "owner view" : "shared view"}</p>
         {isOwner && p.headerControl}
       </header>
@@ -99,6 +102,7 @@ export function MissionControlView(p: MissionControlViewProps) {
       <NeedsAction cards={g.needsAction} jobHref={jobHref} control={isOwner ? p.needsActionControl : undefined} info={info("needs-action")} />
       <InProgress cards={g.inProgress} jobHref={jobHref} links={isOwner ? p.cardLinks : undefined} linkOrigin={p.cardLinkOrigin} statusLabel={statusLabel} via={via} info={info("in-progress")} />
       <AppliedCards cards={g.applied} jobHref={jobHref} links={isOwner ? p.cardLinks : undefined} linkOrigin={p.cardLinkOrigin} statusLabel={statusLabel} via={via} info={info("applied")} />
+      <Pursuing cards={g.pursuing} drafting={isOwner ? p.drafting : undefined} jobHref={jobHref} links={isOwner ? p.cardLinks : undefined} linkOrigin={p.cardLinkOrigin} via={via} info={info("pursuing")} />
       {isOwner && p.linksSlot}
       <Pipeline jobs={g.pipeline} skipped={g.skipped} jobHref={jobHref} statusLabel={statusLabel} via={via} info={info("pipeline")} />
       {isOwner && p.dismissed !== undefined && <DismissedList rows={p.dismissed} jobHref={jobHref} control={p.dismissedControl} info={info("dismissed")} />}

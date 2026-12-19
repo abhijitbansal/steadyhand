@@ -1,6 +1,6 @@
 import { shortDay } from "@/lib/applied";
 import { historyLine, storedIndex, undoneIndexes } from "@/lib/history";
-import { DRAFT_COMPLETE } from "./documents-copy";
+import { isDraftComplete } from "./documents-copy";
 import { stageView } from "./stages";
 import type { Enums, LocalJob } from "./types";
 
@@ -39,7 +39,7 @@ type Draft = Omit<TimelineStep, "state"> & { base: Base };
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const later = (a: string | null, b: string | null) => (a && b ? (a > b ? a : b) : (a ?? b));
 
-function documentsStep(job: TimelineJob, afterApply: boolean, closed: boolean, stageId: string | undefined): Draft {
+function documentsStep(job: TimelineJob, afterApply: boolean, closed: boolean, stageId: string | undefined, siteOn: boolean): Draft {
   const docs = job.timeline.documents;
   // A resume PDF left from an earlier tailoring does not make a job that is still being drafted "done": only the tailored
   // status (or a later stage, which was tailored first) does.
@@ -51,8 +51,8 @@ function documentsStep(job: TimelineJob, afterApply: boolean, closed: boolean, s
     return { ...base, base: "done", detail: docs.resume_version ? `${ready} · version ${docs.resume_version}` : ready };
   }
   if (afterApply || closed) return { ...base, base: "skipped", detail: "No generated documents", date: null, approximate: false };
-  // The same rule as the Documents panel's Approve button: every draft file is in the folder.
-  if (DRAFT_COMPLETE.every((name) => job.materials.includes(name))) return { ...base, detail: "Draft written, not approved yet" };
+  // The same rule as the Documents panel's Approve button: every draft file is in the folder (four of them with the site off).
+  if (isDraftComplete(job.materials, siteOn)) return { ...base, detail: "Draft written, not approved yet" };
   if (docs.draft_files > 0) return { ...base, detail: "Draft incomplete: some files are missing, or Claude is still writing" };
   if (docs.resume_pdf) return { ...base, detail: "A resume PDF from an earlier run is in the folder; it is not approved for this job" };
   return { ...base, date: null, approximate: false, detail: stageId === PRE_TAILOR_STAGE ? "Not started. Move the job to Pursuing to generate them." : "Not generated yet" };
@@ -113,14 +113,14 @@ function reviewedStep(job: TimelineJob, scoredOrPast: boolean): Draft {
 }
 
 /** The six timeline steps for a job. Exactly one is `current` while the job is open; a closed job has none. */
-export function timelineSteps(job: TimelineJob, enums: Pick<Enums, "stages" | "status_labels">, today: string): TimelineStep[] {
+export function timelineSteps(job: TimelineJob, enums: Pick<Enums, "stages" | "status_labels">, today: string, siteOn = true): TimelineStep[] {
   const view = stageView(job.status, enums);
   const stageId = view.unknown ? undefined : view.stage?.id;
   const closed = stageId === CLOSED_STAGE;
   const afterApply = stageId !== undefined && APPLIED_STAGES.has(stageId);
   const drafts: Draft[] = [
     reviewedStep(job, !view.unknown && view.index > 0),
-    documentsStep(job, afterApply, closed, stageId),
+    documentsStep(job, afterApply, closed, stageId, siteOn),
     formStep(job, afterApply, closed),
     submittedStep(job, afterApply, closed),
     responsesStep(job, closed),

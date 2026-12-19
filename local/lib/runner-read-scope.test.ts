@@ -170,7 +170,7 @@ describe("the Read allow list of a tailor run is an exact allowlist", () => {
       const spellings = [name, ...caseVariants(name), ...mixedCase(name)];
       expect(spellings.some((spelling) => /[a-z]/.test(spelling) && /[A-Z]/.test(spelling.replace(/\.[^.]*$/, "")) && spelling !== name)).toBe(true);
       for (const spelling of spellings) {
-        for (const folder of ["profile", "", job, `${job}/messages`, "profile/resumes/archetypes/ai-lab", "profile/resumes/master-exec", "a/b/c", "local"]) {
+        for (const folder of ["profile", "", job, `${job}/messages`, "profile/resumes/archetypes/research-lab", "profile/resumes/master-exec", "a/b/c", "local"]) {
           for (const kind of ["tailor", "check-email"] as const) {
             const relative = path.posix.join(folder, spelling);
             expect(admitted(kind, relative), `${kind}: ${relative}`).toBe(false);
@@ -187,8 +187,13 @@ describe("the Read allow list of a tailor run is an exact allowlist", () => {
       "profile/search-criteria.md", "profile/private-comp.md", "profile/resumes/2026-08-netflix/resume.html", "research/learnings.md", "AGENTS.md", ".env",
       "tracker/INDEX.md", "tracker/links.yaml", `tracker/jobs/${OTHER_JOB}/job.md`, `${job}/messages/1.md`, `${job}/resume.pdf`, `${job}/aNsWeR-bAnK.yaml`,
       `${job}/JOB.md`, `${job}/Resume.HTML`, "Profile/fact-sheet.md", "profile/Fact-Sheet.md", "PROFILE/FACT-SHEET.MD",
-      "profile/resumes/archetypes/ai-lab/resume.pdf", "profile/resumes/archetypes/ai-lab/Resume.html", "profile/resumes/archetypes/other/resume.html",
+      "profile/resumes/archetypes/research-lab/resume.pdf", "profile/resumes/archetypes/research-lab/Resume.html", "profile/resumes/archetypes/other/resume.html",
       "local/lib/runner-config.ts", "jobfinder/comp.py",
+      // the modules the runner's own source was split into (runner-config.ts and runner.ts re-export them)
+      "local/lib/runner-config-base.ts", "local/lib/runner-config-tailor.ts", "local/lib/runner-config-email.ts", "local/lib/runner-config-find.ts",
+      "local/lib/runner-config-doctor.ts", "local/lib/runner-config-answer.ts", "local/lib/runner-config-form-plan.ts",
+      "local/lib/runner-state.ts", "local/lib/runner-pidfile.ts", "local/lib/runner-availability.ts", "local/lib/runner-status.ts",
+      "local/lib/runner-lanes.ts", "local/lib/runner-run-io.ts", "local/lib/runner-start-rules.ts", "local/lib/runner-core.ts",
     ]) expect(admitted("tailor", file), file).toBe(false);
     expect(admitted("tailor", `tracker/jobs/${OTHER_JOB}/jd.md`), "a different job's folder").toBe(false);
     expect(readAllows("tailor", OTHER_JOB).join("\n")).not.toContain(JOB);

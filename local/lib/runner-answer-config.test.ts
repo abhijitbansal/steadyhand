@@ -27,7 +27,7 @@ const NINE = [
 
 describe("the answer kind", () => {
   it("is a run kind with its own command, a job, the five statuses and a small budget", () => {
-    expect(RUN_KINDS).toEqual(["tailor", "check-email", "find-jobs", "doctor", "answer"]);
+    expect(RUN_KINDS).toEqual(["tailor", "check-email", "find-jobs", "doctor", "answer", "form-plan"]);
     expect(KINDS.answer).toMatchObject({ command: "jf-answer-headless", needsJob: true, budgetUsd: 1, maxTurns: 12, label: "Draft an answer" });
     expect(KINDS.answer.statuses).toEqual(["pursue", "tailored", "applied", "screen", "interview"]);
     expect(ANSWER_JOB_STATUSES).toEqual(["pursue", "tailored", "applied", "screen", "interview"]);
@@ -37,6 +37,12 @@ describe("the answer kind", () => {
     expect(maxTurnsFor("answer", {})).toBe(12);
     expect(ANSWER_SLOTS).toBe(99);
     expect(ANSWER_PARALLEL).toBe(2);
+  });
+
+  it("the command says case.yaml, resume.md and cover.md are read only when they exist, and a missing case.yaml (site off) is normal", () => {
+    const command = readFileSync(path.join(REPO_ROOT, ".claude", "commands", "jf-answer-headless.md"), "utf8");
+    expect(command).toMatch(/`tracker\/jobs\/<job>\/case\.yaml`[^\n]*only when they exist/);
+    expect(command).toMatch(/case-study site is off[^\n]*missing one is normal[^\n]*never fail or stop because of it/);
   });
 
   it("JF_RUN_BUDGET_USD and JF_RUN_MAX_TURNS can only lower the answer run's budget and turns, as for the doctor", () => {
@@ -50,7 +56,7 @@ describe("the answer kind", () => {
   it("has its own five minute timeout; every other kind but the doctor keeps twenty", () => {
     expect(ANSWER_TIMEOUT_MS).toBe(5 * 60_000);
     expect(timeoutFor("answer")).toBe(ANSWER_TIMEOUT_MS);
-    for (const kind of RUN_KINDS.filter((k) => k !== "answer" && k !== "doctor")) expect(timeoutFor(kind), kind).toBe(RUN_TIMEOUT_MS);
+    for (const kind of RUN_KINDS.filter((k) => k !== "answer" && k !== "doctor" && k !== "form-plan")) expect(timeoutFor(kind), kind).toBe(RUN_TIMEOUT_MS);
   });
 
   it("names its three answer files for a job and a number, repository-relative", () => {

@@ -3,6 +3,7 @@
 import { pageOffer } from "./find-actions.js";
 import { MAX_PAGE_COMPANY, MAX_PAGE_TITLE, PAGE_CONFIRM } from "./find-copy.js";
 import { isManagerPage, managerLink } from "./manager-link.js";
+import { titleHints } from "./match.js";
 import { el, button, pill, replaceContent, step } from "./ui.js";
 
 const CLOSED = new Set(["skip", "rejected", "withdrawn", "declined", "accepted", "ghosted"]);
@@ -27,29 +28,47 @@ function matches(job, query) {
 function picker(app) {
   const { state } = app;
   const list = el("ul", { "data-role": "pick-list" });
+  // One box, kept right under the pressed job: at the end of a long list it is off screen and the press seems to do nothing.
   const confirmBox = el("div", { "data-role": "pick-confirm-box" });
   const showConfirm = () => {
     const job = state.pick;
-    if (!job) return replaceContent(confirmBox);
+    let host = null;
+    for (const item of list.querySelectorAll("[data-role=pick-item]")) {
+      const picked = job !== null && item.dataset.job === job.id;
+      item.setAttribute("aria-expanded", String(picked));
+      if (picked) host = item.parentElement;
+    }
+    if (!host) {
+      confirmBox.remove();
+      return replaceContent(confirmBox);
+    }
     const note = job.apply_url
       ? `Remember this page as ${job.company} on this browser only. The job's apply URL in the tracker does not change.`
       : `Use this page as the apply URL for ${job.company}? This sets the job's apply URL in the tracker (a file change you commit later) and remembers the pick on this browser.`;
+    host.append(confirmBox);
     return replaceContent(confirmBox, el("div", { "data-role": "pick-confirm" },
       el("p", {}, note),
       el("p", { class: "meta" }, managerLink(app, job.id, "pick-manager-link", { "aria-label": `${jobLabel(job)}: open in manager, new tab` }, "Open in manager")),
       el("div", { class: "row" }, button("Confirm", "confirm-pick", () => app.actions.confirmPick(), { class: "primary" }), button("Cancel", "cancel-pick", () => { state.pick = null; showConfirm(); }))));
   };
+  const pick = (job) => {
+    state.pick = job;
+    showConfirm();
+    confirmBox.firstElementChild?.scrollIntoView?.({ block: "nearest" });
+  };
   const showList = () => {
-    const ranked = [...state.jobs].sort((a, b) => Number(CLOSED.has(a.status)) - Number(CLOSED.has(b.status)));
+    const hinted = new Set(titleHints(state.tab?.title, state.jobs).map((job) => job.id));
+    const ranked = [...state.jobs].sort((a, b) => Number(hinted.has(b.id)) - Number(hinted.has(a.id)) || Number(CLOSED.has(a.status)) - Number(CLOSED.has(b.status)));
     const shown = ranked.filter((job) => matches(job, state.search)).slice(0, MAX_PICK_ITEMS);
     replaceContent(list, shown.length === 0 ? el("li", { class: "meta" }, "No matching jobs.") : shown.map((job) =>
-      el("li", {}, el("button", { type: "button", "data-role": "pick-item", "data-job": job.id, on: { click: () => { state.pick = job; showConfirm(); } } }, jobLabel(job)))));
+      el("li", {}, el("button", { type: "button", "data-role": "pick-item", "data-job": job.id, "aria-expanded": "false", on: { click: () => pick(job) } },
+        jobLabel(job), hinted.has(job.id) ? el("span", { "data-role": "pick-hint", class: "meta pick-hint" }, "Title matches this tab") : null))));
+    showConfirm();
   };
   const search = el("input", { name: "search", type: "search", value: state.search, placeholder: "Search company or title", "aria-label": "Search company or title", autocomplete: "off",
     on: { input: (event) => { state.search = event.target.value; showList(); } } });
   showList();
-  showConfirm();
-  return el("div", { "data-role": "picker" }, el("p", { class: "lead" }, "Which job is this page?"), search, list, confirmBox);
+  return el("div", { "data-role": "picker" }, el("p", { class: "lead" }, "Which job is this page?"), search, list);
 }
 
 /**

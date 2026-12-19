@@ -39,7 +39,7 @@ describe("classifyOpen", () => {
     expect(classifyOpen({ ua, asn: null })).toBe(expected);
   });
 
-  it("treats a normal browser from Microsoft's network (SafeLinks detonation) as scanner", () => {
+  it("treats a normal browser from a mail-security network (SafeLinks detonation) as scanner", () => {
     expect(classifyOpen({ ua: CHROME, asn: 8075 })).toBe("scanner");
   });
 

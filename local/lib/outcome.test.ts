@@ -13,6 +13,12 @@ describe("outcomeFor", () => {
     expect(outcomeFor(200, { ok: true, validate: 0, lines: ["tailored: job"] }).tone).toBe("ok");
   });
 
+  it("an Approve with the site off prints no link line: the result is the plain Saved box with the PDF lines, no mention of a link", () => {
+    const out = outcomeFor(200, { ok: true, validate: 0, lines: ["tailored: acme-vp", "pdf: Jordan-Resume-Acme.pdf", "cover: Jordan-Cover-Letter-Acme.txt"] });
+    expect(out).toEqual({ tone: "ok", text: ["Saved.", "tailored: acme-vp", "pdf: Jordan-Resume-Acme.pdf", "cover: Jordan-Cover-Letter-Acme.txt"] });
+    expect(out.text.join("\n")).not.toMatch(/link/i);
+  });
+
   it("warns, never silently succeeds, when validate reported problems", () => {
     const out = outcomeFor(200, { ok: true, validate: 1, lines: ["2 problem(s)"] });
     expect(out.tone).toBe("warn");

@@ -83,6 +83,12 @@ describe("QueueCard", () => {
     expect(anchors(withButton(linkedinOnly))).toHaveLength(1); // a button is not a link
   });
 
+  it("a card whose job has a found link waiting says so, since the card itself shows no Confirm", () => {
+    const html = render({ apply_url: null, urls: ["https://www.linkedin.com/jobs/view/123"], apply_url_suggested: "https://careers.acme.example/1" } as never);
+    expect(html).toContain("A found link is waiting: open the job to confirm it.");
+    expect(html).not.toContain("Open the job to add one.");
+  });
+
   it("shows the stage and the score", () => {
     const html = render();
     expect(html).toContain("Pursuing · tailored");

@@ -27,6 +27,7 @@ const KIND_LABELS: Readonly<Record<RunKind, string>> = {
   "find-jobs": "Find jobs",
   doctor: "Doctor check",
   answer: "Draft an answer",
+  "form-plan": "Plan a form",
 };
 
 const GENERIC_TOOL = "a tool";
@@ -42,7 +43,7 @@ const BUILTIN_NAMES: ReadonlySet<string> = new Set(["Read", "Write", "Edit", "Ba
 const SAFE_TOOL_NAME = /^[A-Za-z][A-Za-z0-9_]{0,39}$/;
 
 const JF_WORDS: ReadonlySet<string> = new Set([
-  "validate", "index", "tailor-guard", "update", "email-seeds", "add-message", "guard", "set-status", "add-contact", "fetch-ats", "gmail-query", "linkedin-ids", "answer-guard",
+  "validate", "index", "tailor-guard", "update", "email-seeds", "add-message", "guard", "set-status", "add-contact", "fetch-ats", "gmail-query", "linkedin-ids", "answer-guard", "form-plan",
 ]);
 const CANDIDATE_WORDS: ReadonlySet<string> = new Set(["add", "score", "suggest-link", "suggest-links"]);
 const JF_PREFIX = "uv run jf ";
@@ -95,7 +96,7 @@ function shownFileNames(ctx: StepContext): ReadonlySet<string> {
   return new Set([
     ...numbered("posting", 25, "json"), ...numbered("mail", 10, "txt"), ...numbered("inbox", 10, "txt"), ...numbered("draft", 3, "txt"),
     ...numbered("request", ANSWER_SLOTS, "json"), ...numbered("draft", ANSWER_SLOTS, "md"), ...numbered("draft", ANSWER_SLOTS, "claims.yaml"),
-    "link.txt", "links.json", "request.json", ...TAILOR_DRAFT_FILES, `${KINDS[ctx.kind].command}.md`,
+    "link.txt", "links.json", "request.json", "hint.json", "bank-index.json", "values.json", "plan.json", ...TAILOR_DRAFT_FILES, `${KINDS[ctx.kind].command}.md`,
   ]);
 }
 

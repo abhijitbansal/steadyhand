@@ -50,9 +50,58 @@ describe("groupJobs", () => {
     expect(g.inProgress.map((c) => c.id).sort()).toEqual(["i", "o", "s"]);
   });
 
-  it("the pipeline holds found, scored, pursue and tailored, best score first", () => {
-    const g = groupJobs([job("a", { score: 60 }), job("b", { status: "pursue", score: 90 }), job("c", { status: "tailored", score: 75 }), job("d", { status: "found", score: null })], TODAY);
-    expect(g.pipeline.map((j) => j.id)).toEqual(["b", "c", "a", "d"]);
+  it("the pipeline holds found and scored only, best score first", () => {
+    const g = groupJobs([job("a", { score: 60 }), job("b", { status: "pursue", score: 90 }), job("c", { status: "tailored", score: 75 }), job("d", { status: "found", score: null }), job("e", { score: 80 })], TODAY);
+    expect(g.pipeline.map((j) => j.id)).toEqual(["e", "a", "d"]);
+  });
+
+  it("Pursuing holds pursue and tailored jobs with no applied date, each once, and no scored or found job", () => {
+    const g = groupJobs([
+      job("p", { status: "pursue" }), job("t", { status: "tailored" }), job("s", { status: "scored" }), job("f", { status: "found" }),
+      job("done", { status: "tailored", applied_on: "2026-10-10" }),
+    ], TODAY);
+    expect(g.pursuing.map((c) => c.id).sort()).toEqual(["p", "t"]);
+    expect(g.pipeline.map((j) => j.id).sort()).toEqual(["f", "s"]);
+    expect(g.pipeline.map((j) => j.id)).not.toContain("p");
+  });
+
+  it("Pursuing is ordered overdue first, then Docs ready before Needs documents, then best score", () => {
+    const g = groupJobs([
+      job("p-low", { status: "pursue", score: 60 }),
+      job("p-high", { status: "pursue", score: 90 }),
+      job("t-low", { status: "tailored", score: 65 }),
+      job("t-high", { status: "tailored", score: 85 }),
+      job("p-late", { status: "pursue", score: 50, next_action_due: "2026-10-15" }),
+      job("t-later", { status: "tailored", score: 50, next_action_due: "2026-10-10" }),
+    ], TODAY);
+    expect(g.pursuing.map((c) => c.id)).toEqual(["t-later", "p-late", "t-high", "t-low", "p-high", "p-low"]);
+  });
+
+  it("a card due today sorts with the overdue ones, after the older overdue, before cards with no reminder", () => {
+    const g = groupJobs([
+      job("t-none", { status: "tailored", score: 95 }),
+      job("p-today", { status: "pursue", score: 40, next_action_due: TODAY }),
+      job("p-late", { status: "pursue", score: 40, next_action_due: "2026-10-15" }),
+      job("p-soon", { status: "pursue", score: 99, next_action_due: "2026-10-22" }),
+    ], TODAY);
+    expect(g.pursuing.map((c) => c.id)).toEqual(["p-late", "p-today", "t-none", "p-soon"]);
+    expect(g.pursuing.slice(0, 2).every(needsActionNow)).toBe(true);
+  });
+
+  it("a pursue or tailored job that already has an applied date is an Applied card: in no Pursuing or Pipeline row, and not lost", () => {
+    const g = groupJobs([
+      job("done-t", { status: "tailored", applied_on: "2026-10-10" }), job("done-p", { status: "pursue", applied_on: "2026-10-12" }),
+      job("a", { status: "applied", applied_on: "2026-10-11" }), job("p", { status: "pursue" }),
+    ], TODAY);
+    expect(g.applied.map((c) => c.id).sort()).toEqual(["a", "done-p", "done-t"]);
+    expect(g.pursuing.map((c) => c.id)).toEqual(["p"]);
+    expect(g.pipeline).toEqual([]);
+  });
+
+  it("a pursuing job with an overdue reminder is in Needs action and in Pursuing", () => {
+    const g = groupJobs([job("p", { status: "pursue", next_action_due: "2026-10-15" })], TODAY);
+    expect(g.needsAction.map((c) => c.id)).toEqual(["p"]);
+    expect(g.pursuing.map((c) => c.id)).toEqual(["p"]);
   });
 
   it("Past holds closed jobs and no-reply ones; All jobs holds everything that is not skipped", () => {
@@ -68,6 +117,6 @@ describe("groupJobs", () => {
 
   it("a skipped job appears in no section", () => {
     const g = groupJobs([job("k", { status: "skip", next_action_due: "2026-10-01" })], TODAY);
-    expect([g.needsAction, g.inProgress, g.applied, g.pipeline, g.all, g.past].flat()).toEqual([]);
+    expect([g.needsAction, g.inProgress, g.applied, g.pursuing, g.pipeline, g.all, g.past].flat()).toEqual([]);
   });
 });

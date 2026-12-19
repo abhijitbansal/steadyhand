@@ -365,7 +365,7 @@ def test_name_check_applies_only_to_skill_files_not_commands(tmp_path):
 
 # the real tree
 
-@owner_data.requires("profile/fact-sheet.md")
+@owner_data.owner_instance("profile/fact-sheet.md")  # a copy lacks the owner's data paths its docs cite
 def test_real_tree_has_no_doc_problems():
     problems = lint_docs(REPO)
     assert problems == [], "doc lint found %d problem(s):\n%s" % (len(problems), "\n".join(problems))

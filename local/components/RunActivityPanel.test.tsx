@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mount } from "@local/components/hooks-harness";
 import { RunActivityPanel, RunActivityView } from "@local/components/RunActivityPanel";
-import { NO_COST, QUIET_AFTER_S, groupEntries, IDLE_RUN } from "@local/lib/run-activity";
+import { NO_COST, QUIET_AFTER_S, groupEntries, IDLE_RUN, type FoundLink } from "@local/lib/run-activity";
 import { RUN_STARTED_EVENT, resetRunStatusStoreForTests } from "@local/lib/run-status-client";
 import type { RunStatus } from "@local/lib/runner";
 
@@ -22,6 +22,10 @@ vi.mock("next/link", () => ({
   },
 }));
 
+const router = { refresh: vi.fn() };
+const page = { path: "/" };
+vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => page.path }));
+
 const T0 = Date.parse("2026-11-27T10:00:00.000Z");
 const iso = (secondsAfter: number) => new Date(T0 + secondsAfter * 1000).toISOString();
 const ID = (c: string) => c.repeat(16);
@@ -32,7 +36,7 @@ const tailorDone = (over: Partial<RunStatus> = {}) => tailorRunning({ state: "do
 const steps = (labels: string[]) => labels.map((label, i) => ({ at: i * 4, kind: "tool" as const, label }));
 
 const view = (entries: ReturnType<typeof groupEntries>, nowMs = T0 + 25_000) =>
-  renderToStaticMarkup(<RunActivityView entries={entries} nowMs={nowMs} onDismiss={() => undefined} onCancel={() => undefined} />);
+  renderToStaticMarkup(<RunActivityView entries={entries} nowMs={nowMs} onDismiss={() => undefined} onCancel={() => undefined} onConfirmLink={() => undefined} />);
 
 describe("RunActivityView", () => {
   it("renders nothing with no entry", () => {
@@ -126,7 +130,7 @@ describe("the layout", () => {
     expect(layout.match(/<RunActivityPanel /g)).toHaveLength(1);
     expect(layout.indexOf("<Nav ")).toBeLessThan(layout.indexOf("<RunActivityPanel "));
     expect(layout.indexOf("<RunActivityPanel ")).toBeLessThan(layout.indexOf("{children}"));
-    expect(layout).toMatch(/shell !== null && <RunActivityPanel csrf=\{shell\.csrf\} \/>/);
+    expect(layout).toMatch(/shell !== null && <RunActivityPanel csrf=\{shell\.csrf\} links=\{shell\.links\} linksAt=\{shell\.linksAt\} \/>/);
   });
 });
 
@@ -139,6 +143,7 @@ describe("RunActivityPanel", () => {
   let pinned: { dataset: Record<string, string>; scrollHeight: number; scrollTop: number; focus: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
+    router.refresh.mockClear();
     vi.useFakeTimers();
     vi.setSystemTime(T0 + 25_000);
     resetRunStatusStoreForTests();
@@ -175,6 +180,206 @@ describe("RunActivityPanel", () => {
   const flush = () => vi.advanceTimersByTimeAsync(0);
   const html = (m: { output: unknown }) => renderToStaticMarkup(m.output as never);
   const props = (m: { output: unknown }) => (m.output as { props: Parameters<typeof RunActivityView>[0] }).props;
+
+  const LINK_JOB = "2026-11-06-acme-director";
+  const FOUND = "https://careers.acme.test/jobs/341420";
+  const linkRun = (over: Partial<RunStatus> = {}) => base({ state: "done", kind: "find-jobs", find_mode: "link", job: "2026-11-28-find-aaaa", link_job: LINK_JOB, target: "Acme · Director", cost_usd: 0.33, last_event_at: iso(62), ...over });
+
+  // The page is re-read by the panel, which is on every page: the button that started a run may be gone by the time it ends.
+  it("re-reads the page once when a run it saw going ends", async () => {
+    runs = [linkRun({ state: "running", cost_usd: null })];
+    const m = mount(RunActivityPanel, { csrf: "tok" });
+    await flush();
+    expect(router.refresh).not.toHaveBeenCalled();
+    runs = [linkRun()];
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+    m.unmount();
+  });
+
+  it("does not re-read the page for a run that had already ended when the page opened, or for a dismissed one leaving the list", async () => {
+    runs = [tailorDone()];
+    const m = mount(RunActivityPanel, { csrf: "tok" });
+    await flush();
+    await vi.advanceTimersByTimeAsync(20_000);
+    runs = [];
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(router.refresh).not.toHaveBeenCalled();
+    m.unmount();
+  });
+
+  it("re-reads the page for a run that started and ended between two reads", async () => {
+    const m = mount(RunActivityPanel, { csrf: "tok" });
+    await flush();
+    runs = [linkRun()];
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+    m.unmount();
+  });
+
+  it("an ended link run shows the link waiting for the owner, with Confirm, and links to the job", async () => {
+    runs = [linkRun()];
+    const m = mount(RunActivityPanel, { csrf: "tok", links: { [LINK_JOB]: { suggested: FOUND, saved: null, posting: null } } });
+    await flush();
+    expect(html(m)).toMatch(new RegExp(`<a[^>]*href="${FOUND}"[^>]*target="_blank"`));
+    expect(html(m)).toMatch(/<button[^>]*data-testid="run-link-confirm"[^>]*>Confirm<\/button>/);
+    expect(html(m)).toContain("Found by search, please check");
+    expect(html(m)).toContain("Finished. Check the link, then confirm it.");
+    expect(html(m)).not.toContain("waits on the job page");
+    expect(html(m)).toMatch(new RegExp(`<a[^>]*href="/jobs/${LINK_JOB}#application"[^>]*>Open job</a>`));
+    m.unmount();
+  });
+
+  it("Confirm names the job only, then re-reads the page; the saved link shows with no button", async () => {
+    runs = [linkRun()];
+    fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => {
+      if (init?.method === "POST") return { ok: true, status: 200, json: async () => ({ ok: true, lines: [], validate: 0 }) };
+      return { ok: true, json: async () => ({ ok: true, status: runs[0] ?? IDLE_RUN, runs }) };
+    });
+    const m = mount(RunActivityPanel, { csrf: "tok", links: { [LINK_JOB]: { suggested: FOUND, saved: null, posting: null } } as Record<string, FoundLink> });
+    await flush();
+    props(m).onConfirmLink(LINK_JOB);
+    await flush();
+    const post = fetchMock.mock.calls.find(([, init]) => init?.method === "POST");
+    expect(post?.[0]).toBe("/api/action");
+    expect(post?.[1].headers).toMatchObject({ "x-jf-csrf": "tok" });
+    expect(JSON.parse(post?.[1].body as string)).toEqual({ action: "confirm-suggested-link", job: LINK_JOB });
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+    m.setProps({ csrf: "tok", links: { [LINK_JOB]: { suggested: null, saved: FOUND, posting: null } } });
+    expect(html(m)).toContain("Saved application link");
+    expect(html(m)).toContain("Finished. This job has a saved application link.");
+    expect(html(m)).toContain(`href="${FOUND}"`);
+    expect(html(m)).not.toContain("run-link-confirm");
+    m.unmount();
+  });
+
+  const POSTING = "https://www.linkedin.com/jobs/view/4482159029/";
+  const READ_AFTER = T0 + 90_000;
+
+  it("an ended link run that found nothing says so plainly and sends the owner to LinkedIn's Apply button", async () => {
+    runs = [linkRun()];
+    const m = mount(RunActivityPanel, { csrf: "tok", links: { [LINK_JOB]: { suggested: null, saved: null, posting: POSTING } }, linksAt: READ_AFTER });
+    await flush();
+    expect(html(m)).toMatch(/data-testid="run-outcome" data-tone="warn">No application link found\.</);
+    expect(html(m)).toContain("press Apply");
+    expect(html(m)).toMatch(new RegExp(`<a[^>]*href="${POSTING}"[^>]*target="_blank"[^>]*>Open the LinkedIn posting</a>`));
+    expect(html(m)).not.toContain("run-link-confirm");
+    m.unmount();
+  });
+
+  it("a failed link run keeps its reason and adds the same way out", async () => {
+    runs = [linkRun({ state: "failed", error: "budget" })];
+    const m = mount(RunActivityPanel, { csrf: "tok", links: { [LINK_JOB]: { suggested: null, saved: null, posting: POSTING } }, linksAt: READ_AFTER });
+    await flush();
+    expect(html(m)).toContain("Open the LinkedIn posting");
+    m.unmount();
+  });
+
+  it("claims no miss while the links were read before the run ended", async () => {
+    runs = [linkRun()];
+    const m = mount(RunActivityPanel, { csrf: "tok", links: {}, linksAt: T0 + 1_000 });
+    await flush();
+    expect(html(m)).toContain("Finished. Reading the result.");
+    expect(html(m)).not.toContain("No application link found.");
+    m.unmount();
+  });
+
+  it("re-reads the page once for a link run that had ended at the first read but after the links were read", async () => {
+    runs = [linkRun()];
+    const m = mount(RunActivityPanel, { csrf: "tok", links: {}, linksAt: T0 + 1_000 });
+    await flush();
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+    m.unmount();
+  });
+
+  it("calls it no miss when the tracker's export withheld a link", async () => {
+    runs = [linkRun()];
+    const m = mount(RunActivityPanel, { csrf: "tok", links: { [LINK_JOB]: { suggested: null, saved: null, posting: POSTING, withheld: true } }, linksAt: READ_AFTER });
+    await flush();
+    expect(html(m)).toContain("Finished. A link was withheld; see the job&#x27;s page.");
+    expect(html(m)).not.toContain("No application link found.");
+    m.unmount();
+  });
+
+  it("a job that has a saved link, whoever saved it, shows it and no miss", async () => {
+    runs = [linkRun()];
+    const m = mount(RunActivityPanel, { csrf: "tok", links: { [LINK_JOB]: { suggested: null, saved: FOUND, posting: POSTING } }, linksAt: READ_AFTER });
+    await flush();
+    expect(html(m)).toContain("Finished. This job has a saved application link.");
+    expect(html(m)).not.toContain("No application link found.");
+    expect(html(m)).not.toContain("Open the LinkedIn posting");
+    m.unmount();
+  });
+
+  it("offers no Open job on that job's own page, and keeps it on any other", async () => {
+    runs = [linkRun()];
+    page.path = `/jobs/${LINK_JOB}`;
+    const here = mount(RunActivityPanel, { csrf: "tok", links: {} });
+    await flush();
+    expect(html(here)).not.toContain("Open job");
+    expect(html(here)).toContain(">Dismiss<");
+    here.unmount();
+    resetRunStatusStoreForTests();
+    page.path = "/queue";
+    const away = mount(RunActivityPanel, { csrf: "tok", links: {} });
+    await flush();
+    expect(html(away)).toContain(">Open job</a>");
+    away.unmount();
+    page.path = "/";
+  });
+
+  it("keeps Open documents on the job's own page, because it jumps to a section; drops a plain open of the page you are on", async () => {
+    const job = tailorDone().job as string;
+    page.path = `/jobs/${job}`;
+    runs = [tailorDone()];
+    const docs = mount(RunActivityPanel, { csrf: "tok" });
+    await flush();
+    expect(html(docs)).toContain(">Open documents</a>");
+    docs.unmount();
+    resetRunStatusStoreForTests();
+    runs = [tailorDone({ kind: "check-email" })];
+    const mail = mount(RunActivityPanel, { csrf: "tok" });
+    await flush();
+    expect(html(mail)).not.toContain("Open job");
+    mail.unmount();
+    page.path = "/";
+  });
+
+  it("a Confirm the server refuses says why and keeps the button", async () => {
+    runs = [linkRun()];
+    fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => {
+      if (init?.method === "POST") return { ok: false, status: 409, json: async () => ({ ok: false, error: "Claude is running; try again when it ends." }) };
+      return { ok: true, json: async () => ({ ok: true, status: runs[0] ?? IDLE_RUN, runs }) };
+    });
+    const m = mount(RunActivityPanel, { csrf: "tok", links: { [LINK_JOB]: { suggested: FOUND, saved: null, posting: null } } });
+    await flush();
+    props(m).onConfirmLink(LINK_JOB);
+    await flush();
+    expect(html(m)).toContain("Claude is running; try again when it ends.");
+    expect(html(m)).toContain("run-link-confirm");
+    expect(router.refresh).not.toHaveBeenCalled();
+    m.unmount();
+  });
+
+  it("shows no link block while the link run is going, for another kind of run, or for an address that is not https", async () => {
+    const links = { [LINK_JOB]: { suggested: "javascript:alert(1)", saved: null, posting: null } };
+    runs = [linkRun()];
+    const m = mount(RunActivityPanel, { csrf: "tok", links });
+    await flush();
+    expect(html(m)).not.toContain('href="javascript:');
+    expect(html(m)).not.toContain("run-link-confirm");
+    m.unmount();
+    resetRunStatusStoreForTests();
+    runs = [linkRun({ state: "running", cost_usd: null })];
+    const going = mount(RunActivityPanel, { csrf: "tok", links: { [LINK_JOB]: { suggested: FOUND, saved: null, posting: null } } });
+    await flush();
+    expect(html(going)).not.toContain(FOUND);
+    going.unmount();
+  });
 
   it("renders nothing with no run", async () => {
     const m = mount(RunActivityPanel, { csrf: "tok" });

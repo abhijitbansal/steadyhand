@@ -1,0 +1,34 @@
+# Changelog
+
+All notable changes to Steadyhand are listed here, newest first. `/jf-update` merges new versions into your private copy; read this file first to see what changed. Your own data (`profile/`, `tracker/`, `research/`) is never touched by an update.
+
+## 0.1.0: first public release
+
+Steadyhand is a local-first job search you run with Claude Code. You decide at every gate; it does the paperwork.
+
+### What is in it
+
+- **Guided start.** `/jf-start` takes a fresh private copy from nothing to a first scored search, one step at a time, and picks up where you left off (`uv run jf onboard status`). It writes empty starter files, drafts your fact sheet from your resume, interviews you about the roles you want, picks companies with you and sets up your standing answers.
+- **Find.** Searches land candidates for you to review, never jobs. Sources: company job boards (Greenhouse, Lever, Ashby), LinkedIn alert emails and web search. Title and location filters drop postings you would never want.
+- **Score.** Five subscores, a band and an optional pay screen against floors you type yourself.
+- **Tailor.** A contained Claude run drafts a resume and cover letter for one job. Every claim traces to a line of your fact sheet, a guard checks the text, and `jf tailor-finalize` renders the PDF.
+- **Apply.** A Chrome side panel matches the job, fills exact answer-bank matches, attaches your files, drafts answers to free-text questions and can plan a whole form with Claude. It stops before Submit. You press it.
+- **Record and follow up.** One action records exactly what you sent. Check email files replies and creates Gmail drafts. It never sends.
+- **Three ways in.** The `jf` command line with Claude skills, a local manager in your browser (`jf local`, on `127.0.0.1` only) and the Chrome extension.
+- **Answer bank and salary isolation.** Standing answers live in `profile/answer-bank.yaml`. Your salary figure and pay floors live in a private file outside the repository that no agent reads.
+- **Optional case-study site.** A page per company on your own Cloudflare account, with revocable links. Off until you set it up (`/jf-site-setup`).
+- **Updates.** `/jf-update` merges new template versions into your copy on a branch. Merge that pull request with a merge commit, not a squash.
+- **Docs.** `docs/getting-started.md`, `docs/user-guide.md`, `docs/privacy.md`, `docs/other-agents.md` and a showcase site in `pages/`.
+
+### What it never does
+
+- Sends email, clicks Submit, or clicks LinkedIn Connect, Message, Follow or Easy Apply.
+- Puts a claim in outbound text that does not trace to your fact sheet.
+- Lets an agent read your private answers file, or sends your data to anyone on its own (`docs/privacy.md` lists the network calls it makes and the two commands that can print your salary figure).
+
+### Known limits
+
+- macOS first. Linux should work (set `JF_CHROME` only if Chrome is in an unusual place); Windows is not supported.
+- The Chrome extension loads unpacked (Developer mode). It is not on the Chrome Web Store.
+- Claude runs bill your own Claude plan or API account. See "Platforms and cost" in `docs/getting-started.md`.
+- Hooks and deny rules are a backstop, not a security boundary. See `SECURITY.md`.

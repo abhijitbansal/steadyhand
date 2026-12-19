@@ -21,6 +21,11 @@ const viewProps = (over: Partial<RecordViewProps> = {}): RecordViewProps => ({
 const render = (over: Partial<RecordViewProps> = {}) => renderToStaticMarkup(<RecordView {...viewProps(over)} />);
 
 describe("RecordApplication", () => {
+  it("a tailored job gets one closed disclosure that says it records and moves the job to Applied", () => {
+    const html = renderToStaticMarkup(<RecordApplication csrf="tok" job={job({ status: "tailored" })} enums={enums} fileStem={STEM} />);
+    expect(html).toMatch(/<details class="lm-record-open" data-testid="record-disclosure"><summary>Submitted it\? Record it and move to Applied<\/summary><form/);
+  });
+
   it("renders for a tailored job and for no other (jf cannot record a pursue job)", () => {
     expect(renderToStaticMarkup(<RecordApplication csrf="tok" job={job({ status: "tailored" })} enums={enums} fileStem={STEM} />)).toContain("Record application");
     for (const status of ["pursue", "applied", "screen", "found", "dismissed"]) {

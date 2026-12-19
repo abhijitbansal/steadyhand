@@ -34,6 +34,28 @@ def test_find_chrome_raises_when_missing(monkeypatch):
         render.find_chrome()
 
 
+def test_find_chrome_looks_for_a_linux_command_on_the_path(monkeypatch, tmp_path):
+    fake = tmp_path / "chromium"
+    fake.write_text("")
+    monkeypatch.delenv("JF_CHROME", raising=False)
+    monkeypatch.setattr(render, "CHROME_PATHS", ())
+    monkeypatch.setattr(render.shutil, "which", lambda name: str(fake) if name == "chromium" else None)
+    assert render.find_chrome() == str(fake)
+
+
+def test_find_chrome_knows_the_common_linux_install_paths():
+    assert {"/usr/bin/google-chrome", "/usr/bin/chromium", "/snap/bin/chromium"} <= set(render.CHROME_PATHS)
+    assert {"google-chrome", "google-chrome-stable", "chromium", "chromium-browser"} <= set(render.CHROME_COMMANDS)
+
+
+def test_the_missing_chrome_message_names_the_override(monkeypatch):
+    monkeypatch.delenv("JF_CHROME", raising=False)
+    monkeypatch.setattr(render, "CHROME_PATHS", ())
+    monkeypatch.setattr(render.shutil, "which", lambda name: None)
+    with pytest.raises(render.RenderError, match="JF_CHROME"):
+        render.find_chrome()
+
+
 def _fake_chrome(tmp_path, body):
     script = tmp_path / "fakechrome"
     script.write_text("#!/bin/sh\n" + body + "\n")

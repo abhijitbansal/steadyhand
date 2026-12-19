@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { FindLinkButton, type FindLinkProps } from "@local/components/FindLinkButton";
-import { applicationUrl } from "@local/lib/apply-url";
+import { applicationUrl, linkedInPosting } from "@local/lib/apply-url";
 import { sourceLabel, sourcesChip } from "@/lib/sources";
 import { stageSummary } from "@local/lib/stages";
 import type { Enums, LocalJob } from "@local/lib/types";
 
-type QueueJob = Pick<LocalJob, "id" | "company" | "title" | "status" | "score" | "apply_url" | "urls" | "sources">;
+type QueueJob = Pick<LocalJob, "id" | "company" | "title" | "status" | "score" | "apply_url" | "urls" | "sources"> & Partial<Pick<LocalJob, "apply_url_suggested">>;
 
 /**
  * One job in the queue. The whole card is one click target: the company name is the card's single link, stretched over
@@ -32,8 +32,8 @@ export function QueueCard({ job, enums, findLink }: { job: QueueJob; enums: Pick
           <a className="case-link" href={href} target="_blank" rel="noreferrer noopener">Open application</a>
         ) : (
           <>
-            <span className="chip" data-tone="due">Needs an application link</span> <span className="muted">Open the job to add one.</span>
-            {findLink && "reason" in link && link.reason === "linkedin-only" && <> <FindLinkButton csrf={findLink.csrf} job={job.id} availability={findLink.availability} /></>}
+            <span className="chip" data-tone="due">Needs an application link</span> <span className="muted">{job.apply_url_suggested ? "A found link is waiting: open the job to confirm it." : "Open the job to add one."}</span>
+            {findLink && "reason" in link && link.reason === "linkedin-only" && <> <FindLinkButton {...findLink} job={job.id} suggested={Boolean(job.apply_url_suggested)} posting={linkedInPosting(job.urls ?? [])} /></>}
           </>
         )}
       </p>

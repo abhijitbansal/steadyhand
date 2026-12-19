@@ -154,6 +154,9 @@ def _jd_is_empty(path: Path) -> bool:
     return match is not None and not text[match.end():].strip()
 
 
+jd_is_empty = _jd_is_empty  # public name for `jf local-data`: the one definition of "no posting text"
+
+
 def _fill_empty(meta: dict, posting: Posting) -> bool:
     """Fill empty job fields from a duplicate posting. Returns True when anything changed."""
     before = dict(meta)
@@ -317,7 +320,12 @@ def set_status(
         defaults["next_action"] = "tailor resume"
     logged = _status_entry(old, new_status, today, note, via)
     changes = {**defaults, **_link_updates(current, updates or {}), "status": new_status, "history": history.append(current, logged)["history"]}
-    return _apply(root, job_dir.name, changes, today)
+    path = _apply(root, job_dir.name, changes, today)
+    if old == "tailored" and new_status != "tailored":
+        from . import formplan_user  # late import: it pulls in the form-plan checks, and imports this module
+
+        formplan_user.clear_after_write(root, job_dir.name)  # the form plan belongs to a tailored job; the status move was written, so the plan is spent
+    return path
 
 
 DEFAULT_FOLLOW_UP_ACTION = "follow up if no response"

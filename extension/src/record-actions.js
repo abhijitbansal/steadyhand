@@ -7,6 +7,7 @@ import { ApiError } from "./api.js";
 import { clearSession, getRecordSnapshot } from "./bindings.js";
 import { describeFailure } from "./fill-actions.js";
 import { COVER_NAME } from "./attach-slots.js";
+import { overlayPlanned } from "./form-plan-record.js";
 import { COMPANY_MATCH, PRE_SUBMIT, coverChoices, isRecorded, manualCoverFor, planAts, planFields, recordPayload, recordReport, resumeChoices } from "./record-flow.js";
 import { manualRows, rowsFromSnapshot } from "./record.js";
 import { TabChanged, assertCurrent, isCurrent, setNotice, takeSnapshot } from "./snapshot.js";
@@ -41,10 +42,12 @@ export function createRecordActions(app, { openForm }) {
     const fields = await page.scan(); // a fresh scan: the form may have moved on since the last one
     await assertCurrent(app, snap, CHANGED);
     if (fields.length === 0) return { rows: [], notCaptured: 0 };
-    const plan = await app.client.fillPlan(snap.job.id, planAts(snap.job, snap.url), planFields(fields));
+    const exact = await app.client.fillPlan(snap.job.id, planAts(snap.job, snap.url), planFields(fields));
     await assertCurrent(app, snap, CHANGED);
     const seen = await page.readBack(fields.map((field) => field.id));
     await assertCurrent(app, snap, CHANGED);
+    // After Fill with plan the fields it typed carry where their text came from (form-plan-record.js); every other field is the exact plan's.
+    const plan = overlayPlanned(exact, snap.fill.plannedItems, fields);
     return recordReport(plan, seen, fields, snap.fill.written, snap.fill.generated);
   }
 

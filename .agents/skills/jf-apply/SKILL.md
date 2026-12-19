@@ -1,6 +1,6 @@
 ---
 name: jf-apply
-description: Prepare an application in Chrome (fill + upload), stopping before Submit
+description: Prepare an application in Chrome (fill + upload), stopping before Submit. Use when the user types /jf-apply for a tailored job.
 argument-hint: <job-id>
 disable-model-invocation: true
 compatibility: "Needs a browser tool (written against claude-in-chrome). The Submit guard, scripts/hooks/apply_guard.py, is a Claude Code hook; in any other agent, stopping before Submit rests on you."

@@ -300,7 +300,10 @@ export function invalidateTrackerCaches(): void {
   resetGitStatusCache();
 }
 
-type WriteOptions = { stdin?: string; timeoutMs?: number; /** false: no `jf index` (a bank write touches no tracker file). */ index?: boolean; maxLines?: number };
+type WriteOptions = {
+  stdin?: string; timeoutMs?: number; /** false: no `jf index` (a bank write touches no tracker file). */ index?: boolean; maxLines?: number;
+  /** Runs once the write itself has landed (exit 0), before `validate`: a refused write never calls it. */ onWritten?: () => Promise<void>;
+};
 
 /**
  * jf validate's own words that hold no file content, so a page may show them whole. Other lines can quote what they failed on (a bank
@@ -340,6 +343,7 @@ export function validateProblems(stdout: string, limit = 5): string[] {
 async function writeValidateIndex(args: readonly string[], via: JfVia, opts: WriteOptions): Promise<ActionResult> {
   const write = await runJf(args, { via, ...(opts.stdin === undefined ? {} : { stdin: opts.stdin }), ...(opts.timeoutMs === undefined ? {} : { timeoutMs: opts.timeoutMs }) });
   if (write.code !== 0) return { ok: false, lines: [safeStderr(write.stderr) || "jf failed"], validate: NOT_RUN };
+  await opts.onWritten?.();
   // jf prints `note:` lines on stdout, first: a command that succeeds has its stdout shown and its stderr dropped.
   return validateAndIndex(outputLines(write.stdout, opts.maxLines ?? MAX_LINES), opts);
 }
@@ -359,6 +363,16 @@ async function validateAndIndex(lines: string[], opts: WriteOptions): Promise<Ac
   } finally {
     invalidateTrackerCaches(); // the write landed, whatever validate and index then did
   }
+}
+
+/**
+ * Stop the job's waiting or running form plan once a write that moves the job out of `tailored` has landed (`jf set-status` and `jf apply-record` clear its plan folder, and a plan run
+ * that went on would bill into a folder that is gone). The runner is loaded here, not at the top: the runner imports this module. Called only after the write succeeded, so a refused
+ * move (a busy gate, a transition `jf` refuses, an error) leaves the plan alone; the run hook refuses a Write into the cleared folder, so a stop just after the write is enough.
+ */
+export async function stopPlanOf(job: string): Promise<void> {
+  const { cancelFormPlanOfJob } = await import("./runner");
+  cancelFormPlanOfJob(job);
 }
 
 const PARTIAL = "The reminder was dismissed, but the status was not changed";
@@ -383,6 +397,7 @@ async function dismissAndSetStatus(f: Fields, via: JfVia): Promise<ActionResult>
   const dismissed = await runJf(["dismiss", job, eq("--reason", reason)], { via });
   if (dismissed.code !== 0) return { ok: false, lines: [safeStderr(dismissed.stderr) || "jf failed"], validate: NOT_RUN };
   const moved = await runJf(["set-status", job, status, eq("--note", reason)], { via });
+  if (moved.code === 0) await stopPlanOf(job);
   const lines = [...outputLines(dismissed.stdout), ...(moved.code === 0 ? outputLines(moved.stdout) : [])];
   const written = lines.length;
   const settled = await validateAndIndex(lines, {}); // the dismissal landed either way
@@ -417,6 +432,7 @@ export function runAction(req: ActionRequest, check?: ActionCheck, via: JfVia = 
     await requireExactJob(built.args[1]);
     const long = built.args[0] === "tailor-finalize"; // renders a PDF in Chrome
     return writeValidateIndex(built.args, via, {
+      ...(built.args[0] === "set-status" ? { onWritten: () => stopPlanOf(built.args[1]) } : {}),
       ...(built.stdin === undefined ? {} : { stdin: built.stdin }),
       ...(long ? { timeoutMs: FINALIZE_TIMEOUT_MS } : {}),
       maxLines: built.args[0] === "tailor-finalize" ? MAX_FINALIZE_LINES : MAX_LINES,

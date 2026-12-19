@@ -11,9 +11,10 @@
 
 import { ApiError } from "./api.js";
 import { endWatch, markSession, saveRecordSnapshot } from "./bindings.js";
-import { classifySlot, planAttachments, uploadSpec } from "./attach-slots.js";
+import { STALE_PLAN_WORDS, assignmentsFromPlan, classifySlot, planAttachments, uploadSpec } from "./attach-slots.js";
 import { LINKEDIN_TEXT, describeFailure, failureDetail, markWritten } from "./fill-actions.js";
 import { isLinkedInUrl, normalizeUrl } from "./match.js";
+import { resolvePlanned, retargetRows } from "./plan-match.js";
 import { coverModeFor, fieldKeys, isRecorded, planAts, planFields, recordRows } from "./record-flow.js";
 import { snapshotRows } from "./record.js";
 import { TabChanged, assertCurrent, isCurrent, setNotice, takeSnapshot } from "./snapshot.js";
@@ -104,14 +105,23 @@ export function createAttachActions(app, { openForm, render, flagFields, verify 
    *   problems one line per file or step that failed ("cover letter failed: ..."); what was attached before it stays reported
    * Throws only TabChanged.
    */
-  async function attachFiles(snap, page, fields) {
+  async function attachFiles(snap, page, fields, planRows = null, plannedFields = []) {
     const out = { attached: [], review: [], refusal: null, problems: [], none: false };
     const fileFields = fields.filter((f) => f.widget === "file");
     const info = fileFields.length === 0 ? {} : await page.fileInfo(fileFields.map((f) => f.id));
     const slots = fileFields.filter((f) => info[f.id]).map((f) => ({ id: f.id, label: f.label, ...info[f.id] }));
-    const plan = planAttachments({ slots, materials: snap.job.materials, wantCover: !snap.fill.skipCover });
-    out.review.push(...plan.review);
-    out.none = slots.every((slot) => classifySlot(slot) === null);
+    // Fill with plan (planRows: the manager's attach rows) lets the plan say which slot gets which kind; everything after that choice is the same path.
+    // A row's slot is found by widget and label, never by id (plan-match.js: ids are renumbered by every scan), and a review line of a planned row
+    // carries the plan's own id, so the report can say why that file was not attached. A row whose slot is stale or not unique attaches nothing.
+    const wanted = { slots, materials: snap.job.materials, wantCover: !snap.fill.skipCover };
+    const planned = planRows !== null;
+    const rows = planned ? retargetRows(planRows, fields, plannedFields) : [];
+    const planIds = new Map([...resolvePlanned(fields, plannedFields)].map(([planId, field]) => [field.id, planId]));
+    const review = (entry) => out.review.push(planned && planIds.has(entry.id) ? { ...entry, id: planIds.get(entry.id) } : { label: entry.label, reason: entry.reason });
+    const plan = planned ? assignmentsFromPlan({ ...wanted, rows }) : planAttachments(wanted);
+    for (const entry of plan.review) review(entry);
+    if (planned) for (let i = rows.length; i < planRows.length; i += 1) out.review.push({ label: "(file upload)", reason: STALE_PLAN_WORDS });
+    out.none = planned ? slots.length === 0 : slots.every((slot) => classifySlot(slot) === null);
     for (const a of plan.assignments) {
       await assertCurrent(app, snap, CHANGED, { live: true });
       const failed = (detail) => out.problems.push(`${KIND_NAME[a.kind]} failed: ${detail}`);
@@ -122,11 +132,11 @@ export function createAttachActions(app, { openForm, render, flagFields, verify 
         out.refusal = gateRefusal(error);
         if (out.refusal) break;
         if (error instanceof ApiError && error.status === 404) {
-          out.review.push({ label: a.label, reason: "that file is not available from the manager" });
+          review({ id: a.id, label: a.label, reason: "that file is not available from the manager" });
           continue;
         }
         failed(failureDetail(error));
-        out.review.push({ label: a.label, reason: "the manager did not hand over that file: attach it yourself" });
+        review({ id: a.id, label: a.label, reason: "the manager did not hand over that file: attach it yourself" });
         if (error instanceof ApiError && error.kind === "http") continue; // this file only (too large, not a plain file)
         break; // the manager did not answer: the next file would wait for it too
       }
@@ -136,11 +146,11 @@ export function createAttachActions(app, { openForm, render, flagFields, verify 
         result = await page.attachFile(a.id, uploadSpec({ name: a.name, label: a.label, buffer }));
       } catch (error) {
         failed(failureDetail(error));
-        out.review.push({ label: a.label, reason: "could not be attached: attach it yourself" });
+        review({ id: a.id, label: a.label, reason: "could not be attached: attach it yourself" });
         break; // the page is not answering: the next file would not be placed either
       }
       if (result.ok === true) out.attached.push({ kind: a.kind, label: a.label, name: a.name, ...(result.via === "input" ? {} : { note: "dropped on the upload area" }) });
-      else out.review.push({ label: a.label, reason: whyNot(result.reason) });
+      else review({ id: a.id, label: a.label, reason: whyNot(result.reason) });
     }
     return out;
   }
@@ -277,6 +287,24 @@ export function createAttachActions(app, { openForm, render, flagFields, verify 
     }
   }
 
+  /**
+   * The attach half of Fill with plan (form-plan-actions.js fillWithPlan), on the applicant's press: the same path as Fill and attach (the manager's
+   * gate hands over the bytes, the page script places them, the same refusals), but the plan's attach rows decide which slot gets the resume and
+   * which the cover letter. It records nothing itself; the application link is saved by saveApplicationLink, on the same conditions as for Fill and
+   * attach (`how` is how the tab matched the job). `plannedFields` is the inventory the plan was made for: each row's slot is the one with the planned
+   * widget and label on this scan, not the one with the planned id. Returns what attachFiles returns; the report of it is `fill.attach`, as for Fill
+   * and attach. Throws TabChanged only.
+   */
+  async function attachPlanned(snap, page, fields, rows, how = "", plannedFields = []) {
+    const fill = snap.fill;
+    const attach = await attachFiles(snap, page, fields, rows, plannedFields);
+    for (const a of attach.attached) fill.uploaded.add(a.name);
+    syncCover(snap);
+    fill.attach = { ...attach, done: true, planned: true, counts: null, linkCheck: null };
+    await saveApplicationLink(snap, how, attach); // the same conditions and the same call as Fill and attach
+    return attach;
+  }
+
   /** "Check again": asks the manager whether the case-study link is live now. It attaches nothing. */
   async function checkLink() {
     const attach = state.fill.attach;
@@ -291,5 +319,5 @@ export function createAttachActions(app, { openForm, render, flagFields, verify 
     app.rerender("fill");
   }
 
-  return { fillAndAttach, checkLink };
+  return { fillAndAttach, checkLink, attachPlanned };
 }

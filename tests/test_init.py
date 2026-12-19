@@ -6,6 +6,7 @@ import pytest
 import yaml
 
 from jobfinder import cli, frontmatter, guard, init_workspace, store
+from tests import owner_data
 
 TAILORED = "2026-10-12-acme-ai-vp-engineering"
 APPLIED = "2026-10-08-brightline-director-platform"
@@ -93,6 +94,7 @@ def _owner_identity():
     return owner_scan.word_pattern(terms)
 
 
+@owner_data.private_repo_only  # a copy's own profile/owner.yaml is the person's, never an owner term
 def test_example_workspace_has_no_owner_identity():
     owner_identity = _owner_identity()
     if owner_identity is None:
@@ -109,9 +111,21 @@ def test_example_workspace_has_no_owner_identity():
     assert hits == []
 
 
+def test_demo_documents_carry_the_owners_file_stem(ws):
+    """The panel's upload gate (and Copy path, Show in Finder) accepts only `<file stem>-Resume-*.pdf` and
+    `<file stem>-Cover-Letter-*.{pdf,txt}`; the demo's own files must be named that way (steady-state D16 / J8)."""
+    stem = yaml.safe_load((ws / "profile" / "owner.yaml").read_text(encoding="utf-8"))["file_stem"]
+    names = [p.name for p in (ws / "tracker" / "jobs").glob("*/*") if p.suffix in (".pdf", ".txt")]
+    resumes = [n for n in names if "-Resume-" in n]
+    covers = [n for n in names if "-Cover-Letter-" in n]
+    assert resumes and covers
+    assert all(n.startswith(f"{stem}-Resume-") and n.endswith(".pdf") for n in resumes), resumes
+    assert all(n.startswith(f"{stem}-Cover-Letter-") for n in covers), covers
+
+
 def test_tailored_job_holds_full_record(ws):
     job = ws / "tracker" / "jobs" / TAILORED
-    for name in ("job.md", "jd.md", "cover.md", "resume.md", "resume.html", "claims.md", "fields.yaml", "Example-Resume-AcmeAI.pdf"):
+    for name in ("job.md", "jd.md", "cover.md", "resume.md", "resume.html", "claims.md", "fields.yaml", "Jordan-Example-Resume-AcmeAI.pdf"):
         assert (job / name).is_file(), name
     assert len(list(job.glob("*-Cover-Letter-*.txt"))) == 1
     channels = [frontmatter.read(p).meta["channel"] for p in (job / "messages").glob("*.md")]
@@ -150,7 +164,9 @@ def test_init_command_prints_next_steps_and_ignores_root(tmp_path, capsys):
     elsewhere = tmp_path / "elsewhere"
     assert cli.main(["--root", str(elsewhere), "init", str(dest)]) == 0
     out = capsys.readouterr().out
-    assert f"jf --root {dest} validate" in out and f"JF_ROOT={dest} jf local" in out
+    # A newcomer has no global `jf`, and `uv run` from the demo folder would not find this project: name it.
+    run = f"uv run --project {init_workspace.REPO_ROOT} jf"
+    assert f"{run} --root {dest} validate" in out and f"JF_ROOT={dest} {run} local" in out
     prefix = f"JF_PRIVATE_ANSWERS={dest}/private-answers.example.yaml"
     steps = [line.strip() for line in out.splitlines() if "jf " in line and line.startswith("  ")]
     assert steps and all(line.startswith(prefix + " ") for line in steps)  # a per-command prefix on each step

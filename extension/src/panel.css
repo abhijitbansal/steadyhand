@@ -106,8 +106,12 @@ label.check input { width: 20px; height: 20px; flex: none; accent-color: var(--a
 
 /* Lists */
 .files li, .plan li, [data-role=pick-list] li, [data-section=tabs] li { padding: var(--sp-2) 0; }
-.files li { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.files li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-3); }
 .files button { min-height: var(--hit); flex: none; }
+.files .name { flex: 1; min-width: 12ch; }
+/* A resume or cover letter row has four buttons, wider than the panel: the name takes a line of its own and the buttons wrap under it. */
+.files li:has([data-action=download-file]) .name { flex-basis: 100%; }
+.files li:has([data-action=download-file]) { justify-content: flex-start; column-gap: var(--sp-2); }
 .name, .label { overflow-wrap: anywhere; }
 .label { font-weight: 600; margin-right: var(--sp-2); }
 .tag { display: inline-block; margin-right: var(--sp-2); padding: 0 8px; border-radius: 99px; background: var(--surface-2); color: var(--muted); font: 600 var(--fs-xs)/1.6 var(--sans); }
@@ -137,11 +141,25 @@ label.check input { width: 20px; height: 20px; flex: none; accent-color: var(--a
 [data-role=answer-confirm] p { margin: 0 0 var(--sp-3); }
 [data-role=answer-draft] textarea { width: 100%; min-height: 8rem; padding: var(--sp-2) var(--sp-3); font: var(--fs-base)/1.4 var(--sans); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface); color: var(--fg); resize: vertical; }
 [data-role=answer-draft] .row { margin-top: var(--sp-2); }
+/* Plan with Claude (view-form-plan.js): inside step 3, the same boxes and fields as Draft answer. */
+.form-plan { margin-top: var(--sp-4); padding-top: var(--sp-3); border-top: 1px solid var(--line); }
+.form-plan h3 { margin: 0 0 var(--sp-2); font-size: var(--fs-md); }
+[data-role=form-plan-confirm] { margin: var(--sp-2) 0; padding: var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--surface); }
+[data-role=form-plan-confirm] p { margin: 0 0 var(--sp-3); }
+.form-plan .plan li { border-bottom: 1px solid var(--line); }
+.form-plan .plan li[data-plan-action="ask"] .tag, .form-plan .plan li[data-plan-action="draft"] .tag { background: var(--tone-due-bg); color: var(--tone-due-fg); }
+.form-plan .plan li[data-plan-action="yours"] { color: var(--muted); }
+.form-plan textarea { width: 100%; min-height: 4rem; padding: var(--sp-2) var(--sp-3); font: var(--fs-base)/1.4 var(--sans); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface); color: var(--fg); resize: vertical; }
+.form-plan .draft-text { margin: var(--sp-2) 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.form-plan [data-action=fill-plan] { margin-top: var(--sp-3); }
+.form-plan [data-outcome=not-filled] .label { color: var(--error); }
 .copy { display: flex; align-items: center; gap: var(--sp-2); margin-top: var(--sp-1); }
 .copy button { min-height: var(--hit); }
 .plain li { border: 0; padding: 2px 0; }
 [data-role=pick-list] li { border: 0; padding: var(--sp-1) 0; }
-[data-role=pick-list] button { width: 100%; text-align: left; font-weight: 500; }
+/* The list rows only: the confirm box sits inside a row, and its Confirm and Cancel keep their own shape. */
+[data-role=pick-list] [data-role=pick-item] { width: 100%; text-align: left; font-weight: 500; }
+.pick-hint { display: block; font-weight: 400; }
 
 /* Cards: the connection form while unpaired, the Looks submitted banner, the picker's confirm box */
 details { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); padding: 0 var(--sp-3); }

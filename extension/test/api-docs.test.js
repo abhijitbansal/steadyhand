@@ -61,10 +61,19 @@ describe("jobsAndRun", () => {
   it("returns the jobs and the run state; jobs() still returns just the array; a missing run is null", async () => {
     const run = { state: "idle", kind: null, job: null, available: true, unavailable_reason: null };
     const api = createClient(BASE, TOKEN, fakeFetch(() => ok({ jobs: [{ id: "a" }], run })));
-    expect(await api.jobsAndRun()).toEqual({ jobs: [{ id: "a" }], run });
+    expect(await api.jobsAndRun()).toEqual({ jobs: [{ id: "a" }], run, siteOn: true });
     expect(await api.jobs()).toEqual([{ id: "a" }]);
     const bare = createClient(BASE, TOKEN, fakeFetch(() => ok({ jobs: [] })));
-    expect(await bare.jobsAndRun()).toEqual({ jobs: [], run: null });
+    expect(await bare.jobsAndRun()).toEqual({ jobs: [], run: null, siteOn: true });
+  });
+
+  it("carries site_on: false as siteOn false (the case-study site is off); anything else, or nothing, reads as on", async () => {
+    const off = createClient(BASE, TOKEN, fakeFetch(() => ok({ jobs: [], site_on: false })));
+    expect((await off.jobsAndRun()).siteOn).toBe(false);
+    for (const value of [true, "false", 0, null]) {
+      const api = createClient(BASE, TOKEN, fakeFetch(() => ok({ jobs: [], site_on: value })));
+      expect((await api.jobsAndRun()).siteOn, String(value)).toBe(true);
+    }
   });
 });
 

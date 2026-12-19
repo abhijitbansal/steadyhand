@@ -394,7 +394,7 @@ def test_update_apply_url_records_owner_as_source_unless_told(tmp_path):
     store.update_fields(tmp_path, path.name, {"apply_url": "https://careers.example.com/apply/2"}, TODAY)
     assert meta_of(path)["apply_url_source"] == "extension"
     # an unrelated edit leaves the source alone; clearing the link clears the source
-    store.update_fields(tmp_path, path.name, {"resume_version": "ai-lab"}, TODAY)
+    store.update_fields(tmp_path, path.name, {"resume_version": "research-lab"}, TODAY)
     assert meta_of(path)["apply_url_source"] == "extension"
     store.update_fields(tmp_path, path.name, {"apply_url": None}, TODAY)
     assert meta_of(path)["apply_url_source"] is None
@@ -405,7 +405,7 @@ def test_a_write_that_sets_apply_url_settles_the_pending_suggestion(tmp_path):
     suggestion = "https://careers.example.com/apply/9"
     store.update_fields(tmp_path, path.name, {"apply_url_suggested": suggestion}, TODAY)
     assert meta_of(path)["apply_url_suggested"] == suggestion
-    store.update_fields(tmp_path, path.name, {"resume_version": "ai-lab"}, TODAY)
+    store.update_fields(tmp_path, path.name, {"resume_version": "research-lab"}, TODAY)
     assert meta_of(path)["apply_url_suggested"] == suggestion  # an unrelated edit leaves it
     store.update_fields(tmp_path, path.name, {"apply_url": "https://careers.example.com/apply/1"}, TODAY)
     assert meta_of(path)["apply_url_suggested"] is None

@@ -11,8 +11,9 @@ from pathlib import Path
 
 from . import store
 
-EXAMPLE_DIR = Path(__file__).resolve().parent.parent / "examples" / "workspace"
-STARTER_DIR = Path(__file__).resolve().parent.parent / "examples" / "starter"
+REPO_ROOT = Path(__file__).resolve().parent.parent
+EXAMPLE_DIR = REPO_ROOT / "examples" / "workspace"
+STARTER_DIR = REPO_ROOT / "examples" / "starter"
 OCCUPIED = (Path("profile"), Path("tracker") / "jobs")
 
 
@@ -73,9 +74,11 @@ def cmd_init(root, args) -> int:
     print("next steps:")
     # A per-command prefix, never a shell-wide variable: an exported one would point a real-repo `jf` at the example's file.
     prefix = f"JF_PRIVATE_ANSWERS={dest}/private-answers.example.yaml"
+    # There is no global `jf`, and `uv run` from the demo folder would not find this project: name it.
+    run = f"uv run --project {REPO_ROOT} jf"
     print("  (the prefix names the example's fictional comp figure; it is not your real file, so keep it per command)")
-    print(f"  {prefix} jf --root {dest} validate")
-    print(f"  {prefix} JF_ROOT={dest} jf local")
+    print(f"  {prefix} {run} --root {dest} validate")
+    print(f"  {prefix} JF_ROOT={dest} {run} local")
     return 0
 
 

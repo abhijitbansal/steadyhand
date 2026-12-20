@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Ideas are welcome. Steadyhand keeps a few lines fixed: it never sends email, never presses Submit, never invents a fact and never reads your private number. An idea that needs one of those to change will be declined, however useful.
+        Ideas are welcome. Steadyhand keeps a few lines fixed: it never sends email, never presses Submit, never invents a fact and keeps your private number out of chat and files. An idea that needs one of those to change will be declined, however useful.
 
         Do not paste your own data. Use invented examples.
   - type: textarea

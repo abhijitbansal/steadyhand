@@ -39,13 +39,13 @@ describe("the extension answers ok", () => {
     expect(sendMessage.mock.calls[0][1]).toEqual({ type: "jf-open-job", jobId: JOB });
     expect(JSON.stringify(sendMessage.mock.calls[0])).not.toContain(URL_TO_OPEN);
     expect(openWindow).not.toHaveBeenCalled();
-    expect(result).toEqual({ how: "extension", message: "Opened in a new tab. Click the Job Finder icon to fill." });
+    expect(result).toEqual({ how: "extension", message: "Opened in a new tab. Click the Steadyhand icon to fill." });
   });
   it("says the panel is open when the extension managed to open it", async () => {
     const { runtime } = chromeAnswering({ ok: true, opened: true });
     const result = await run({ runtime });
     expect(result.how).toBe("extension");
-    expect(result.message).toMatch(/^Opened in a new tab\. The Job Finder panel is open/);
+    expect(result.message).toMatch(/^Opened in a new tab\. The Steadyhand panel is open/);
     expect(openWindow).not.toHaveBeenCalled();
   });
 });

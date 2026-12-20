@@ -6,7 +6,7 @@ import { HELP_SECTIONS } from "./help-content.js";
 import { el, replaceContent } from "./ui.js";
 
 const INTRO = [
-  "This page explains each part of the Job Finder side panel: what it shows, what its buttons do, when a button is off, and what it never does.",
+  "This page explains each part of the Steadyhand side panel: what it shows, what its buttons do, when a button is off, and what it never does.",
   "The panel helps you apply; you do the applying. It never submits an application, never clicks anything on the page, and never fills, attaches or adds a job on a LinkedIn page.",
 ];
 
@@ -29,7 +29,7 @@ function section(item) {
 /** Fills `root` with the title, the table of contents and one section per entry; a section's anchor id is the entry's own id. */
 export function renderHelp(root, sections = HELP_SECTIONS) {
   replaceContent(root,
-    el("header", { class: "help-head" }, el("h1", {}, "Job Finder help"), INTRO.map((text) => el("p", { class: "meta" }, text))),
+    el("header", { class: "help-head" }, el("h1", {}, "Steadyhand help"), INTRO.map((text) => el("p", { class: "meta" }, text))),
     el("nav", { "aria-label": "Contents", class: "help-toc" }, el("ul", {}, sections.map((item) => el("li", {}, el("a", { href: `#${item.id}` }, item.title))))),
     sections.map(section));
 }

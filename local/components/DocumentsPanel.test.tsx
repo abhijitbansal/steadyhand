@@ -313,7 +313,9 @@ describe("Documents section", () => {
   it("exports the exact confirm texts", () => {
     expect(GENERATE_CONFIRM).toBe("Runs Claude on this job to draft the resume and cover letter. Uses your Claude usage. Takes a few minutes. Nothing is sent or published.");
     expect(approveConfirm("Acme")).toBe("This creates the public case-study link for Acme and renders the PDF. The link goes live only after you merge this branch and it deploys.");
-    expect(MERGE_REMINDER).toBe("Merge your branch (`gh pr merge <N> --squash --admin`), wait for the deploy, then press Check again.");
+    expect(MERGE_REMINDER).toBe("Merge your branch (`gh pr merge <N> --squash --repo <owner>/<repo>`, or the Merge button on GitHub), wait for the deploy, then press Check again.");
+    expect(MERGE_REMINDER).not.toContain("--admin"); // a bare or admin merge line must never be the default advice
+    expect(MERGE_REMINDER).toContain("--repo"); // your own copy also has the public template as `upstream`
   });
 
   describe("the draft files and how to approve (owner report 2026-10-25: no way to see what is approved)", () => {

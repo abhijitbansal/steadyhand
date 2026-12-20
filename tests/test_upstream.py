@@ -415,6 +415,23 @@ def test_sync_tells_the_person_to_merge_the_update_pull_request_with_a_merge_com
     assert "merge commit" in out and "not squash" in out.lower() and "gh pr merge" in out and "--merge" in out
 
 
+def test_the_merge_line_names_your_repository_never_the_template(repos, capsys):
+    """`upstream` is the public template: a bare `gh pr merge <number>` there would pick a pull request of the template."""
+    template, mine = repos
+    publish(template, "jobfinder/a.py", "VALUE = 2\n", "template v2")
+    git(mine, "remote", "add", "origin", "git@github.com-personal:me/my-search.git")
+    assert upstream.cmd_sync(mine, SimpleNamespace(no_fetch=False)) == 0
+    assert "gh pr merge <number> --merge --repo github.com/me/my-search" in capsys.readouterr().out
+
+
+def test_the_merge_line_has_a_placeholder_when_origin_is_not_read(repos, capsys):
+    template, mine = repos
+    publish(template, "jobfinder/a.py", "VALUE = 2\n", "template v2")
+    assert upstream.cmd_sync(mine, SimpleNamespace(no_fetch=False)) == 0
+    out = capsys.readouterr().out
+    assert "gh pr merge <number> --merge --repo <owner>/<repo>" in out and "--repo github.com" not in out
+
+
 def test_a_conflict_explains_the_squash_cause(repos, capsys):
     template, mine = repos
     _first_update_merged(template, mine, "squash")

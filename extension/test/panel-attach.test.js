@@ -7,7 +7,7 @@ import { JOBS, TAB_URL, click, json, makeEnv, setValue } from "./panel-env.js";
 const RESUME = "Jordan-Example-Resume-Acme.pdf";
 const COVER_PDF = "Jordan-Example-Cover-Letter-Acme.pdf";
 const COVER_TXT = "Jordan-Example-Cover-Letter-Acme.txt";
-const MERGE = "Merge your branch (`gh pr merge <N> --squash --admin`), wait for the deploy, then press Check again.";
+const MERGE = "Merge your branch (`gh pr merge <N> --squash --repo <owner>/<repo>`, or the Merge button on GitHub), wait for the deploy, then press Check again.";
 const BYTES = (name) => new TextEncoder().encode(`bytes of ${name}`);
 
 const FORM = `<!doctype html><body><form>

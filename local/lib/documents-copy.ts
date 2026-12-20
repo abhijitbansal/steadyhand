@@ -72,7 +72,7 @@ export const DOCTOR_CONFIRM = "Runs a short Claude check: it signs in and makes 
 export const DOCTOR_GMAIL_UNAVAILABLE = "Unavailable: the Gmail connector did not answer, or a headless run could not reach it (see the manual checklist).";
 
 /** `<N>` stays literal: the manager does not know the pull request number. */
-export const MERGE_REMINDER = "Merge your branch (`gh pr merge <N> --squash --admin`), wait for the deploy, then press Check again.";
+export const MERGE_REMINDER = "Merge your branch (`gh pr merge <N> --squash --repo <owner>/<repo>`, or the Merge button on GitHub), wait for the deploy, then press Check again.";
 
 /** Plain text per structured error word; the UI never parses free text from the run. */
 export const ERROR_TEXT: Readonly<Record<string, string>> = {

@@ -189,12 +189,12 @@ export function mountStage(stage) {
     // Hero lifts away as the window rises.
     const heroT = range(p, 0, 0.06);
     hero.style.opacity = `${1 - smoothstep(heroT)}`;
-    // Reduced motion keeps every state change and drops the travel: no lift, tilt, scale or slide.
+    // Reduced motion keeps every state change and the window's rise with the scroll; it drops the hero lift, tilt, scale and slides.
     const still = reducedMotion.matches;
     hero.style.transform = still ? '' : `translate3d(0, ${-heroT * vh * 0.12}px, 0)`;
     hero.style.visibility = heroT >= 1 ? 'hidden' : '';
 
-    const rise = still ? 1 : easeOutCubic(range(p, ...RISE));
+    const rise = easeOutCubic(range(p, ...RISE));
     const closeT = smoothstep(range(p, ...CLOSE));
     const startY = narrow ? vh * 0.62 : vh * 0.6;
     const y = lerp(startY, top, rise) - closeT * vh * 0.06;

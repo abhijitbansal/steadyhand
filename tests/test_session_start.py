@@ -145,6 +145,17 @@ def test_gh_bot_state_maps_results_and_never_reads_a_failure_as_open(monkeypatch
     assert seen["cwd"] == tmp_path
 
 
+def test_gh_bot_state_names_the_origin_repo_so_an_upstream_remote_is_not_asked(monkeypatch, tmp_path):
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "remote", "add", "upstream", "https://github.com/template/steadyhand.git"], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "remote", "add", "origin", "git@github.com:me/my-search.git"], check=True)
+    argv_seen = []
+    monkeypatch.setattr(session.shutil, "which", lambda name: "/usr/bin/gh")
+    monkeypatch.setattr(session.subprocess, "run", lambda argv, **kw: argv_seen.append(argv) or _Done(0, "[]"))
+    session.gh_bot_state("bot/run-x", tmp_path)
+    assert argv_seen[-1][-2:] == ["--repo", "me/my-search"]
+
+
 def test_a_closed_unmerged_pr_still_counts_as_pending(repo):
     push_bot_branch(repo)
     assert start(repo, bot_state=lambda b: "closed").pending == ["origin/bot/run-2026-11-02 (closed)"]

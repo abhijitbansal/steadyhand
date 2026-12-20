@@ -13,7 +13,8 @@ from pathlib import Path
 
 EXIT_PRIVATE, EXIT_NOT_PRIVATE = 0, 1
 GH_TIMEOUT_SECONDS = 15
-PRIVATE_REPO_STEPS = "gh repo create <name> --private --source . --push"
+# set-default makes a bare `gh pr create` ask your repository, not the template kept as `upstream`
+PRIVATE_REPO_STEPS = "gh repo create <name> --private --source . --push, then gh repo set-default <you>/<name>"
 FROM_TEMPLATE_STEPS = f"git remote rename origin upstream, then {PRIVATE_REPO_STEPS}"
 _WORDS = {"PRIVATE": "private", "INTERNAL": "private", "PUBLIC": "public"}
 
@@ -25,6 +26,19 @@ def origin_slug(url: str) -> str | None:
     """`owner/name` of a GitHub remote URL (https, ssh or scp-style), or None for any other host."""
     match = _GITHUB_SLUG.search(url.strip())
     return f"{match.group(1)}/{match.group(2)}" if match else None
+
+
+def origin_repo_args(repo: Path | None, run=subprocess.run) -> list[str]:
+    """`["--repo", "owner/name"]` for this copy's `origin`, or `[]` when origin is missing or not a GitHub remote.
+
+    A copy keeps the public template as `upstream` and its own private repository as `origin`; a `gh` call without `--repo` then
+    resolves to `upstream` (or refuses with "multiple remotes"). Every `gh` call about "this repo" appends these arguments."""
+    try:
+        done = run(["git", "remote", "get-url", "origin"], cwd=repo, capture_output=True, text=True, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return []
+    slug = origin_slug(done.stdout) if done.returncode == 0 else None
+    return ["--repo", slug] if slug else []
 
 
 def visibility(repo: Path, run=subprocess.run) -> str:

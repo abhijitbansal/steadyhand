@@ -41,11 +41,12 @@ def _slug(topic: str) -> str:
 def gh_bot_state(branch: str, repo: Path | None = None) -> str:
     """`merged`, `open`, `closed` or `unknown` for the newest PR whose head is `branch` (name without `origin/`).
 
-    gh runs inside `repo` (it infers the GitHub repository from that checkout's remote). Any gh failure is `unknown`, never `open`."""
+    gh runs inside `repo` and names origin's repository with `--repo`: without it gh prefers an `upstream` remote, the public template.
+    Any gh failure is `unknown`, never `open`."""
     if not shutil.which("gh"):
         return "unknown"
     try:
-        done = subprocess.run(["gh", "pr", "list", "--state", "all", "--head", branch, "--limit", "1", "--json", "state"],
+        done = subprocess.run(["gh", "pr", "list", "--state", "all", "--head", branch, "--limit", "1", "--json", "state", *repo_cmd.origin_repo_args(repo)],
                               capture_output=True, text=True, timeout=GH_TIMEOUT_SECONDS, check=False, cwd=repo)
         if done.returncode != 0:
             return "unknown"

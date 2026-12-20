@@ -46,6 +46,33 @@ def test_gh_missing_or_failing_is_unknown(tmp_path):
     assert repo_cmd.visibility(tmp_path, run=fake_run(gh_raises=subprocess.TimeoutExpired("gh", 15))) == "unknown"
 
 
+@pytest.mark.parametrize(("url", "args"), [
+    ("git@github.com:someone/my-search.git\n", ["--repo", "someone/my-search"]),
+    ("https://github.com/someone/my-search\n", ["--repo", "someone/my-search"]),
+    ("https://gitlab.com/someone/my-search.git\n", []),
+    ("/Users/me/local/clone\n", []),
+])
+def test_origin_repo_args_name_origin_never_upstream(tmp_path, url, args):
+    """With an `upstream` (the public template) and an `origin` (the private copy), gh without --repo picks the template."""
+    calls = []
+
+    def run(argv, **kwargs):
+        calls.append(argv)
+        return subprocess.CompletedProcess(argv, 0, url, "")
+
+    assert repo_cmd.origin_repo_args(tmp_path, run=run) == args
+    assert calls == [["git", "remote", "get-url", "origin"]]
+
+
+def test_origin_repo_args_are_empty_without_an_origin_or_git(tmp_path):
+    assert repo_cmd.origin_repo_args(tmp_path, run=fake_run(origin_ok=False)) == []
+
+    def boom(argv, **kwargs):
+        raise FileNotFoundError("git")
+
+    assert repo_cmd.origin_repo_args(tmp_path, run=boom) == []
+
+
 @pytest.mark.parametrize(("word", "code"), [("private", 0), ("public", 1), ("no-remote", 1), ("unknown", 1)])
 def test_cli_prints_the_word_and_exits(tmp_path, monkeypatch, capsys, word, code):
     monkeypatch.setattr(repo_cmd, "visibility", lambda root: word)

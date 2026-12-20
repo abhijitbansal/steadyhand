@@ -1,218 +1,321 @@
 ---
 name: Steadyhand public showcase
-description: A deep blue-grey hammered pegboard hung with steel, brass, wood and rubber tools, labelled in ochre tape. A tool wall, not a pitch.
+description: A keynote stage for a careful tool. One lit paper window on an ink stage, stage-white type, and one amber that marks the places only the person decides.
 colors:
-  enamel: "#1c3a57"
-  enamel-deep: "#0b1826"
-  paint: "#e6e8e2"
-  zinc: "#c9ccc6"
-  ink: "#12151a"
-  oxblood: "#7f2a1c"
-  tape-ochre: "#c99a2e"
+  ink: "#05070a"
+  ink-raised: "#0b0e13"
+  graphite: "#14171d"
+  stage-white: "#f5f4ef"
+  stage-dim: "#a2a5ad"
+  ghost-ink: "#262b35"
+  amber: "#ffb547"
+  amber-ink: "#1d1406"
+  amber-wash: "#fff4e0"
+  amber-wash-ink: "#5c3b00"
+  paper: "#f7f5ef"
+  paper-ink: "#1d1c1a"
+  paper-muted: "#6e695f"
+  paper-line: "#e3ddd0"
+  paper-chip: "#ece7dc"
+  manager-blue: "#2d56b3"
+  manager-red: "#a3341f"
+  checked-green: "#2e8a4e"
 typography:
   display:
-    fontFamily: "'Big Shoulders Display', Impact, sans-serif"
-    fontSize: "clamp(62px, min(7vw, 12vh), 108px)"
-    fontWeight: 900
-    lineHeight: 0.88
-    letterSpacing: "normal"
+    fontFamily: "'Mona Sans Variable', system-ui, sans-serif"
+    fontSize: "clamp(46px, 7.4vw, 116px)"
+    fontWeight: 720
+    lineHeight: 0.94
+    letterSpacing: "-0.045em"
   headline:
-    fontFamily: "'Big Shoulders Display', Impact, sans-serif"
-    fontSize: "clamp(44px, 5.6vw, 92px)"
-    fontWeight: 900
-    lineHeight: 0.92
-    letterSpacing: "normal"
-  title:
-    fontFamily: "'Big Shoulders Display', Impact, sans-serif"
-    fontSize: "34px"
-    fontWeight: 900
+    fontFamily: "'Mona Sans Variable', system-ui, sans-serif"
+    fontSize: "clamp(38px, 5.4vw, 80px)"
+    fontWeight: 720
     lineHeight: 1
-    letterSpacing: "normal"
-  body:
-    fontFamily: "'Atkinson Hyperlegible', system-ui, sans-serif"
-    fontSize: "18px"
-    fontWeight: 400
-    lineHeight: 1.5
-    letterSpacing: "normal"
-  label:
-    fontFamily: "'Big Shoulders Display', Impact, sans-serif"
-    fontSize: "15px"
+    letterSpacing: "-0.04em"
+  caption-title:
+    fontFamily: "'Mona Sans Variable', system-ui, sans-serif"
+    fontSize: "clamp(30px, 4.2vw, 58px)"
     fontWeight: 700
     lineHeight: 1
-    letterSpacing: "0.06em"
-  code:
-    fontFamily: "ui-monospace, Menlo, monospace"
-    fontSize: "0.88em"
+    letterSpacing: "-0.035em"
+  never-line:
+    fontFamily: "'Mona Sans Variable', system-ui, sans-serif"
+    fontSize: "clamp(40px, 6.4vw, 96px)"
+    fontWeight: 740
+    lineHeight: 0.98
+    letterSpacing: "-0.045em"
+  lede:
+    fontFamily: "'Mona Sans Variable', system-ui, sans-serif"
+    fontSize: "clamp(18px, 1.5vw, 21px)"
     fontWeight: 400
-    lineHeight: 1.5
-    letterSpacing: "normal"
+    lineHeight: 1.55
+    letterSpacing: "-0.01em"
+  body:
+    fontFamily: "'Mona Sans Variable', system-ui, sans-serif"
+    fontSize: "18px"
+    fontWeight: 400
+    lineHeight: 1.55
+    letterSpacing: "-0.01em"
+  label:
+    fontFamily: "'Mona Sans Variable', system-ui, sans-serif"
+    fontSize: "13px"
+    fontWeight: 600
+    lineHeight: 1.4
+    letterSpacing: "-0.01em"
+  mono:
+    fontFamily: "ui-monospace, 'SF Mono', Menlo, Consolas, monospace"
+    fontSize: "15px"
+    fontWeight: 400
+    lineHeight: 1.75
+    letterSpacing: "0em"
+  manager-title:
+    fontFamily: "'Source Serif 4 Variable', Georgia, serif"
+    fontSize: "54px"
+    fontWeight: 700
+    lineHeight: 1.05
+    letterSpacing: "-0.02em"
+  manager-body:
+    fontFamily: "'Source Serif 4 Variable', Georgia, serif"
+    fontSize: "23px"
+    fontWeight: 400
+    lineHeight: 1.4
+    letterSpacing: "0em"
+  manager-score:
+    fontFamily: "'Source Serif 4 Variable', Georgia, serif"
+    fontSize: "150px"
+    fontWeight: 700
+    lineHeight: 1
+    letterSpacing: "-0.04em"
 rounded:
-  none: "0px"
+  sm: "6px"
+  md: "8px"
+  lg: "14px"
+  window: "16px"
+  xl: "20px"
+  panel: "28px"
+  pill: "999px"
 spacing:
-  peg: "40px"
-  gutter: "clamp(20px, 3.8vw, 60px)"
-  section: "clamp(72px, 8vw, 120px)"
-  row: "18px"
-  tape-gap: "8px"
+  hairline: "1px"
+  xs: "8px"
+  sm: "14px"
+  md: "26px"
+  lg: "56px"
+  gutter: "clamp(20px, 5vw, 72px)"
+  section: "clamp(96px, 14vw, 200px)"
+  nav-height: "52px"
 components:
-  tape-label:
-    backgroundColor: "{colors.tape-ochre}"
+  pill:
+    backgroundColor: "{colors.stage-white}"
     textColor: "{colors.ink}"
-    typography: "{typography.label}"
-    rounded: "{rounded.none}"
-    padding: "9px 12px 8px"
-  tape-label-pressed:
-    backgroundColor: "{colors.oxblood}"
-    textColor: "#ffffff"
-  tool-card:
-    backgroundColor: "{colors.paint}"
+    rounded: "{rounded.pill}"
+    padding: "0 26px"
+    height: "48px"
+  pill-small:
+    backgroundColor: "{colors.stage-white}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.none}"
-    padding: "18px 20px"
-  range-thumb:
-    backgroundColor: "{colors.oxblood}"
-    rounded: "{rounded.none}"
-    width: "26px"
-    height: "36px"
-  section-bench:
-    backgroundColor: "{colors.enamel-deep}"
-    textColor: "{colors.paint}"
-  section-status:
-    backgroundColor: "{colors.oxblood}"
-    textColor: "#ffffff"
+    rounded: "{rounded.pill}"
+    padding: "0 16px"
+    height: "34px"
+  topnav:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.stage-dim}"
+    height: "{spacing.nav-height}"
+  rail-chip:
+    textColor: "{colors.stage-dim}"
+    rounded: "{rounded.pill}"
+    padding: "5px 12px"
+  rail-chip-on:
+    backgroundColor: "{colors.stage-white}"
+    textColor: "{colors.ink}"
+  device-window:
+    backgroundColor: "{colors.paper}"
+    rounded: "{rounded.window}"
+  manager-card:
+    backgroundColor: "#ffffff"
+    textColor: "{colors.paper-ink}"
+    rounded: "{rounded.lg}"
+    padding: "16px 26px"
+  manager-button:
+    backgroundColor: "#ffffff"
+    textColor: "{colors.paper-ink}"
+    rounded: "{rounded.md}"
+    padding: "0 16px"
+    height: "38px"
+  manager-button-gate-lit:
+    backgroundColor: "{colors.amber-wash}"
+    textColor: "{colors.amber-wash-ink}"
+  amber-tag:
+    backgroundColor: "{colors.amber}"
+    textColor: "{colors.amber-ink}"
+    rounded: "{rounded.pill}"
+    padding: "8px 14px"
+  manager-chip:
+    backgroundColor: "{colors.paper-chip}"
+    textColor: "{colors.paper-muted}"
+    rounded: "{rounded.pill}"
+    padding: "4px 12px"
+  never-field:
+    backgroundColor: "{colors.amber}"
+    textColor: "{colors.amber-ink}"
+  graphite-card:
+    backgroundColor: "{colors.graphite}"
+    textColor: "{colors.stage-white}"
+    rounded: "{rounded.panel}"
+    padding: "24px 28px"
+  terminal:
+    backgroundColor: "{colors.ink-raised}"
+    textColor: "{colors.stage-white}"
+    rounded: "{rounded.xl}"
+    padding: "0 24px 22px"
+    typography: "{typography.mono}"
 ---
 
 # Design System: Steadyhand public showcase
 
-Scope: the public showcase in `pages/` only. The hosted case-study site (`site/`), the local manager (`local/`) and the extension (`extension/`) have their own tokens and do not follow this system.
-
 ## Overview
 
-**Creative North Star: "The Shadow Board"**
+**Creative North Star: "The Keynote Stage"**
 
-A workshop wall. A deep blue-grey hammered pegboard holds nine tools; each tool has a white painted outline, so a tool taken down leaves its shape behind. The page is that wall: the first screen is the board, and every lower section is another strip of the same board, with a peg-hole band along its top edge. Content is stated plainly, labelled in condensed industrial capitals, and handled rather than pitched. There is no score hero, no user count, no sign-up.
+One lit object on a black stage, one idea per scroll. The page is an ink-dark room (#05070a) with stage-white type set at presentation scale, and the only thing that is lit is the manager window: a warm paper screen that rises out of the dark, flattens, and plays one fictional job (Jordan Example applying to Acme AI) through find, score, tailor, apply and follow-up. Everything around it is quiet so the window can carry the proof.
 
-Density is moderate and physical. Surfaces are flat colour panels, square-cornered, with one hard offset shadow on the tool card. Colour is a committed blue-grey enamel broken by three other section grounds: deep blue, tape ochre, oxblood. Motion is small and mechanical: a tool lifts, a label nudges.
+Colour is a rule, not a mood. White and paper are what the tool did; amber is where a person decides. The never-list that follows the stage is not a card on the page but the page itself: one flat amber field held across the whole section, so the refusals read as the handover from tool to person. The guide, the one long read, leaves the stage for the manager's own paper while its head and nav stay ink.
+
+The build has no glow, no gradient headline, no blur and no illustration. The single soft light behind the window is a 7 percent white radial. Depth comes from stacking: panels slide up over one another inside the window, and a perspective tilt flattens as the window rises. It rejects the purple-glow AI-copilot launch page and any auto-apply pitch.
 
 **Key Characteristics:**
-- Pegboard grid is the structural motif: 40px pitch, dark peg holes on enamel.
-- One data source (`src/tools.js`) draws the 3D objects, the painted outlines, the flat fallback and the section marks. Shapes never diverge between them.
-- Uppercase condensed display for everything that is a label or heading; a hyperlegible humanist sans for reading.
-- Square corners everywhere in the UI. Rounded forms exist only inside tool silhouettes.
-- Rules are solid blocks in ink or translucent paint, never decorative gradients.
+- Ink ground, stage-white type, graphite panels; paper only inside the manager window and on the guide.
+- One amber, reserved for the person's side of the line: gates, the never-field, focus and selection.
+- Mona Sans at keynote scale with tight negative tracking; Source Serif 4 only inside the manager window.
+- The page is driven by one scroll loop: the stage is 1100svh tall and writes styles straight onto elements, with no CSS transitions on anything scroll-driven.
+- Depth by stacked layers and one tilt, never backdrop blur.
+- Sentence case on the stage and in headings; small uppercase appears only on the manager's reason tags and the guide's table heads.
 
 ## Colors
 
-A committed palette of one blue-grey enamel, three further section grounds, and a near-white paint for outlines and panels.
+A near-black stage, a bone-white voice, one amber, and a second palette of warm paper that lives only inside the manager window and the guide.
 
 ### Primary
-- **Hammered Enamel** (`{colors.enamel}`): the board, hero ground, painted-surface base, and the favicon ground. Peg holes are drawn in Enamel Deep.
-- **Tape Ochre** (`{colors.tape-ochre}`): tape labels, the focus ring, the selected-tool outline, and the whole "How much" section ground.
+- **Stage White** (#f5f4ef): page type, the primary pill and the active rail chip. White means the agent did it or the page is speaking.
+- **Gate Amber** (#ffb547): the lit gate button ring, the "you press it" tag, the Submit ring, the never-field, the closing apron, the focus ring and text selection. It means a decision only the person makes.
 
 ### Secondary
-- **Oxblood** (`{colors.oxblood}`): pressed tape, slider thumb, the "Where it stands" section ground.
+- **Manager Blue** (#2d56b3): the manager's own accent. It marks the current nav tab, trace lines from resume to fact sheet, pursue chips and the current timeline step. Never used on the stage chrome.
+- **Manager Red** (#a3341f): gaps and warnings inside the manager (a stat count, the "gap" reason tag).
+- **Checked Green** (#2e8a4e): done dots in checklists and the apply side panel, and the manager's done states; the terminal's ok mark uses a lighter green (#7fd18f) of its own.
 
 ### Neutral
-- **Enamel Deep** (`{colors.enamel-deep}`): peg holes, the card's offset shadow, the "Open it up" ground, video letterbox.
-- **Outline Paint** (`{colors.paint}`): text on blue, painted tool outlines, the tool card ground.
-- **Galvanised Zinc** (`{colors.zinc}`): page ground behind everything that is not a section.
-- **Shop Ink** (`{colors.ink}`): all text on light grounds, tape text, rules on ochre and paper.
+- **Ink** (#05070a): the stage ground, the nav, the page background.
+- **Ink Raised** (#0b0e13): the beta bar and the terminal body.
+- **Graphite** (#14171d): trees, step cards and code chips on the dark pages.
+- **Stage Dim** (#a2a5ad): secondary type on ink: subheads, nav links, captions, body under headlines.
+- **Ghost Ink** (#262b35): the giant footer wordmark, barely above the ground.
+- **Paper** (#f7f5ef), **Paper Ink** (#1d1c1a), **Paper Muted** (#6e695f), **Paper Line** (#e3ddd0), **Paper Chip** (#ece7dc): the manager window and the guide's reading surface. Paper carries a dot grid (22px pitch, 13 percent ink) inside the window panels.
+- **Amber Ink** (#1d1406): type and rules on amber. **Amber Wash** (#fff4e0) with **Amber Wash Ink** (#5c3b00): a lit gate button and the apply panel's stop box, inside paper.
 
 ### Named Rules
-**The Four Grounds Rule.** Each content section takes one ground: enamel (hero), deep enamel, tape ochre, or oxblood. Text is Paint on blue and Ink on ochre; white on oxblood. Do not tint a ground to a fifth colour.
-**The Tape Is Interactive Rule.** Ochre with ink caps means "press this" (tool selectors, the home label). Ochre as a section ground or focus ring is allowed; ochre as plain emphasis text is not.
+**The Person's Side Rule.** Amber appears where a person acts or is protected: a gate, a refusal, a focus ring. A control that the tool operates stays white or paper. If a new element wants amber for emphasis alone, it does not get it.
+**The One Lit Object Rule.** Only the manager window is light on the stage pages. Nothing else on an ink page may be a white or paper field larger than a pill.
+**The Two Palettes Rule.** The stage pages speak in ink, white and amber. The manager window speaks in paper, serif, blue and red. Do not cross them: no blue on the stage, no amber-on-ink decoration inside the window apart from the gate.
 
 ## Typography
 
-**Display Font:** Big Shoulders Display (Impact, sans-serif fallback), weights 700 and 900
-**Body Font:** Atkinson Hyperlegible (system-ui fallback), weights 400 and 700
-**Label/Mono Font:** the display face for labels; the system monospace stack for file paths and commands
+**Display and Body Font:** Mona Sans Variable (system-ui, sans-serif). A grotesque set heavy and tight for keynote scale, light and open in body copy.
+**Manager Font:** Source Serif 4 Variable (Georgia, serif). Used only for the window's titles, company names, scores and ledes, so the screen reads as a document, not a dashboard.
+**Mono:** the system monospace stack, for commands, file names, the file tree and the trace tags inside the manager.
 
-**Character:** A stamped industrial condensed face against a deliberately legible reading face. The display carries the signage; Atkinson carries every sentence a visitor must read and act on.
+**Character:** Large, tight, white-on-black headlines that land one claim at a time; a calm serif inside the lit window. Display weights sit between 700 and 740, never at the extremes.
 
 ### Hierarchy
-- **Display** (900, clamp(62px, min(7vw, 12vh), 108px), 0.88): the hero headline only; uppercase. 62px fixed on narrow screens.
-- **Headline** (900, clamp(44px, 5.6vw, 92px), 0.92): section titles; uppercase.
-- **Title** (900, 34px, 1): the tool name in the card; uppercase. Stop labels use 44px and rule names clamp(26px, 2.6vw, 38px), same face and case.
-- **Body** (400, 18px, 1.5): running text. Intros 20px, max-width 36em; notes 15px, 50em; card text 15 to 16px.
-- **Label** (700, 15px to 19px, letter-spacing .04em to .08em, uppercase): tape, nav links, card terms, slider ticks, table headers.
-- **Code** (mono, .88em): paths and commands, wrapped with `overflow-wrap:anywhere` on small screens.
+- **Display** (720, clamp 46px to 116px, 0.94, -0.045em): the hero headline, two lines, centred.
+- **Headline** (720, clamp 38px to 80px, 1.0, -0.04em): section titles below the stage.
+- **Caption Title** (700, clamp 30px to 58px, 1.0, -0.035em): the one-line claim for each chapter of the stage.
+- **Never Line** (740, clamp 40px to 96px, 0.98, -0.045em): each refusal on the amber field. The closing line on the apron uses the same face at 7vw.
+- **Lede and Body** (400, 18px to 21px, 1.55, -0.01em): body capped near 40em; captions use 16px to 19px in Stage Dim.
+- **Label** (600, 12px to 14px): the chapter rail, the beta bar, chips and the footer row.
+- **Manager Title** (serif 700, 54px, 1.05) and **Manager Score** (serif 700, 150px, tabular figures): drawn on a 1280 by 800 canvas, then scaled with the window.
+- **Mono** (15px, 1.75 to 1.9): the file tree, terminal and code chips; 11.5px to 14px in the manager and on phones.
 
 ### Named Rules
-**The Stamped Caps Rule.** Anything set in the display face is uppercase. Sentences, descriptions and notes are never display.
-**The Plain Sentence Rule.** Body copy states what a part does and what it needs, in sentence case, without superlatives.
+**The Keynote Scale Rule.** Headlines are fluid with the viewport (vw clamps) and negatively tracked between -0.035em and -0.045em; body is never tracked tighter than -0.01em.
+**The Serif Stays Inside Rule.** Source Serif 4 belongs to the manager window. The page around it never sets serif.
 
 ## Layout
 
-A full-viewport hero (`min-height:100svh`), then stacked full-width sections. Horizontal gutter is `clamp(20px, 3.8vw, 60px)`; vertical section padding `clamp(72px, 8vw, 120px)`. The hero is a left column (about 37vw, max 620px) of headline, lede and tool card over a board that extends right; tape selectors run along the base. The board is drawn in a 1600 by 900 space and fitted by contain, so no tool crops on any aspect.
+A single centred column of 1180px with a fluid gutter (clamp 20px to 72px) and one section rhythm (clamp 96px to 200px) above each major section. The first section is not a hero plus content but a pinned stage: a 1100svh scroll track with a 100svh sticky pin that holds the hero copy, the chapter captions, the device window, the chapter rail and the closing apron. Below it, sections run as single idea blocks: a two-column files grid (tree and terminal), a two-column definition map, two film frames at 16:9, and numbered start steps in a three-part grid.
 
-Below 900px the 3D canvas is removed. The flat SVG board (cropped to the tool region) takes its place, between headline and selectors, at 58vw height. Grids collapse to one column and the table becomes stacked rows. Under 820px height on wide screens the lede is hidden to keep the card in the first viewport.
+The manager window is drawn at a logical 1280 by 800 (640 by 960 on screens under 760px, with its own stacked narrow layout) and scaled by measurement to fit the room left under the tallest caption and above the rail. The guide is a 220px sticky table of contents beside a reading column, a light surface under an ink head.
 
-Section content is capped to about 1100px and, on wide screens, narrowed by 28vw to leave room for the painted section mark at the right (hidden below 1180px). The "How much" grid is 5fr to 7fr. Rhythm is generous between sections and tight inside lists (14 to 18px row padding).
+Breakpoints actually used: 1100px (guide flow lanes to two columns), 900px (nav links hide, two-column grids collapse, never rows stack), 899px (guide stacks), 760px (stage goes narrow, rail and captions tighten, window URL and note hide). Spacing inside the manager is plain pixel steps: 8, 12, 14, 18, 22, 26, 30, 34, 56.
 
 ## Elevation & Depth
 
-Flat by default, with the board as the one physical scene. In the DOM there are no blurred shadows. Depth is carried by the 3D board (a real directional light with soft cast shadows; a selected tool lifts toward the viewer), one hard offset shadow under the tool card (`box-shadow: 6px 6px 0` in Enamel Deep), and a 1px darker underline shadow under tape (`0 1px 0 #0005`).
+Depth is by stacked layers and a single tilt. There is no backdrop blur and no text shadow. Inside the manager, each chapter's panel is a full-bleed layer that slides up over the previous one (translate only, z-index by chapter), so a screen change reads as a page laid on top. The window itself rises from the lower edge with a 26 degree tilt (18 on phones) that flattens to zero under 1600px perspective, then steps back at the close.
+
+Shadows are few and soft. The window carries one ambient lift; the follow-up mail card carries a lighter one. Gate buttons and Submit grow a flat ring instead of a shadow, and the ring size is driven by scroll. Digits in the score arrive on a reel: a stacked column of numerals that moves by whole rows, so a changing value is a change of depth.
+
+**Shadow Vocabulary:**
+- **Window lift** (`0 0 0 1px rgba(255,255,255,0.09), 0 40px 120px -30px rgba(0,0,0,0.9), 0 18px 40px -20px rgba(0,0,0,0.7)`): the manager window on the stage.
+- **Mail lift** (`0 24px 50px -28px rgba(0,0,0,0.35)`): the follow-up card inside the window.
+- **Gate ring** (`0 0 0 calc(var(--ring) * 4px)` in 55 percent amber; 6px at 60 percent on Submit): the lit gate.
+- **Stage light** (radial-gradient, 7 percent stage-white to transparent at 72 percent, 120vw by 90vh): the one light behind the window.
 
 ### Named Rules
-**The Cast Shadow Rule.** Shadows are either the 3D scene's own light or a hard, zero-blur offset in Enamel Deep. No soft box-shadow glows on interface elements.
+**The Stack, Not Blur Rule.** A layer is separated from its neighbour by position, tilt or a hairline, not by backdrop blur or a frosted fill.
+**The Ring Is the Gate Rule.** A gate announces itself with an amber ring that grows with scroll. No pulse, no glow animation.
 
 ## Shapes
 
-Square. Radius is 0 on cards, tape, the slider thumb and tracks. Curves live only inside tool silhouettes (shear bows, lens ring, padlock shackle). Section edges are cut, not rounded; the top of every section carries a 40px peg-hole band. Rules are solid blocks: 2px translucent paint on the table, 3px ink between rule items, an 8px ink slider track.
-
-Lower sections carry a single-tone painted outline (stroke 4, opacity .5) of the matching tool: spanner for "Open it up", padlock for "What it will not do", clipboard for "Where it stands".
+Rounded, soft, never sharp. Pills (999px) for actions, tags, chips and the chapter rail; 28px for large dark cards (tree, film frames, step cards); 20px for the terminal; 16px for the window; 14px for manager cards and tables; 8px for manager buttons and form fields; 6px for list-row hits and focus rings. Borders are 1px hairlines: 10 percent stage-white on ink, Paper Line on paper. Rows are separated by a hairline on top, not by boxes. The window's screen is clipped to the window's rounding.
 
 ## Components
 
-### Tape labels (buttons and nav home)
-- **Shape:** square cut, no radius.
-- **Default:** Tape Ochre ground, Ink caps, display 700 at 18px, .06em tracking, padding 9px 12px 8px, hairline shadow below.
-- **Hover / Active:** rises 2px on hover, presses 1px on active (transform .16s ease-out).
-- **Pressed (selected tool):** Oxblood ground, white text.
-- **Focus:** 3px Tape Ochre outline, 2px offset.
+### Buttons
+**The pill.** Stage White on ink, Ink type, 650 weight, 48px high with 26px side padding (34px high, 16px padding in the nav). Hover lifts 1px to pure white, press settles to 98 percent scale; 250ms with the page's ease-out. Secondary action is a text link with a 1px underline that appears on hover (Stage White, 550). Focus is a 3px amber outline at 3px offset.
 
-### Tool card
-- Paint ground, Ink text, 18px 20px padding, square, hard 6px offset shadow in Enamel Deep.
-- Head row: tool name (Title) left, object noun (label, grey) right. Then one sentence of what it does, then a "Needs / Change it" definition list in 15px with the change path in code.
-- Announces changes politely (`aria-live`).
-- Every text slot reserves the height of its longest tool (invisible copies in one grid cell), so choosing a tool moves nothing. A shorter tool leaves space inside the card.
+### Chapter rail
+A pill-shaped capsule centred at the foot of the stage: five labels in Stage Dim, past chapters in Stage White, the current chapter as a filled white pill. It fades in when the window settles and out at the close.
 
-### Film credit
-- Under each film, a tape label "Made with make-motion" links to the Portable Artifacts page, followed by one 15px sentence.
+### Manager window
+The one lit object. A 38px dark title bar with three grey dots and a muted URL pill over a paper screen with a 22px dot grid. Inside: a 64px nav with a serif wordmark and the current tab underlined in Manager Blue; white cards on 14px rounding with Paper Line borders; chips in Paper Chip; buttons 38px high on 8px rounding.
 
-### Share image
-- `public/og-image.jpg`, 1200x630, is a capture of the real hero, not separate artwork: a 1200x630 viewport at 2x, the guard tool selected, then downsampled. Beta bar, lede, card, tape row and nav links hidden; the home label reads "Steadyhand"; headline 96px. Retake it when the board or headline changes.
-- The home label says "Steadyhand" here because preview text and image should match; link titles use title case.
+### Gates
+A gate is a normal manager button until its chapter reaches it, then it takes Amber Wash fill, Amber Wash Ink type, an amber border and a ring that grows to 4px (Submit: 6px) as scroll advances. An amber pill tag ("you press it") sits beside it, placed right, else left, else below by measurement. The agent never presses; the camera pushes in on Submit and stops.
 
-### Tool board (signature)
-- Nine tools, each a set of parts (brushed steel, aluminium, brass, wood, black rubber, hardboard, paper, a green vial) extruded from the same outline paths; thickness 1 to 26 units.
-- Resting: hung on a steel hook, painted white outline beneath. Hover lifts a little; selection lifts toward the camera, tilts and swings aside, leaving the outline. Pointer parallax is small; reduced motion removes parallax and settles instantly.
-- Fallback: the same outlines as filled Paint shapes on a CSS peg grid; the selected tool becomes a 5px Tape Ochre outline with no fill.
+### Score reels (signature)
+The score is a two-digit serif number at 150px made of two stacked columns of numerals in an overflow-hidden window. The ones column is 85 rows (eight full turns plus four) and the tens column 9 rows; scroll moves each column by whole em rows, easing from 0 to 84. Tabular figures keep the width fixed.
 
-### Range slider ("How much")
-- Ink 8px track, Oxblood square thumb (26 by 36, 3px ink border), ticks in label type below. The mini board beside it fills tools solid Paint as they join (fill and opacity .22s ease-out) and leaves the rest as outlines.
+### Cards and lists
+Dark pages use graphite cards (28px, 1px hairline, 24px to 30px padding) with ink code chips inside; the manager uses white cards with Paper Line rules. Candidate and job rows are a four-column grid (220px, flexible, score, actions) with a 16px by 26px padding.
 
-### Table ("Open it up")
-- Left-aligned, 2px translucent-paint row rules, uppercase label header, 52% first column; below 900px each row stacks and the header hides.
+### The never-field (signature)
+One flat amber section with Amber Ink type. Each refusal is a Never Line beside a plain explanation, on a two-column grid with a hairline above. Rows rest at 22 percent opacity and rise to full ink as they cross 55 percent of the viewport height. The amber field rises as the closing apron of the stage and continues unbroken into this section.
 
-### Rule list ("What it will not do")
-- Ordered list without markers. Each row: a display heading naming the refusal on the left, one plain sentence on the right, 3px ink rule above, 18px row padding.
+### Terminal and tree
+The terminal is Ink Raised at 20px rounding with a 40px bar of three grey dots, an amber prompt marker, green ok marks and a dim sans reply line. The file tree is graphite at 28px with mono at 15px, comments in a dimmer grey that drop out on phones.
+
+### Footer wordmark (signature)
+"Steadyhand" set in Ghost Ink at weight 760 and -0.055em, sized by measurement so it spans the container exactly, under a hairline and a row of small links.
+
+### Guide
+A reading surface in Paper with Paper Ink type. Links are Manager Blue at 600 weight with offset underlines; tables are hairline rows with small uppercase column heads; code blocks are Ink panels at 14px rounding. The four-lane publishing figure is a dark panel with a 1px grid of lanes.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** draw every new object from the same outline source as the tools, so outline, 3D form and fallback agree.
-- **Do** keep each section on one of the four grounds and set text to match it.
-- **Do** keep the focus ring 3px with a 2px offset; on ochre grounds confirm it still reads.
-- **Do** keep a peg-hole band along the top of any new section.
-- **Do** keep body at 18px or above (small notes 15px) and intro measure near 36em.
-- **Do** honour `prefers-reduced-motion` for smooth scroll and board parallax.
+- **Do** keep amber (#ffb547) to gates, refusals, focus and selection; set type on it in Amber Ink (#1d1406).
+- **Do** use Stage White (#f5f4ef) on Ink (#05070a) for page type and Stage Dim (#a2a5ad) for secondary type.
+- **Do** write scroll-driven motion as progress windows in the shared loop (range, smoothstep, ease-out cubic) and set styles directly; keep CSS transitions to hover, focus and reveals (200ms to 300ms hover, 800ms reveal with 70ms per step of delay).
+- **Do** use the 999px pill for actions and tags and the 28px radius for large dark cards.
+- **Do** ensure every moving element has a resting state that reads without script: reveals are hidden only once the script has run, and reduced motion shows them at once.
+- **Do** keep manager content fictional and consistent: Jordan Example, Acme AI at 84, Brightline at 78, Northwind at 66.
+- **Do** keep manager proof in paper, serif and blue; keep stage chrome in ink, sans and white.
 
 ### Don't:
-- **Don't** add a score hero, user counts, testimonials, pricing or a sign-up button; the stance is show, not sell.
-- **Don't** use rounded corners on interface boxes, buttons or thumbs.
-- **Don't** put soft blurred shadows or gradients on interface elements; hard offset or the 3D light only.
-- **Don't** set sentences in the display face, or display text in lowercase.
-- **Don't** import tokens from `site/`, `local/` or `extension/`, or describe this system as shared with them.
-- **Don't** put any real name, employer or personal detail in copy or film; the example workspace is fictional.
+- **Don't** use amber for decoration, a second accent or a hover state.
+- **Don't** add backdrop blur, frosted panels, gradient text, glows or a purple tint; the one allowed light is the 7 percent radial behind the window.
+- **Don't** set serif or paper fields outside the manager window and the guide.
+- **Don't** use CSS transitions on anything driven by scroll, or let a scroll effect be the only way to read content.
+- **Don't** reach for an icon font, glyph icons or illustration; the page is type, hairlines and the window.
+- **Don't** pulse or loop a gate; it lights once, with the scroll, and stays lit.
+- **Don't** center body copy in long blocks; centre only the hero, captions and the closing line.

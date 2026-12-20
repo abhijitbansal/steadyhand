@@ -1,115 +1,535 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-03T00:00:00Z",
+  "generatedAt": "2026-12-20T04:02:48Z",
   "title": "Design System: Steadyhand public showcase",
   "extensions": {
     "colorMeta": {
-      "enamel": { "role": "primary", "displayName": "Hammered Enamel", "canonical": "#1c3a57", "tonalRamp": ["#030d22", "#0b1826", "#142a40", "#1c3a57", "#3a62b3", "#6d8bc8", "#a3b6dd", "#dbe3f2"] },
-      "tape-ochre": { "role": "primary", "displayName": "Tape Ochre", "canonical": "#c99a2e", "tonalRamp": ["#3d3004", "#6e5808", "#a08000", "#c9a010", "#c99a2e", "#f6d24f", "#f9e38f", "#fcf3cf"] },
-      "oxblood": { "role": "secondary", "displayName": "Oxblood", "canonical": "#7f2a1c", "tonalRamp": ["#2b0a06", "#5a140c", "#8b1f12", "#7f2a1c", "#d95a49", "#e68c80", "#f0b9b1", "#f9e3e0"] },
-      "enamel-deep": { "role": "neutral", "displayName": "Enamel Deep", "canonical": "#0b1826", "tonalRamp": ["#010510", "#030d22", "#0b1826", "#142a40", "#2a4a8c", "#5a77ad", "#98abcd", "#d4dcec"] },
-      "paint": { "role": "neutral", "displayName": "Outline Paint", "canonical": "#e6e8e2", "tonalRamp": ["#2c2d2a", "#575853", "#82837d", "#adaea8", "#c9ccc6", "#e4e6e1", "#e6e8e2", "#fbfcfa"] },
-      "zinc": { "role": "neutral", "displayName": "Galvanised Zinc", "canonical": "#c9ccc6", "tonalRamp": ["#2c2d2a", "#575853", "#82837d", "#adaea8", "#c9ccc6", "#e4e6e1", "#f0f2ee", "#fafbf9"] },
-      "ink": { "role": "neutral", "displayName": "Shop Ink", "canonical": "#12151a", "tonalRamp": ["#12151a", "#2a2e37", "#454a55", "#646a76", "#868b96", "#aaaeb7", "#cfd1d6", "#eceef0"] }
+      "ink": {
+        "role": "neutral",
+        "displayName": "Stage Ink",
+        "canonical": "#05070a",
+        "tonalRamp": [
+          "#090b0e",
+          "#26292d",
+          "#4a4d52",
+          "#71757a",
+          "#95999e",
+          "#b7bbc0",
+          "#d4d8dc",
+          "#eceff3"
+        ]
+      },
+      "ink-raised": {
+        "role": "neutral",
+        "displayName": "Raised Ink",
+        "canonical": "#0b0e13",
+        "tonalRamp": [
+          "#090b0f",
+          "#26292e",
+          "#494d54",
+          "#71757c",
+          "#9498a0",
+          "#b6bbc2",
+          "#d4d8de",
+          "#ebeff4"
+        ]
+      },
+      "graphite": {
+        "role": "neutral",
+        "displayName": "Graphite",
+        "canonical": "#14171d",
+        "tonalRamp": [
+          "#090b0f",
+          "#26292f",
+          "#494d54",
+          "#71757c",
+          "#9498a0",
+          "#b7bbc3",
+          "#d4d7df",
+          "#ebeef5"
+        ]
+      },
+      "stage-white": {
+        "role": "primary",
+        "displayName": "Stage White",
+        "canonical": "#f5f4ef",
+        "tonalRamp": [
+          "#0c0b09",
+          "#2a2926",
+          "#4e4d49",
+          "#757470",
+          "#999894",
+          "#bbbbb6",
+          "#d8d7d4",
+          "#efeeeb"
+        ]
+      },
+      "stage-dim": {
+        "role": "neutral",
+        "displayName": "Stage Dim",
+        "canonical": "#a2a5ad",
+        "tonalRamp": [
+          "#0a0b0f",
+          "#27292e",
+          "#4a4d54",
+          "#71747c",
+          "#9598a0",
+          "#b7bac2",
+          "#d5d7de",
+          "#eceef4"
+        ]
+      },
+      "ghost-ink": {
+        "role": "neutral",
+        "displayName": "Ghost Ink",
+        "canonical": "#262b35",
+        "tonalRamp": [
+          "#080b11",
+          "#242932",
+          "#484d58",
+          "#6f7580",
+          "#9298a5",
+          "#b5bbc7",
+          "#d2d8e2",
+          "#eaeff8"
+        ]
+      },
+      "amber": {
+        "role": "primary",
+        "displayName": "Gate Amber",
+        "canonical": "#ffb547",
+        "tonalRamp": [
+          "#220000",
+          "#4d1400",
+          "#7b3900",
+          "#a7630a",
+          "#ce8700",
+          "#f0ab46",
+          "#ffcb7a",
+          "#ffe49f"
+        ]
+      },
+      "amber-ink": {
+        "role": "neutral",
+        "displayName": "Amber Ink",
+        "canonical": "#1d1406",
+        "tonalRamp": [
+          "#100a03",
+          "#30271a",
+          "#564b3b",
+          "#7e7362",
+          "#a2968a",
+          "#c4b9a7",
+          "#e0d6c7",
+          "#f6ede0"
+        ]
+      },
+      "amber-wash": {
+        "role": "tertiary",
+        "displayName": "Amber Wash",
+        "canonical": "#fff4e0",
+        "tonalRamp": [
+          "#0f0a03",
+          "#2f281a",
+          "#554c3b",
+          "#7d7362",
+          "#a1978a",
+          "#c3b9a7",
+          "#dfd6c7",
+          "#f5eee0"
+        ]
+      },
+      "amber-wash-ink": {
+        "role": "tertiary",
+        "displayName": "Amber Wash Ink",
+        "canonical": "#5c3b00",
+        "tonalRamp": [
+          "#180600",
+          "#3d2200",
+          "#67450f",
+          "#916d3b",
+          "#b6915f",
+          "#d8b484",
+          "#f2d2a8",
+          "#ffeac5"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Manager Paper",
+        "canonical": "#f7f5ef",
+        "tonalRamp": [
+          "#0c0b08",
+          "#2a2925",
+          "#4f4d48",
+          "#76746f",
+          "#9a9893",
+          "#bcbab5",
+          "#d9d7d3",
+          "#f0eeea"
+        ]
+      },
+      "paper-ink": {
+        "role": "neutral",
+        "displayName": "Paper Ink",
+        "canonical": "#1d1c1a",
+        "tonalRamp": [
+          "#0c0b0a",
+          "#2a2927",
+          "#4e4d4b",
+          "#757472",
+          "#999895",
+          "#bcbab8",
+          "#d8d7d5",
+          "#efeeec"
+        ]
+      },
+      "paper-muted": {
+        "role": "neutral",
+        "displayName": "Paper Muted",
+        "canonical": "#6e695f",
+        "tonalRamp": [
+          "#0d0b06",
+          "#2c2821",
+          "#514d43",
+          "#79746a",
+          "#9d988d",
+          "#bfbab0",
+          "#dbd7ce",
+          "#f2eee6"
+        ]
+      },
+      "paper-line": {
+        "role": "neutral",
+        "displayName": "Paper Line",
+        "canonical": "#e3ddd0",
+        "tonalRamp": [
+          "#0e0b06",
+          "#2d2820",
+          "#524d42",
+          "#797468",
+          "#9d988c",
+          "#bfbaae",
+          "#dcd7cd",
+          "#f2eee5"
+        ]
+      },
+      "paper-chip": {
+        "role": "neutral",
+        "displayName": "Paper Chip",
+        "canonical": "#ece7dc",
+        "tonalRamp": [
+          "#0d0b06",
+          "#2c2921",
+          "#514d44",
+          "#78746a",
+          "#9c988e",
+          "#bfbab0",
+          "#dbd7ce",
+          "#f2eee6"
+        ]
+      },
+      "manager-blue": {
+        "role": "secondary",
+        "displayName": "Manager Blue",
+        "canonical": "#2d56b3",
+        "tonalRamp": [
+          "#000038",
+          "#021d6c",
+          "#1e45a0",
+          "#436fce",
+          "#6694f7",
+          "#8ab8ff",
+          "#add7ff",
+          "#c9eeff"
+        ]
+      },
+      "manager-red": {
+        "role": "secondary",
+        "displayName": "Manager Red",
+        "canonical": "#a3341f",
+        "tonalRamp": [
+          "#2a0000",
+          "#5a0000",
+          "#8d1d06",
+          "#bc4b36",
+          "#e6715a",
+          "#ff967f",
+          "#ffbaa4",
+          "#ffd5c1"
+        ]
+      },
+      "checked-green": {
+        "role": "secondary",
+        "displayName": "Checked Green",
+        "canonical": "#2e8a4e",
+        "tonalRamp": [
+          "#001400",
+          "#003704",
+          "#005f26",
+          "#2d894d",
+          "#55ae70",
+          "#7ed094",
+          "#a5ebb6",
+          "#c3ffd1"
+        ]
+      }
     },
     "typographyMeta": {
-      "display": { "displayName": "Display", "purpose": "Hero headline only; uppercase." },
-      "headline": { "displayName": "Headline", "purpose": "Section titles; uppercase." },
-      "title": { "displayName": "Title", "purpose": "Tool name in the card; stop labels use 44px and rule names clamp(26px, 2.6vw, 38px), same face." },
-      "body": { "displayName": "Body", "purpose": "Running text, 36em measure for intros." },
-      "label": { "displayName": "Label", "purpose": "Tape, nav, card terms, ticks, table headers; uppercase." },
-      "code": { "displayName": "Code", "purpose": "File paths and commands." }
+      "display": {
+        "displayName": "Display",
+        "purpose": "Hero headline, two centred lines."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section titles below the stage."
+      },
+      "caption-title": {
+        "displayName": "Caption Title",
+        "purpose": "One-line claim for each chapter of the stage."
+      },
+      "never-line": {
+        "displayName": "Never Line",
+        "purpose": "Each refusal on the amber field; also the closing line."
+      },
+      "lede": {
+        "displayName": "Lede",
+        "purpose": "Intro paragraphs under a headline."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Page body copy."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Rail, chips, beta bar and footer row."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Commands, file names, tree and terminal."
+      },
+      "manager-title": {
+        "displayName": "Manager Title",
+        "purpose": "Page title inside the manager window."
+      },
+      "manager-body": {
+        "displayName": "Manager Body",
+        "purpose": "Serif lede and rows inside the manager window."
+      },
+      "manager-score": {
+        "displayName": "Manager Score",
+        "purpose": "The two-digit score on reels."
+      }
     },
     "shadows": [
-      { "name": "card-offset", "value": "6px 6px 0 #0b1826", "purpose": "Hard offset under the tool card." },
-      { "name": "tape-edge", "value": "0 1px 0 #0005", "purpose": "Hairline under tape labels." }
+      {
+        "name": "window-lift",
+        "value": "0 0 0 1px rgba(255,255,255,0.09), 0 40px 120px -30px rgba(0,0,0,0.9), 0 18px 40px -20px rgba(0,0,0,0.7)",
+        "purpose": "The one lift under the manager window on the stage."
+      },
+      {
+        "name": "mail-lift",
+        "value": "0 24px 50px -28px rgba(0,0,0,0.35)",
+        "purpose": "Follow-up mail card inside the window."
+      },
+      {
+        "name": "gate-ring",
+        "value": "0 0 0 calc(var(--ring) * 4px) color-mix(in srgb, #ffb547 55%, transparent)",
+        "purpose": "Flat amber ring on a lit gate; 6px at 60 percent on Submit. Ring size follows scroll."
+      },
+      {
+        "name": "stage-light",
+        "value": "radial-gradient(closest-side, rgba(245,244,239,0.07), transparent 72%)",
+        "purpose": "The one soft light behind the window (120vw by 90vh)."
+      }
     ],
     "motion": [
-      { "name": "tape-press", "value": "transform .16s ease-out", "purpose": "Tape rises 2px on hover, presses 1px on active." },
-      { "name": "mini-fill", "value": "fill .22s ease-out, opacity .22s ease-out", "purpose": "Tools fill as parts are added on the slider." },
-      { "name": "board-lift", "value": "lerp factor .12 per frame (1 under reduced motion)", "purpose": "Selected tool lifts, tilts and swings aside; parallax follows pointer." },
-      { "name": "scroll", "value": "smooth; auto under prefers-reduced-motion", "purpose": "Anchor navigation." }
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Pill hover and press, rail chips, reveals."
+      },
+      {
+        "name": "reveal",
+        "value": "800ms ease-out, delay 70ms per step",
+        "purpose": "Sections below the stage rise 26px and fade in once; hidden only after script runs; off under reduced motion."
+      },
+      {
+        "name": "hover",
+        "value": "200ms to 300ms",
+        "purpose": "Link colour, border, rail chip and row-hit fills."
+      },
+      {
+        "name": "scroll-curves",
+        "value": "easeOutCubic, easeInOutCubic, smoothstep over range(p, a, b)",
+        "purpose": "All stage choreography: styles written per frame by the shared loop, never CSS transitions."
+      },
+      {
+        "name": "smooth-scroll",
+        "value": "Lenis, lerp 0.09, wheel multiplier 0.9",
+        "purpose": "Off under reduced motion; in-page links glide through it."
+      },
+      {
+        "name": "panel-slide",
+        "value": "3.5 percent of stage progress, ease-out cubic",
+        "purpose": "A new manager panel slides up over the last."
+      },
+      {
+        "name": "window-rise",
+        "value": "rotateX 26deg to 0 (18deg on phones), scale 0.86 to 1, perspective 1600px, first 8.5 percent of progress",
+        "purpose": "The window rises and flattens."
+      }
     ],
     "breakpoints": [
-      { "name": "mobile", "value": "max-width 899px: canvas off, flat board, one column" },
-      { "name": "mark-off", "value": "max-width 1180px: section marks hidden, content uncapped" },
-      { "name": "short", "value": "max-height 820px with min-width 900px: lede hidden" }
+      {
+        "name": "guide-lanes",
+        "value": "1100px"
+      },
+      {
+        "name": "collapse",
+        "value": "900px"
+      },
+      {
+        "name": "guide-stack",
+        "value": "899px"
+      },
+      {
+        "name": "narrow-stage",
+        "value": "760px"
+      }
     ]
   },
   "components": [
     {
-      "name": "Tape label",
+      "name": "Pill",
       "kind": "button",
-      "refersTo": "tape-label",
-      "description": "Yellow press target for selecting a tool; red when pressed.",
-      "html": "<button class=\"ds-tape\">Tailor</button> <button class=\"ds-tape\" aria-pressed=\"true\">Find</button>",
-      "css": ".ds-tape{font:700 18px/1 'Big Shoulders Display',Impact,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#12151a;background:#c99a2e;border:0;border-radius:0;padding:9px 12px 8px;cursor:pointer;box-shadow:0 1px 0 #0005;transition:transform .16s ease-out}.ds-tape:hover{transform:translateY(-2px)}.ds-tape:active{transform:translateY(1px)}.ds-tape[aria-pressed=true]{background:#7f2a1c;color:#fff}.ds-tape:focus-visible{outline:3px solid #c99a2e;outline-offset:2px}"
+      "refersTo": "pill",
+      "description": "Primary action on ink: Get Steadyhand.",
+      "html": "<a class=\"ds-pill\" href=\"#\">Get Steadyhand</a>",
+      "css": ".ds-pill{display:inline-flex;align-items:center;min-height:48px;padding:0 26px;border-radius:999px;background:#f5f4ef;color:#05070a;font:650 18px/1 system-ui,sans-serif;letter-spacing:-0.005em;text-decoration:none;transition:transform 250ms cubic-bezier(0.16,1,0.3,1),background 200ms}.ds-pill:hover{background:#fff;transform:translateY(-1px)}.ds-pill:active{transform:scale(0.98)}.ds-pill:focus-visible{outline:3px solid #ffb547;outline-offset:3px}"
     },
     {
-      "name": "Tool card",
+      "name": "Chapter rail",
+      "kind": "nav",
+      "refersTo": "rail-chip",
+      "description": "Capsule of five chapter labels; the current one fills white.",
+      "html": "<ol class=\"ds-rail\"><li class=\"ds-past\">Find</li><li class=\"ds-on\">Score</li><li>Tailor</li><li>Apply</li></ol>",
+      "css": ".ds-rail{display:flex;gap:6px;margin:0;padding:5px;list-style:none;border-radius:999px;background:rgba(245,244,239,0.06);border:1px solid rgba(245,244,239,0.1);font:600 12px system-ui,sans-serif;color:#a2a5ad}.ds-rail li{padding:5px 12px;border-radius:999px}.ds-rail .ds-past{color:#f5f4ef}.ds-rail .ds-on{background:#f5f4ef;color:#05070a}"
+    },
+    {
+      "name": "Gate button with tag",
+      "kind": "button",
+      "refersTo": "manager-button-gate-lit",
+      "description": "A manager button lit as a gate, with its amber you-press-it tag.",
+      "html": "<span class=\"ds-gate\">Approve documents</span><span class=\"ds-tag\">you press it</span>",
+      "css": ".ds-gate{display:inline-flex;align-items:center;height:38px;padding:0 16px;border-radius:8px;border:1px solid #ffb547;background:#fff4e0;color:#5c3b00;font:600 15px system-ui,sans-serif;box-shadow:0 0 0 4px rgba(255,181,71,0.55)}.ds-tag{display:inline-block;margin-left:18px;padding:8px 14px;border-radius:999px;background:#ffb547;color:#1d1406;font:700 15px system-ui,sans-serif;white-space:nowrap}"
+    },
+    {
+      "name": "Manager card row",
       "kind": "card",
-      "refersTo": "tool-card",
-      "description": "Paint panel with hard offset shadow describing the selected tool.",
-      "html": "<aside class=\"ds-card\"><div class=\"ds-head\"><h3>Tailor</h3><span>Shears</span></div><p>Describes what the part does in one sentence.</p><dl><dt>Needs</dt><dd>What it requires.</dd><dt>Change it</dt><dd><code>path/to/file</code></dd></dl></aside>",
-      "css": ".ds-card{background:#e6e8e2;color:#12151a;padding:18px 20px;box-shadow:6px 6px 0 #0b1826;max-width:420px;font:16px/1.5 'Atkinson Hyperlegible',system-ui,sans-serif}.ds-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.ds-card h3{font:900 34px/1 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;margin:0}.ds-head span{font:700 15px 'Big Shoulders Display',Impact,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#555}.ds-card p{margin:8px 0 0}.ds-card dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:10px 0 0;font-size:15px}.ds-card dt{font:700 15px 'Big Shoulders Display',Impact,sans-serif;letter-spacing:.06em;text-transform:uppercase}.ds-card dd{margin:0}.ds-card code{font:.88em ui-monospace,Menlo,monospace}"
+      "refersTo": "manager-card",
+      "description": "White row on paper with serif company name, role, score and source chip.",
+      "html": "<div class=\"ds-row\"><b>Acme AI</b><span>VP Engineering</span><i>84</i><em>board</em></div>",
+      "css": ".ds-row{display:grid;grid-template-columns:140px 1fr auto auto;gap:18px;align-items:center;padding:16px 26px;background:#fff;border:1px solid #e3ddd0;border-radius:14px;color:#1d1c1a;font:400 16px system-ui,sans-serif}.ds-row b{font:600 21px Georgia,serif}.ds-row span{color:#6e695f}.ds-row i{font:700 24px Georgia,serif;font-style:normal}.ds-row em{font-style:normal;font-size:14px;color:#6e695f;padding:3px 10px;border:1px solid #e3ddd0;border-radius:999px}"
     },
     {
-      "name": "Range slider",
-      "kind": "input",
-      "refersTo": "range-thumb",
-      "description": "Ink track with square red thumb and uppercase ticks.",
-      "html": "<div class=\"ds-wrap\"><input class=\"ds-range\" type=\"range\" min=\"0\" max=\"3\" step=\"1\" value=\"1\" aria-label=\"Parts\"><div class=\"ds-ticks\"><span>Records</span><span>Bench</span><span>Drafting</span><span>Whole wall</span></div></div>",
-      "css": ".ds-wrap{width:320px;background:#c99a2e;padding:16px}.ds-range{-webkit-appearance:none;appearance:none;width:100%;background:none;height:36px;margin:0 0 4px;cursor:pointer}.ds-range::-webkit-slider-runnable-track{height:8px;background:#12151a}.ds-range::-moz-range-track{height:8px;background:#12151a}.ds-range::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:36px;margin-top:-14px;background:#7f2a1c;border:3px solid #12151a;border-radius:0}.ds-range::-moz-range-thumb{width:20px;height:30px;background:#7f2a1c;border:3px solid #12151a;border-radius:0}.ds-range:focus-visible{outline:3px solid #12151a;outline-offset:2px}.ds-ticks{display:flex;justify-content:space-between;gap:8px;font:700 15px 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:#12151a}"
-    },
-    {
-      "name": "Rule row",
+      "name": "Score reel",
       "kind": "custom",
-      "refersTo": "section-status",
-      "description": "One refusal: display heading left, plain sentence right, ink rule above.",
-      "html": "<div class=\"ds-rule\"><b>Press Submit</b><span>The panel fills and attaches. You read the form and submit it yourself.</span></div>",
-      "css": ".ds-rule{display:grid;grid-template-columns:1.3fr 1fr;gap:6px 32px;padding:18px 0;border-top:3px solid #12151a;background:#c9ccc6;color:#12151a;font:18px/1.5 'Atkinson Hyperlegible',system-ui,sans-serif}.ds-rule b{font:900 32px/1.02 'Big Shoulders Display',Impact,sans-serif;text-transform:uppercase}"
+      "refersTo": "manager-score",
+      "description": "Two stacked digit columns that roll by whole rows.",
+      "html": "<div class=\"ds-digits\"><span class=\"ds-digit\"><span class=\"ds-reel\"><span>7</span><span>8</span><span>9</span></span></span><span class=\"ds-digit\"><span class=\"ds-reel\" style=\"transform:translateY(-1em)\"><span>3</span><span>4</span><span>5</span></span></span></div>",
+      "css": ".ds-digits{display:flex;font:700 96px/1 Georgia,serif;letter-spacing:-0.04em;height:1em;overflow:hidden;color:#1d1c1a;background:#f7f5ef;padding:0 12px;font-variant-numeric:tabular-nums}.ds-digit{display:block;height:1em;overflow:hidden;width:0.58em}.ds-reel{display:flex;flex-direction:column}.ds-reel span{display:block;height:1em;line-height:1}"
     },
     {
-      "name": "Peg band",
+      "name": "Never row",
       "kind": "custom",
-      "refersTo": "enamel",
-      "description": "40px peg-hole strip that tops every section.",
-      "html": "<div class=\"ds-band\"></div>",
-      "css": ".ds-band{height:40px;background:#1c3a57 radial-gradient(circle,#0b1826 3.2px,transparent 3.6px) 0 0/40px 40px}"
+      "refersTo": "never-field",
+      "description": "One refusal on the flat amber field: big line, plain explanation.",
+      "html": "<div class=\"ds-never\"><b>Never sends</b><span>It drafts in Gmail. You send it.</span></div>",
+      "css": ".ds-never{display:grid;grid-template-columns:1.25fr 1fr;gap:12px 48px;align-items:baseline;padding:24px;background:#ffb547;color:#1d1406;border-top:1px solid rgba(29,20,6,0.18);font:400 18px/1.45 system-ui,sans-serif}.ds-never b{font-size:48px;line-height:0.98;letter-spacing:-0.045em;font-weight:740}"
+    },
+    {
+      "name": "Terminal",
+      "kind": "custom",
+      "refersTo": "terminal",
+      "description": "Command window with amber prompt and dim reply.",
+      "html": "<div class=\"ds-term\"><div class=\"ds-bar\"><i></i><i></i><i></i></div><div><span class=\"ds-pr\">$</span>uv run jf validate</div><div class=\"ds-out\">Everything checks out.</div></div>",
+      "css": ".ds-term{border-radius:20px;background:#0b0e13;border:1px solid rgba(245,244,239,0.1);padding:0 24px 22px;font:15px/1.9 ui-monospace,Menlo,monospace;color:#f5f4ef}.ds-bar{display:flex;gap:7px;height:40px;align-items:center}.ds-bar i{width:10px;height:10px;border-radius:50%;background:#2e3139}.ds-pr{color:#ffb547;margin-right:8px}.ds-out{color:#a2a5ad;font:15px/1.5 system-ui,sans-serif;padding-top:4px}"
+    },
+    {
+      "name": "Graphite step card",
+      "kind": "card",
+      "refersTo": "graphite-card",
+      "description": "Numbered start step on ink with a code chip.",
+      "html": "<div class=\"ds-step\"><span class=\"ds-n\">1</span><p>Make your copy.</p><code>gh repo create</code></div>",
+      "css": ".ds-step{display:grid;grid-template-columns:34px 1fr 1.3fr;gap:10px 22px;align-items:center;padding:24px 28px;border-radius:28px;background:#14171d;border:1px solid rgba(245,244,239,0.1);color:#f5f4ef;font:400 18px system-ui,sans-serif}.ds-n{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;border:1px solid rgba(245,244,239,0.1);font-weight:650;font-size:15px}.ds-step p{margin:0;color:#a2a5ad}.ds-step code{display:block;padding:12px 14px;border-radius:10px;background:#05070a;border:1px solid rgba(245,244,239,0.1);font:14px ui-monospace,Menlo,monospace}"
     }
   ],
   "narrative": {
-    "northStar": "The Shadow Board",
-    "overview": "A workshop wall. A deep blue-grey hammered pegboard holds nine tools; each tool has a white painted outline, so a tool taken down leaves its shape behind. The page is that wall: the first screen is the board, and every lower section is another strip of the same board, with a peg-hole band along its top edge. Content is stated plainly, labelled in condensed industrial capitals, and handled rather than pitched. There is no score hero, no user count, no sign-up.",
+    "northStar": "The Keynote Stage",
+    "overview": "One lit object on a black stage, one idea per scroll. The page is an ink-dark room (#05070a) with stage-white type set at presentation scale, and the only thing that is lit is the manager window: a warm paper screen that rises out of the dark, flattens, and plays one fictional job (Jordan Example applying to Acme AI) through find, score, tailor, apply and follow-up. Everything around it is quiet so the window can carry the proof.\n\nColour is a rule, not a mood. White and paper are what the tool did; amber is where a person decides. The never-list that follows the stage is not a card on the page but the page itself: one flat amber field held across the whole section, so the refusals read as the handover from tool to person. The guide, the one long read, leaves the stage for the manager's own paper while its head and nav stay ink.\n\nThe build has no glow, no gradient headline, no blur and no illustration. The single soft light behind the window is a 7 percent white radial. Depth comes from stacking: panels slide up over one another inside the window, and a perspective tilt flattens as the window rises. It rejects the purple-glow AI-copilot launch page and any auto-apply pitch.",
     "keyCharacteristics": [
-      "Pegboard grid is the structural motif: 40px pitch, dark peg holes on enamel.",
-      "One data source (src/tools.js) draws the 3D objects, the painted outlines, the flat fallback and the section marks. Shapes never diverge between them.",
-      "Uppercase condensed display for everything that is a label or heading; a hyperlegible humanist sans for reading.",
-      "Square corners everywhere in the UI. Rounded forms exist only inside tool silhouettes.",
-      "Rules are solid blocks in ink or translucent paint, never decorative gradients."
+      "Ink ground, stage-white type, graphite panels; paper only inside the manager window and on the guide.",
+      "One amber, reserved for the person's side of the line: gates, the never-field, focus and selection.",
+      "Mona Sans at keynote scale with tight negative tracking; Source Serif 4 only inside the manager window.",
+      "The page is driven by one scroll loop: the stage is 1100svh tall and writes styles straight onto elements, with no CSS transitions on anything scroll-driven.",
+      "Depth by stacked layers and one tilt, never backdrop blur.",
+      "Sentence case on the stage and in headings; small uppercase appears only on the manager's reason tags and the guide's table heads."
     ],
     "rules": [
-      { "name": "The Four Grounds Rule", "body": "Each content section takes one ground: enamel (hero), deep enamel, tape ochre, or oxblood. Text is Paint on blue and Ink on ochre; white on oxblood. Do not tint a ground to a fifth colour.", "section": "colors" },
-      { "name": "The Tape Is Interactive Rule", "body": "Ochre with ink caps means \"press this\" (tool selectors, the home label). Ochre as a section ground or focus ring is allowed; ochre as plain emphasis text is not.", "section": "colors" },
-      { "name": "The Stamped Caps Rule", "body": "Anything set in the display face is uppercase. Sentences, descriptions and notes are never display.", "section": "typography" },
-      { "name": "The Plain Sentence Rule", "body": "Body copy states what a part does and what it needs, in sentence case, without superlatives.", "section": "typography" },
-      { "name": "The Cast Shadow Rule", "body": "Shadows are either the 3D scene's own light or a hard, zero-blur offset in Enamel Deep. No soft box-shadow glows on interface elements.", "section": "elevation" }
+      {
+        "name": "The Person's Side Rule",
+        "body": "Amber appears where a person acts or is protected: a gate, a refusal, a focus ring. A control that the tool operates stays white or paper. If a new element wants amber for emphasis alone, it does not get it.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Lit Object Rule",
+        "body": "Only the manager window is light on the stage pages. Nothing else on an ink page may be a white or paper field larger than a pill.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Palettes Rule",
+        "body": "The stage pages speak in ink, white and amber. The manager window speaks in paper, serif, blue and red. Do not cross them: no blue on the stage, no amber-on-ink decoration inside the window apart from the gate.",
+        "section": "colors"
+      },
+      {
+        "name": "The Keynote Scale Rule",
+        "body": "Headlines are fluid with the viewport (vw clamps) and negatively tracked between -0.035em and -0.045em; body is never tracked tighter than -0.01em.",
+        "section": "typography"
+      },
+      {
+        "name": "The Serif Stays Inside Rule",
+        "body": "Source Serif 4 belongs to the manager window. The page around it never sets serif.",
+        "section": "typography"
+      },
+      {
+        "name": "The Stack, Not Blur Rule",
+        "body": "A layer is separated from its neighbour by position, tilt or a hairline, not by backdrop blur or a frosted fill.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Ring Is the Gate Rule",
+        "body": "A gate announces itself with an amber ring that grows with scroll. No pulse, no glow animation.",
+        "section": "elevation"
+      }
     ],
     "dos": [
-      "Do draw every new object from the same outline source as the tools, so outline, 3D form and fallback agree.",
-      "Do keep each section on one of the four grounds and set text to match it.",
-      "Do keep the focus ring 3px with a 2px offset; on ochre grounds confirm it still reads.",
-      "Do keep a peg-hole band along the top of any new section.",
-      "Do keep body at 18px or above (small notes 15px) and intro measure near 36em.",
-      "Do honour prefers-reduced-motion for smooth scroll and board parallax."
+      "**Do** keep amber (#ffb547) to gates, refusals, focus and selection; set type on it in Amber Ink (#1d1406).",
+      "**Do** use Stage White (#f5f4ef) on Ink (#05070a) for page type and Stage Dim (#a2a5ad) for secondary type.",
+      "**Do** write scroll-driven motion as progress windows in the shared loop (range, smoothstep, ease-out cubic) and set styles directly; keep CSS transitions to hover, focus and reveals (200ms to 300ms hover, 800ms reveal with 70ms per step of delay).",
+      "**Do** use the 999px pill for actions and tags and the 28px radius for large dark cards.",
+      "**Do** ensure every moving element has a resting state that reads without script: reveals are hidden only once the script has run, and reduced motion shows them at once.",
+      "**Do** keep manager content fictional and consistent: Jordan Example, Acme AI at 84, Brightline at 78, Northwind at 66.",
+      "**Do** keep manager proof in paper, serif and blue; keep stage chrome in ink, sans and white."
     ],
     "donts": [
-      "Don't add a score hero, user counts, testimonials, pricing or a sign-up button; the stance is show, not sell.",
-      "Don't use rounded corners on interface boxes, buttons or thumbs.",
-      "Don't put soft blurred shadows or gradients on interface elements; hard offset or the 3D light only.",
-      "Don't set sentences in the display face, or display text in lowercase.",
-      "Don't import tokens from site/, local/ or extension/, or describe this system as shared with them.",
-      "Don't put any real name, employer or personal detail in copy or film; the example workspace is fictional."
+      "**Don't** use amber for decoration, a second accent or a hover state.",
+      "**Don't** add backdrop blur, frosted panels, gradient text, glows or a purple tint; the one allowed light is the 7 percent radial behind the window.",
+      "**Don't** set serif or paper fields outside the manager window and the guide.",
+      "**Don't** use CSS transitions on anything driven by scroll, or let a scroll effect be the only way to read content.",
+      "**Don't** reach for an icon font, glyph icons or illustration; the page is type, hairlines and the window.",
+      "**Don't** pulse or loop a gate; it lights once, with the scroll, and stays lit.",
+      "**Don't** center body copy in long blocks; centre only the hero, captions and the closing line."
     ]
   }
 }

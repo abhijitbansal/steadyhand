@@ -65,7 +65,8 @@ def collect(repo: Path = PACKAGE_ROOT) -> list[Entry]:
         front = _front(path)
         if front.get("owner-only") is True:  # never shipped in the template (template/manifest.yaml): not listed either
             continue
-        agents = NEEDS_TOOLS if front.get("compatibility") else ANY_AGENT
+        compatibility = str(front.get("compatibility") or "")
+        agents = ANY_AGENT if not compatibility or compatibility.lower().startswith("any agent") else NEEDS_TOOLS
         text = front.get("summary") or front.get("description", "")
         entries.append(Entry(path.parent.name, "skill", agents, summarize(text), _group(path.parent.name), front.get("disable-model-invocation") is True, first_sentence(text)))
     for path in sorted((repo / ".claude" / "commands").glob("jf-*.md")):

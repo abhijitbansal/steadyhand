@@ -8,7 +8,7 @@ Updates come from the `upstream` remote (the public Steadyhand template). They n
 
 1. Run `uv run jf session start --prefix feat --topic update`. It refuses a dirty tree; ask the user what to do with their changes, never discard them.
 2. Run `uv run jf upstream sync`.
-   - `refused: no upstream remote`: ask for the template address and run `git remote add upstream <address>` after a yes, then sync again.
+   - `refused: no upstream remote`: offer `git remote add upstream https://github.com/abhijitbansal/steadyhand.git` (the public template; a copy made with "Use this template" has none) and run it after a yes, then sync again.
    - `refused: ... conflict`: nothing changed. Tell the user which files both sides edited, and offer to merge by hand with them. Find them with a trial merge: `git merge --no-commit --no-ff upstream/main`, then `git diff --name-only --diff-filter=U` (the files in conflict), then `git merge --abort` to leave the branch as it was.
    - `refused: the update touches <path>`: stop and report it; that should never happen with the real template. The path is one of your data (`profile/`, `tracker/`, `research/`, or a file named exactly so), one that differs from a file you track only in case, or one your copy's `template/manifest.yaml` says never ships and you do not track.
    - `refused: template/manifest.yaml is missing or unreadable`: nothing merged, because the update cannot be checked. Restore that file (`git restore template/manifest.yaml`) and sync again.

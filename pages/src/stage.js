@@ -89,7 +89,7 @@ export function mountStage(stage) {
       path.dataset.len = `${len}`;
     });
   };
-  // Each "you press it" tag sits beside its own button: to the right when it fits, else just below.
+  // Each "you press it" tag sits beside its own button: to the right, else to the left, else just below.
   const placeTags = () => {
     gates.forEach(({ btn, tag }, i) => {
       if (!btn || !tag) return;
@@ -100,8 +100,10 @@ export function mountStage(stage) {
       const gap = 14;
       const edge = 20;
       const fitsRight = x + btn.offsetWidth + gap + tag.offsetWidth <= layout.logical.w - edge;
-      const left = fitsRight ? x + btn.offsetWidth + gap : Math.min(x, layout.logical.w - edge - tag.offsetWidth);
-      const top = fitsRight ? y + (btn.offsetHeight - tag.offsetHeight) / 2 : y + btn.offsetHeight + gap;
+      const fitsLeft = x - gap - tag.offsetWidth >= edge;
+      const beside = fitsRight || fitsLeft;
+      const left = fitsRight ? x + btn.offsetWidth + gap : fitsLeft ? x - gap - tag.offsetWidth : Math.min(x, layout.logical.w - edge - tag.offsetWidth);
+      const top = beside ? y + (btn.offsetHeight - tag.offsetHeight) / 2 : y + btn.offsetHeight + gap;
       Object.assign(tag.style, { left: `${left}px`, top: `${top}px`, right: 'auto', bottom: 'auto' });
     });
   };
@@ -141,13 +143,13 @@ export function mountStage(stage) {
   const renderTailor = (t) => {
     tailor.claims.forEach((c, i) => show(c, easeOutCubic(range(t, 0.04 + i * 0.07, 0.2 + i * 0.07)), 12));
     tailor.traces.forEach((path, i) => {
-      const d = smoothstep(range(t, 0.32 + i * 0.07, 0.48 + i * 0.07));
+      const d = smoothstep(range(t, 0.24 + i * 0.06, 0.38 + i * 0.06));
       path.style.strokeDashoffset = `${(1 - d) * Number(path.dataset.len)}`;
       tailor.facts[i].classList.toggle('is-hit', d > 0.98);
       tailor.claims[i].classList.toggle('is-hit', d > 0.98);
     });
-    tailor.checks.forEach((c, i) => c.classList.toggle('is-done', t > 0.7 + i * 0.045));
-    renderGate(3, smoothstep(range(t, 0.84, 0.95)));
+    tailor.checks.forEach((c, i) => c.classList.toggle('is-done', t > 0.58 + i * 0.04));
+    renderGate(3, smoothstep(range(t, 0.68, 0.8)));
   };
 
   const renderApply = (t) => {
@@ -163,27 +165,25 @@ export function mountStage(stage) {
     const fileT = range(t, 0.04 + 3 * (0.56 / slots), 0.04 + 4 * (0.56 / slots));
     apply.file.classList.toggle('is-attached', fileT > 0.5);
     apply.ticks.forEach((tick, i) => tick.classList.toggle('is-done', t > [0.38, 0.3, 0.66][i]));
-    renderGate(4, smoothstep(range(t, 0.72, 0.86)));
+    renderGate(4, smoothstep(range(t, 0.66, 0.8)));
   };
 
   const renderFollow = (t) => {
     follow.tl.forEach((li, i) => show(li, easeOutCubic(range(t, 0.06 + i * 0.1, 0.24 + i * 0.1)), 14));
     show(follow.mail, easeOutCubic(range(t, 0.38, 0.6)), 26);
-    renderGate(5, smoothstep(range(t, 0.68, 0.84)));
+    renderGate(5, smoothstep(range(t, 0.62, 0.78)));
   };
 
   // Where the camera looks inside the window, in canvas units. The apply chapter ends on Submit.
   const camera = (chapter, t) => {
     const { logical, narrow } = layout;
     if (chapter === 4 && !narrow) {
-      const z = 1 + 0.32 * smoothstep(range(t, 0.7, 0.9));
-      const fx = lerp(logical.w / 2, 470, smoothstep(range(t, 0.7, 0.9)));
-      const fy = lerp(logical.h / 2, 600, smoothstep(range(t, 0.7, 0.9)));
+      // A gentle push toward Submit; the frame stays clamped, so the apply panel stays in view.
+      const k = smoothstep(range(t, 0.6, 0.8));
+      const z = 1 + 0.1 * k;
+      const fx = logical.w / 2;
+      const fy = lerp(logical.h / 2, 640, k);
       return { z, fx, fy };
-    }
-    if (chapter === 4 && narrow) {
-      const fy = lerp(logical.h / 2, 640, smoothstep(range(t, 0.5, 0.9)));
-      return { z: 1 + 0.18 * smoothstep(range(t, 0.7, 0.9)), fx: logical.w / 2, fy };
     }
     return { z: 1, fx: logical.w / 2, fy: logical.h / 2 };
   };
@@ -229,7 +229,7 @@ export function mountStage(stage) {
       const ct = range(p, ca, cb);
       const on = i === chapter;
       const fadeIn = i === 0 ? range(p, 0.05, 0.085) : range(ct, 0, 0.1);
-      const fadeOut = i === CHAPTERS.length - 1 ? range(p, 0.925, 0.945) : range(ct, 0.9, 1);
+      const fadeOut = i === CHAPTERS.length - 1 ? range(p, 0.925, 0.945) : range(ct, 0.94, 1);
       const o = on ? Math.min(fadeIn, 1 - fadeOut) : 0;
       cap.style.opacity = `${o}`;
       cap.style.transform = `translate3d(0, ${(1 - o) * 10}px, 0)`;

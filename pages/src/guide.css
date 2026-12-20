@@ -1,6 +1,5 @@
 /* The guide: a long reference, so a light reading surface in the manager's own paper. The nav and the head stay on the stage. */
 body.guide { background: var(--paper); color: var(--paper-ink); }
-.guide .topnav { background: color-mix(in srgb, var(--ink) 92%, transparent); }
 .guide .topnav .links a[aria-current] { color: var(--white); }
 .guide ::selection { background: var(--amber); color: var(--amber-ink); }
 .guide-head { background: var(--ink); color: var(--white); padding: clamp(56px, 8vw, 110px) var(--gutter) clamp(44px, 6vw, 80px); }

@@ -50,9 +50,7 @@ code { font: 0.86em/1.5 var(--mono); }
 .topnav {
   position:sticky; top:0; z-index: 40;
   display: flex; align-items: center; gap: 28px; height: 52px; padding: 0 var(--gutter);
-  background: color-mix(in srgb, var(--ink) 82%, transparent);
-  backdrop-filter: saturate(1.4) blur(14px);
-  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  background: var(--ink);
   border-bottom: 1px solid var(--line);
   font-size: 14px;
 }
@@ -88,7 +86,6 @@ code { font: 0.86em/1.5 var(--mono); }
 
 .captions { position: absolute; left: 0; right: 0; top: clamp(70px, 10svh, 120px); z-index: 3; padding: 0 var(--gutter); pointer-events: none; }
 .cap { position: absolute; left: var(--gutter); right: var(--gutter); top: 0; max-width: 900px; margin: 0 auto; text-align: center; opacity: 0; }
-.cap__step { font-size: 13px; font-weight: 650; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); }
 .cap__title { margin-top: 12px; font-size: clamp(30px, 4.2vw, 58px); line-height: 1; letter-spacing: -0.035em; font-weight: 700; }
 .cap__body { margin: 14px auto 0; max-width: 40em; color: var(--dim); font-size: clamp(16px, 1.35vw, 19px); }
 
@@ -247,9 +244,9 @@ code { font: 0.86em/1.5 var(--mono); }
 .canvas--narrow .m-mail { position: relative; right: auto; top: auto; width: auto; margin-top: 10px; }
 
 /* ---------- The never-list: one flat amber field ---------- */
-.never { background: var(--amber); color: var(--amber-ink); padding: clamp(40px, 6vw, 90px) 0 var(--section); }
+.never { background: var(--amber); color: var(--amber-ink); padding: clamp(40px, 6vw, 90px) 0 clamp(56px, 8vw, 110px); }
 .never__inner { max-width: 1180px; margin: 0 auto; padding: 0 var(--gutter); }
-.never h2 { font-size: clamp(20px, 1.8vw, 24px); font-weight: 650; letter-spacing: 0; }
+.never h2 { font-size: clamp(28px, 3vw, 40px); font-weight: 700; letter-spacing: -0.025em; }
 .never__list { list-style: none; margin: clamp(30px, 4vw, 56px) 0 0; padding: 0; }
 .never__list li { --lit: 1; opacity: var(--lit); padding: clamp(18px, 2.4vw, 30px) 0; border-top: 1px solid color-mix(in srgb, var(--amber-ink) 18%, transparent); display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 12px 48px; align-items: baseline; }
 .never__list b { font-size: clamp(40px, 6.4vw, 96px); line-height: 0.98; letter-spacing: -0.045em; font-weight: 740; }
@@ -300,7 +297,7 @@ code { font: 0.86em/1.5 var(--mono); }
 
 .foot { border-top: 1px solid var(--line); padding-bottom: 36px; overflow: hidden; }
 .foot__mark { padding: clamp(30px, 5vw, 60px) var(--gutter) 0; }
-.wordmark { display: inline-block; white-space: nowrap; line-height: 0.8; padding-bottom: 0.14em; letter-spacing: -0.055em; font-weight: 760; color: #161a21; }
+.wordmark { display: inline-block; white-space: nowrap; line-height: 0.8; padding-bottom: 0.14em; letter-spacing: -0.055em; font-weight: 760; color: #262b35; }
 .foot__row { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-top: 30px; font-size: 14px; color: var(--dim); }
 .foot__row a { margin-left: 18px; text-decoration: none; color: var(--white); }
 

@@ -442,6 +442,16 @@ def test_the_menu_bar_stays_on_screen():
     assert "position:sticky" in rule[: rule.index("}")] and "top:0" in rule[: rule.index("}")]
 
 
+def test_stage_overlays_above_the_hero_let_clicks_through():
+    """The closing line and the amber apron sit above the hero (z-index 7 and 6) while invisible at the top of the
+    page. Without pointer-events: none the closing line covered Get Steadyhand and Watch the film, so neither link
+    could be clicked."""
+    css = (Path(__file__).resolve().parent.parent / "pages" / "src" / "style.css").read_text(encoding="utf-8")
+    for selector in (".stage__close {", ".stage__apron {"):
+        rule = css[css.index(selector):]
+        assert "pointer-events: none" in rule[: rule.index("}")], f"{selector.rstrip(' {')} must not take clicks"
+
+
 def test_the_showcase_says_steadyhand_not_the_old_name():
     """Phase 3: the showcase is Steadyhand's. The package path jobfinder/ is real code and may be named."""
     old = re.compile(r"job[- ]finder", re.I)

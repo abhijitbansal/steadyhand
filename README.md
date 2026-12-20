@@ -1,13 +1,77 @@
+<div align="center">
+
+<img src="pages/public/og-image.jpg" alt="Steadyhand: a local-first job search you run with Claude Code" width="100%">
+
 # Steadyhand
 
-A local-first job search you run with Claude Code: it finds jobs on company boards, scores them against your own criteria,
-tailors a resume and cover note from your own facts, helps fill application forms, records what you sent and follows up.
-It does the preparation and stops where only you decide: it never sends an email, never clicks Submit and never invents a fact.
+**A local-first job search you run with Claude Code. It does the work. You decide.**
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Python 3.13+](https://img.shields.io/badge/python-3.13%2B-3776AB.svg)
+![Node 24](https://img.shields.io/badge/node-24-5FA04E.svg)
+![Built for Claude Code](https://img.shields.io/badge/built%20for-Claude%20Code-D97757.svg)
+![Platform: macOS | Linux](https://img.shields.io/badge/platform-macOS%20%7C%20Linux-lightgrey.svg)
+![Version 0.1.0](https://img.shields.io/badge/version-0.1.0-informational.svg)
+
+[Quick start](#quick-start) · [How it works](#how-it-works) · [Guardrails](#guardrails-what-it-never-does) · [Docs](#docs) · [Showcase site](https://abhijitbansal.github.io/steadyhand/)
+
+</div>
+
+---
+
+Steadyhand finds jobs on company boards, scores them against your own criteria, tailors a resume and cover note from your own
+facts, helps fill application forms, records what you sent and follows up. It does the preparation and stops where only you
+decide: it never sends an email, never clicks Submit and never invents a fact.
 
 Your search lives in plain files in **your own private copy** of this repository. The `jf` command checks every write.
 
+> [!WARNING]
 > **Make a private copy. Never fork.** A GitHub fork of a public repository cannot be private, and your copy will hold your
 > resume, your search and your applications. Clone it and push it to a new private repository instead (below).
+
+## Why Steadyhand
+
+It is built for a selective search, not for volume. Each rule below is how the tool behaves, not a promise about your results.
+
+| The rule | How it holds |
+|---|---|
+| A search finds candidates, not jobs | Every find lands in a review list. A candidate becomes a job only when you press Add. |
+| No invented claims | Every claim in a resume or cover note traces to a line of your fact sheet, and a leak guard checks the text. |
+| Drafts, never sent | Email is a Gmail draft you read and send yourself. The tool never clicks Submit. |
+| You can read everything | Your search is plain files in your own private repository, and every write goes through a validated `jf` command. |
+| Your salary stays yours | You type your figure in your own terminal window. It is not typed into chat and not stored in a tracked file. |
+
+## How it works
+
+Six steps, from a search to a follow-up. You decide at every gate marked below.
+
+```mermaid
+flowchart LR
+    A["Find<br/>/jf-find-jobs"] --> B{{"You: Add or Ignore"}}
+    B --> C["Score<br/>/jf-score"]
+    C --> D{{"You: pursue or skip"}}
+    D --> E["Tailor<br/>/jf-tailor"]
+    E --> F{{"You: Approve documents"}}
+    F --> G["Apply<br/>/jf-apply"]
+    G --> H{{"You: click Submit"}}
+    H --> I["Record<br/>jf apply-record"]
+    I --> J["Follow up<br/>/jf-status"]
+```
+
+1. **Find.** `/jf-find-jobs` searches company boards (Greenhouse, Lever, Ashby), LinkedIn alert emails and the web. Results
+   land as candidates for you to review.
+2. **Score.** `/jf-score` rates each job 0-100 against your criteria and suggests pursue, review or skip.
+3. **Tailor.** `/jf-tailor` drafts a resume and cover note for one job from your fact sheet. A guard checks the text, and you
+   read the drafts before you approve them.
+4. **Apply.** `/jf-apply` (or the Chrome side panel) fills exact answer-bank matches and attaches your files. It stops before
+   Submit. You press it.
+5. **Record.** `jf apply-record` records exactly what you sent, once you confirm it was submitted.
+6. **Follow up.** `/jf-status` shows what is overdue, due soon or waiting on you. `/jf-check-email` files replies and drafts
+   answers in Gmail. It never sends them.
+
+There are three ways in: the `jf` command line with Claude skills, a local manager in your browser (`uv run jf local`, on
+`127.0.0.1` only) and a Chrome extension side panel. The step-by-step version is in
+[docs/user-guide.md](docs/user-guide.md), section 2.
 
 ## Quick start
 
@@ -26,8 +90,9 @@ First install what the steps use (git, `gh` signed in with `gh auth login`, uv, 
    (a squash is fine for this one), so your next session starts with your profile. You can stop at any point; `/jf-start`
    picks up where you left off.
 
-Your salary figure and pay floors are never typed into chat: you type them yourself in your own terminal window with
-`uv run jf bank set-comp` and `uv run jf floors set`. With no figure, type `uv run jf bank set-comp --none` there instead.
+> [!IMPORTANT]
+> Your salary figure and pay floors are never typed into chat: you type them yourself in your own terminal window with
+> `uv run jf bank set-comp` and `uv run jf floors set`. With no figure, type `uv run jf bank set-comp --none` there instead.
 
 If you never want template updates, GitHub's **Use this template** button also makes a private copy, with no link back
 to Steadyhand. Never fork.
@@ -47,14 +112,16 @@ settings in two parts: open the setup pull request first, then require the check
   The tool itself is free and sends nothing on its own. See [docs/privacy.md](docs/privacy.md) and
   "Platforms and cost" in [docs/getting-started.md](docs/getting-started.md).
 
-## What it never does
+## Guardrails: what it never does
 
 - Never sends email (drafts only), never clicks Submit, never clicks LinkedIn Easy Apply, Connect or Message.
 - Never puts a claim in outbound text that does not trace to a line of your fact sheet.
 - Never reads your private answers file; your salary figure stays out of chat, tracked files and outbound text. (Two commands can print it: see [docs/privacy.md](docs/privacy.md).)
 - Never pushes to `main` or merges for you: you review and merge every change.
 
-## Learn more
+The full list is in [docs/user-guide.md](docs/user-guide.md), section 9.
+
+## Docs
 
 - [docs/getting-started.md](docs/getting-started.md): the first session in depth, and answers to the usual first problems.
 - [docs/user-guide.md](docs/user-guide.md): everyday use, every command and every button.
@@ -62,15 +129,15 @@ settings in two parts: open the setup pull request first, then require the check
 - [docs/privacy.md](docs/privacy.md): what stays on your machine, and what Claude, Gmail, LinkedIn, GitHub and Cloudflare see.
 - `AGENTS.md`: the rules every agent session follows here.
 - [CHANGELOG.md](CHANGELOG.md): what changed in each version.
-- [CONTRIBUTING.md](CONTRIBUTING.md): reporting a problem or sending a fix. [SECURITY.md](SECURITY.md): how to report a vulnerability privately, and the security model.
 - Updates: `/jf-update` merges new Steadyhand versions into your copy on a branch; your data is never touched. Merge that pull request with a merge commit, not a squash.
 
 ## The showcase site in `pages/`
 
-`pages/` is Steadyhand's own showcase website (the public page with the films and the guide), published by
-`.github/workflows/deploy-pages.yml`. It is not part of your job search. The deploy is off by default: it runs only when
-you set the repository variable `PAGES_DEPLOY_ENABLED` to `true`, and only from `main`. (A GitHub Pages site is public,
-even for a private repository, and GitHub Pages on a private repository needs a paid plan.)
+`pages/` is Steadyhand's own showcase website (the page with the films and the guide), published by
+`.github/workflows/deploy-pages.yml`. You can see it at <https://abhijitbansal.github.io/steadyhand/>. It is not part of your
+job search. The deploy is off by default: it runs only when you set the repository variable `PAGES_DEPLOY_ENABLED` to `true`,
+and only from `main`. (A GitHub Pages site is public, even for a private repository, and GitHub Pages on a private repository
+needs a paid plan.)
 
 **What to do with it: leave it alone.** Never set `PAGES_DEPLOY_ENABLED`, and the files cost you nothing except the
 `pages` check that runs on each pull request. Do not delete `pages/` by hand. The template's own tests expect it (for
@@ -82,6 +149,9 @@ the `pages` job in `.github/workflows/ci.yml`, the `/pages` line in `.github/dep
 ## Commands
 
 Every skill and command is named `jf-...`: type `/jf-` in Claude Code, or ask any agent for a skill by name.
+
+<details>
+<summary>All skills and commands</summary>
 
 <!-- jf-skills:start -->
 | Name | Kind | Agents | What it does |
@@ -122,6 +192,13 @@ Every skill and command is named `jf-...`: type `/jf-` in Claude Code, or ask an
 | `jf-tailor-headless` | headless command (run by the local manager) | Claude Code only (the manager runs it) | Headless draft of the tailored resume, cover note and case-study dossier for one pursued job (run by the local manager; no link, render, status chang… |
 <!-- jf-skills:end -->
 
+</details>
+
+## Contributing and security
+
+- [CONTRIBUTING.md](CONTRIBUTING.md): reporting a problem or sending a fix.
+- [SECURITY.md](SECURITY.md): how to report a vulnerability privately, and the security model.
+
 ## License
 
-MIT (see `LICENSE`).
+MIT (see [LICENSE](LICENSE)).

@@ -12,12 +12,21 @@
 ![Built for Claude Code](https://img.shields.io/badge/built%20for-Claude%20Code-D97757.svg)
 ![Platform: macOS | Linux](https://img.shields.io/badge/platform-macOS%20%7C%20Linux-lightgrey.svg)
 ![Version 0.1.0](https://img.shields.io/badge/version-0.1.0-informational.svg)
+![Status: beta](https://img.shields.io/badge/status-beta-orange.svg)
 
 [Quick start](#quick-start) · [How it works](#how-it-works) · [Guardrails](#guardrails-what-it-never-does) · [Docs](#docs) · [Showcase site](https://abhijitbansal.github.io/steadyhand/)
 
 </div>
 
 ---
+
+> [!NOTE]
+> **Beta.** Steadyhand is early software, so expect rough edges. It started as one person's working system. If something
+> breaks or confuses you, please [open an issue](https://github.com/abhijitbansal/steadyhand/issues/new/choose) and leave your
+> own data out of it.
+>
+> **Designed and tested with Claude Code.** Any other coding agent can work with some small changes: point your agent at
+> [docs/other-agents.md](docs/other-agents.md) and let it make them for you.
 
 Steadyhand finds jobs on company boards, scores them against your own criteria, tailors a resume and cover note from your own
 facts, helps fill application forms, records what you sent and follows up. It does the preparation and stops where only you
@@ -107,10 +116,27 @@ settings in two parts: open the setup pull request first, then require the check
   tests), Google Chrome, the GitHub CLI (`gh`) and Claude Code. Windows is not supported.
 - `uv run jf setup check` says what is missing; `/jf-setup` installs the project's own dependencies.
 - Optional: a Gmail connector in Claude Code (job alerts, replies), the Chrome extension (`/jf-extension`), and later a
-  Cloudflare account for case-study links (`/jf-site-setup`).
+  Cloudflare account for your own case-study page (`/jf-site-setup`; see the next section).
 - Claude usage: skills and the manager's runs bill your own Claude plan or API account, each run with a spending cap.
   The tool itself is free and sends nothing on its own. See [docs/privacy.md](docs/privacy.md) and
   "Platforms and cost" in [docs/getting-started.md](docs/getting-started.md).
+
+## Optional: your own case-study page
+
+Steadyhand can publish a page for each company you apply to, and one general page, on your own domain. The link goes into
+your tailored resume and cover note. This is the part you customise, and it is off by default: the rest of Steadyhand works
+without it.
+
+- **The switch.** `site_url: null` in `profile/owner.yaml` means off. Set it to your `https://` address to turn it on. The
+  same file holds the contact links the page shows (`contact_email`, `website`, `linkedin`; `null` leaves one out).
+- **What you bring.** A Cloudflare account, an API token, and a domain or a free `*.workers.dev` address. `/jf-site-setup`
+  walks the steps one at a time and can stop and pick up again. The reference is [docs/site/runbook.md](docs/site/runbook.md).
+- **Your own story.** The page text in `site/content/` starts as the template's fictional example. Replace it with yours.
+- **The link.** Approving a job's documents mints the link and puts it in the resume and cover note. The page goes live after
+  you merge and the deploy runs. Anyone holding the link can read the page, and `uv run jf link revoke <token>` takes it back
+  for good. More in [docs/reference/site-and-links.md](docs/reference/site-and-links.md).
+- **Hosting.** Built and tested on the Cloudflare free tier (Workers, D1 and R2); turning on R2 may ask for a payment card.
+  Another host, such as Vercel or Netlify, means porting those three pieces yourself.
 
 ## Guardrails: what it never does
 
@@ -125,7 +151,8 @@ The full list is in [docs/user-guide.md](docs/user-guide.md), section 9.
 
 - [docs/getting-started.md](docs/getting-started.md): the first session in depth, and answers to the usual first problems.
 - [docs/user-guide.md](docs/user-guide.md): everyday use, every command and every button.
-- [docs/other-agents.md](docs/other-agents.md): using another coding agent (what works anywhere, what is Claude-only).
+- [docs/other-agents.md](docs/other-agents.md): using another coding agent (what works anywhere, what is Claude-only, and a checklist your agent can follow to adapt a copy).
+- [docs/site/runbook.md](docs/site/runbook.md): the optional case-study page on Cloudflare, step by step.
 - [docs/privacy.md](docs/privacy.md): what stays on your machine, and what Claude, Gmail, LinkedIn, GitHub and Cloudflare see.
 - `AGENTS.md`: the rules every agent session follows here.
 - [CHANGELOG.md](CHANGELOG.md): what changed in each version.

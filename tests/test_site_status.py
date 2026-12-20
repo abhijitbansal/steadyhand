@@ -16,7 +16,7 @@ WRANGLER = """{
   "r2_buckets": [{ "binding": "DOCS", "bucket_name": "jf-site-docs" }]
 }
 """
-STEP_IDS = ["site-url", "wrangler-login", "d1", "r2", "wrangler-config", "github-secrets", "deploy-switch", "worker-secrets", "access", "smoke"]
+STEP_IDS = ["site-url", "story", "wrangler-login", "d1", "r2", "wrangler-config", "github-secrets", "deploy-switch", "worker-secrets", "access", "smoke"]
 
 
 def workspace(tmp_path, site_url="https://build.example.com", wrangler=WRANGLER):
@@ -24,6 +24,9 @@ def workspace(tmp_path, site_url="https://build.example.com", wrangler=WRANGLER)
     (tmp_path / "profile" / "owner.yaml").write_text(f"display_name: Pat Doe\nfile_stem: Pat-Doe\nsite_url: {site_url or 'null'}\n")
     (tmp_path / "site").mkdir()
     (tmp_path / "site" / "wrangler.jsonc").write_text(wrangler)
+    (tmp_path / "site" / "content").mkdir()
+    (tmp_path / "site" / "content" / "story.json").write_text('{"headline": "Pat Doe builds platforms.", "now": "Staff engineer."}')
+    (tmp_path / "site" / "content" / "chrome.json").write_text('{"footer": "Built by Pat Doe"}')
     return tmp_path
 
 
@@ -92,6 +95,33 @@ def test_missing_secret_names_are_listed_never_values(tmp_path):
     step = next(s for s in site_status.status(workspace(tmp_path), run=runner(answers)) if s.id == "worker-secrets")
     assert step.state == "todo" and "ACCESS_TEAM_DOMAIN" in step.detail and "OWNER_EMAIL" in step.detail
     assert "s3cret" not in step.detail
+
+
+def test_the_template_story_is_a_todo_until_replaced(tmp_path):
+    root = workspace(tmp_path)
+    (root / "site" / "content" / "chrome.json").write_text('{"footer": "Built by Jordan Example"}')
+    step = next(s for s in site_status.status(root, run=runner(ALL_GOOD)) if s.id == "story")
+    assert step.state == "todo" and "chrome.json" in step.detail and "story.json" not in step.detail
+    (root / "site" / "content" / "story.json").write_text('{"now": "Director of Engineering at Example Co"}')
+    step = next(s for s in site_status.status(root, run=runner(ALL_GOOD)) if s.id == "story")
+    assert step.state == "todo" and "story.json" in step.detail
+
+
+def test_every_gh_call_names_the_origin_repo_not_the_template(tmp_path):
+    answers = {"remote get-url origin": (0, "git@github.com:me/my-search.git\n"), **ALL_GOOD}
+    run = runner(answers)
+    site_status.status(workspace(tmp_path), run=run)
+    gh_lines = [line for line in run.seen if line.startswith("gh ")]
+    assert len(gh_lines) == 2 and all(line.endswith("--repo me/my-search") for line in gh_lines)
+
+
+def test_the_fix_lines_for_secrets_say_a_terminal_and_name_the_repo(tmp_path):
+    answers = {"remote get-url origin": (0, "git@github.com:me/my-search.git\n"), **ALL_GOOD, "gh secret list": (0, "[]"), "gh variable list": (0, "[]"),
+               "wrangler secret list --json": (0, "[]")}
+    steps = {s.id: s for s in site_status.status(workspace(tmp_path), run=runner(answers))}
+    for step in (steps["github-secrets"], steps["worker-secrets"]):
+        assert "! gh" not in step.command and "! npx" not in step.command and "own terminal window" in step.command  # the `!` prefix gives no terminal
+    assert "--repo me/my-search" in steps["github-secrets"].command and "--repo me/my-search" in steps["deploy-switch"].command
 
 
 def test_cli_json_and_exit_0(tmp_path, monkeypatch, capsys):

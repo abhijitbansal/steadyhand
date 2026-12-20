@@ -35,15 +35,15 @@ body.guide { background: var(--paper); color: var(--paper-ink); }
 /* The publishing flow: four lanes read left to right, numbered straight through. */
 .flow { margin: 22px 0 28px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: #2a2d34; color: var(--white); border-radius: 22px; overflow: hidden; border: 1px solid #2a2d34; }
 .lane { position: relative; padding: 20px 20px 14px; background: var(--ink); }
-.flow h3 { color: var(--amber); margin: 0 0 14px; font-size: 18px; letter-spacing: 0; }
+.flow h3 { color: var(--white); margin: 0 0 14px; font-size: 18px; letter-spacing: 0; }
 .lane ol { list-style: decimal; margin: 0; padding-left: 22px; }
 .lane li { padding: 0 0 13px; font-size: 15px; line-height: 1.45; color: var(--dim); }
 .lane li::marker { font-weight: 700; color: var(--white); }
 .lane b { display: block; color: var(--white); font-size: 16px; margin-bottom: 3px; }
-.flow code { font-size: 0.88em; color: var(--white); overflow-wrap: anywhere; }
+.flow code { font-size: 0.88em; color: var(--white); white-space: nowrap; }
 .flow figcaption { grid-column: 1 / -1; padding: 14px 20px; background: var(--ink); font-size: 15px; color: var(--dim); }
 
-@media (max-width: 1100px) { .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1360px) { .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 899px) {
   .guide-body { grid-template-columns: 1fr; gap: 0; }
   .toc { position: static; flex-direction: row; flex-wrap: wrap; max-height: none; padding: 22px 0 6px; }

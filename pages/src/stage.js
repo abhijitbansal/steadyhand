@@ -35,6 +35,7 @@ export function mountStage(stage) {
   const close = $('[data-close]');
   const apron = $('.stage__apron');
   const note = $('.stage__note');
+  const url = $('.device__url');
 
   // Per-panel parts, read once.
   const find = { rows: $$('.panel--find [data-cand]') };
@@ -89,7 +90,7 @@ export function mountStage(stage) {
       path.dataset.len = `${len}`;
     });
   };
-  // Each "you press it" tag sits beside its own button: to the right, else to the left, else just below.
+  // Each "you press it" tag sits on its named side of its own button (data-gate-tag: above, left or right), kept inside the canvas.
   const placeTags = () => {
     gates.forEach(({ btn, tag }, i) => {
       if (!btn || !tag) return;
@@ -97,14 +98,18 @@ export function mountStage(stage) {
       let x = 0;
       let y = 0;
       for (let el = btn; el && el !== panel; el = el.offsetParent) { x += el.offsetLeft; y += el.offsetTop; }
-      const gap = 14;
+      const gap = 12;
       const edge = 20;
-      const fitsRight = x + btn.offsetWidth + gap + tag.offsetWidth <= layout.logical.w - edge;
-      const fitsLeft = x - gap - tag.offsetWidth >= edge;
-      const beside = fitsRight || fitsLeft;
-      const left = fitsRight ? x + btn.offsetWidth + gap : fitsLeft ? x - gap - tag.offsetWidth : Math.min(x, layout.logical.w - edge - tag.offsetWidth);
-      const top = beside ? y + (btn.offsetHeight - tag.offsetHeight) / 2 : y + btn.offsetHeight + gap;
-      Object.assign(tag.style, { left: `${left}px`, top: `${top}px`, right: 'auto', bottom: 'auto' });
+      const { w: bw, h: bh } = { w: btn.offsetWidth, h: btn.offsetHeight };
+      const { w: tw, h: th } = { w: tag.offsetWidth, h: tag.offsetHeight };
+      const side = tag.dataset.gateTag || 'right';
+      const at = {
+        above: [x + bw / 2 - tw / 2, y - th - gap],
+        left: [x - gap - tw, y + (bh - th) / 2],
+        right: [x + bw + gap, y + (bh - th) / 2],
+      }[side] ?? [x + bw + gap, y + (bh - th) / 2];
+      const left = clamp(at[0], edge, layout.logical.w - edge - tw);
+      Object.assign(tag.style, { left: `${left}px`, top: `${at[1]}px`, right: 'auto', bottom: 'auto' });
     });
   };
   const relayout = () => { measure(); drawTraces(); placeTags(); ctrl?.force(); };
@@ -174,19 +179,8 @@ export function mountStage(stage) {
     renderGate(5, smoothstep(range(t, 0.62, 0.78)));
   };
 
-  // Where the camera looks inside the window, in canvas units. The apply chapter ends on Submit.
-  const camera = (chapter, t) => {
-    const { logical, narrow } = layout;
-    if (chapter === 4 && !narrow) {
-      // A gentle push toward Submit; the frame stays clamped, so the apply panel stays in view.
-      const k = smoothstep(range(t, 0.6, 0.8));
-      const z = 1 + 0.1 * k;
-      const fx = logical.w / 2;
-      const fy = lerp(logical.h / 2, 640, k);
-      return { z, fx, fy };
-    }
-    return { z: 1, fx: logical.w / 2, fy: logical.h / 2 };
-  };
+  // Where the camera looks inside the window, in canvas units: the whole window, every chapter.
+  const camera = () => ({ z: 1, fx: layout.logical.w / 2, fy: layout.logical.h / 2 });
 
   let current = -1;
   const render = (p) => {
@@ -195,15 +189,17 @@ export function mountStage(stage) {
     // Hero lifts away as the window rises.
     const heroT = range(p, 0, 0.06);
     hero.style.opacity = `${1 - smoothstep(heroT)}`;
-    hero.style.transform = `translate3d(0, ${-heroT * vh * 0.12}px, 0)`;
+    // Reduced motion keeps every state change and drops the travel: no lift, tilt, scale or slide.
+    const still = reducedMotion.matches;
+    hero.style.transform = still ? '' : `translate3d(0, ${-heroT * vh * 0.12}px, 0)`;
     hero.style.visibility = heroT >= 1 ? 'hidden' : '';
 
-    const rise = easeOutCubic(range(p, ...RISE));
+    const rise = still ? 1 : easeOutCubic(range(p, ...RISE));
     const closeT = smoothstep(range(p, ...CLOSE));
     const startY = narrow ? vh * 0.62 : vh * 0.6;
     const y = lerp(startY, top, rise) - closeT * vh * 0.06;
-    const tilt = lerp(narrow ? 18 : 26, 0, rise);
-    const scale = lerp(narrow ? 0.94 : 0.86, 1, rise) * lerp(1, 0.8, closeT);
+    const tilt = still ? 0 : lerp(narrow ? 18 : 26, 0, rise);
+    const scale = still ? 1 : lerp(narrow ? 0.94 : 0.86, 1, rise) * lerp(1, 0.8, closeT);
     device.style.transform = `translate3d(-50%, ${y}px, 0) perspective(1600px) rotateX(${tilt}deg) scale(${scale})`;
     device.style.opacity = `${1 - smoothstep(range(p, 0.945, 0.975))}`;
 
@@ -220,7 +216,7 @@ export function mountStage(stage) {
       const visible = i === chapter || (i === chapter - 1 && range(p, CHAPTERS[chapter][0], CHAPTERS[chapter][0] + SLIDE) < 1);
       panel.style.visibility = visible ? '' : 'hidden';
       panel.style.zIndex = `${i}`;
-      panel.style.transform = i === 0 ? '' : `translate3d(0, ${(1 - inT) * 100}%, 0)`;
+      panel.style.transform = i === 0 || still ? '' : `translate3d(0, ${(1 - inT) * 100}%, 0)`;
     });
 
     // Captions cross-fade at chapter edges.
@@ -232,12 +228,13 @@ export function mountStage(stage) {
       const fadeOut = i === CHAPTERS.length - 1 ? range(p, 0.925, 0.945) : range(ct, 0.94, 1);
       const o = on ? Math.min(fadeIn, 1 - fadeOut) : 0;
       cap.style.opacity = `${o}`;
-      cap.style.transform = `translate3d(0, ${(1 - o) * 10}px, 0)`;
+      cap.style.transform = still ? '' : `translate3d(0, ${(1 - o) * 10}px, 0)`;
       cap.setAttribute('aria-hidden', on ? 'false' : 'true');
     });
 
     if (chapter !== current) {
       current = chapter;
+      url.textContent = chapter === 4 ? 'careers.acme.example · Apply panel' : '127.0.0.1 · Steadyhand manager';
       rail.forEach((li) => li.classList.toggle('is-on', Number(li.dataset.rail) === chapter));
       rail.forEach((li) => li.classList.toggle('is-past', Number(li.dataset.rail) < chapter));
     }

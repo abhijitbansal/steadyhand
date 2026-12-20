@@ -1,4 +1,4 @@
-# job-finder — rules for every agent session
+# Steadyhand — rules for every agent session
 
 This is a job search workspace for one person, the owner of this copy. `profile/owner.yaml` names them: name, file stem, site address, and the contact links the case-study pages show (`contact_email`, `website`, `linkedin`, each `null` to leave it out). "The applicant", "the owner" and "the person" all mean that one person.
 

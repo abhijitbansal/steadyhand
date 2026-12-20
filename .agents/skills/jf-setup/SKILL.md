@@ -1,6 +1,6 @@
 ---
 name: jf-setup
-description: Check that this machine can run the job-finder local manager (uv, Node, git, gh, Chrome, Claude Code, dependencies, port) and install what is missing. Use on a fresh checkout, after a pull that changed lockfiles, or when jf local will not start.
+description: Check that this machine can run the Steadyhand local manager (uv, Node, git, gh, Chrome, Claude Code, dependencies, port) and install what is missing. Use on a fresh checkout, after a pull that changed lockfiles, or when jf local will not start.
 ---
 
 1. Run `uv run jf setup check`. Add `--json` if you need to parse it. Exit 0 means nothing required is missing; `warn` lines are optional. The GitHub CLI (`gh`) is required: without it the check fails. It also warns when `gh` is not signed in (`gh auth login`), which breaks `jf repo visibility` and every pull-request step.

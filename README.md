@@ -168,17 +168,17 @@ Every skill and command is named `jf-...`: type `/jf-` in Claude Code, or ask an
 | `jf-check-email` | skill | any agent with the tools in its compatibility line | Sweep Gmail for job replies and recruiter emails, file them in the tracker, draft replies (never send). |
 | `jf-chrome-form-widgets` | skill | any agent with the tools in its compatibility line | Recipes for widgets that form_input reports as set but did not commit: react-select, Workday dropdowns, checkboxes, radios. |
 | `jf-companies` | skill | any agent with the tools in its compatibility line | Add, prune or retier the target companies in research/companies.yaml, then check that each company's job board answers. |
-| `jf-extension` | skill | any agent | Install and pair the Job Finder Apply Panel Chrome extension (unpacked, Developer mode), and fix Not paired, Token rejected or jf local is not runnin… |
+| `jf-extension` | skill | any agent | Install and pair the Steadyhand Apply Panel Chrome extension (unpacked, Developer mode), and fix Not paired, Token rejected or jf local is not runnin… |
 | `jf-find-jobs` | skill | any agent with the tools in its compatibility line | Discover new jobs from company boards, LinkedIn alert emails, and (optionally) read-only LinkedIn browsing; every find lands as a candidate for revie… |
-| `jf-help` | skill | any agent | Answer questions about job-finder from its docs, say what is left to set up, open the local manager's Help page, or list the jf- skills and commands. |
-| `jf-local` | skill | any agent | Start the job-finder local manager (the browser UI on 127.0.0.1) for the real tracker or the fictional example workspace, without ever printing its s… |
+| `jf-help` | skill | any agent | Answer questions about Steadyhand from its docs, say what is left to set up, open the local manager's Help page, or list the jf- skills and commands. |
+| `jf-local` | skill | any agent | Start the Steadyhand local manager (the browser UI on 127.0.0.1) for the real tracker or the fictional example workspace, without ever printing its s… |
 | `jf-log-response` | skill | any agent | Log a call, LinkedIn message, or other non-email response against a job. |
 | `jf-outreach` | skill | any agent with the tools in its compatibility line | Draft outreach to a recruiter, search firm, or network contact (Gmail draft or LinkedIn text — never sent). |
 | `jf-profile` | skill | any agent with the tools in its compatibility line | Update the profile after the first session. |
 | `jf-revalidate` | skill | any agent | Recheck open jobs, whether their postings still exist, still fit the filters and what they score now; reports and asks before changing a status. |
 | `jf-score` | skill | any agent | Score jobs 0-100 against the search criteria and suggest pursue/review/skip. |
 | `jf-session` | skill | any agent | Start a working session on a clean branch off fresh origin/main. |
-| `jf-setup` | skill | any agent | Check that this machine can run the job-finder local manager (uv, Node, git, gh, Chrome, Claude Code, dependencies, port) and install what is missing. |
+| `jf-setup` | skill | any agent | Check that this machine can run the Steadyhand local manager (uv, Node, git, gh, Chrome, Claude Code, dependencies, port) and install what is missing. |
 | `jf-site-setup` | skill | any agent with the tools in its compatibility line | Guided setup of the optional case-study site on Cloudflare, step by step from jf site status, resumable at any point. |
 | `jf-start` | skill | any agent with the tools in its compatibility line | The guided first session. |
 | `jf-status` | skill | any agent | Show overdue, due-soon and waiting-on-you items from the job tracker. |

@@ -1,6 +1,6 @@
 ---
 name: jf-extension
-description: Install and pair the Job Finder Apply Panel Chrome extension (unpacked, Developer mode), and fix Not paired, Token rejected or jf local is not running. Use when the user wants the extension in Chrome or the panel will not connect.
+description: Install and pair the Steadyhand Apply Panel Chrome extension (unpacked, Developer mode), and fix Not paired, Token rejected or jf local is not running. Use when the user wants the extension in Chrome or the panel will not connect.
 disable-model-invocation: true
 ---
 

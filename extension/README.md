@@ -1,6 +1,6 @@
 # Steadyhand Chrome extension (the apply panel)
 
-Chrome still lists it as "Job Finder Apply Panel": that is the `name` in `manifest.json`, left as it is for now. (The extension id comes from the manifest's `key`, not its name.)
+Chrome lists it as "Steadyhand Apply Panel": that is the `name` in `manifest.json`. (The extension id comes from the manifest's `key`, not its name, so a copy that loaded the old name keeps its id and pairing; Chrome shows the new name after you reload the extension.)
 
 A Manifest V3 side panel for the local manager (`docs/local/README.md`). Open a job application page and the panel shows which tracked job it is, copies your standing answers, fills the exact matches when you click, and records the application once you have submitted it yourself. It talks only to `jf local` on your own machine (default `http://127.0.0.1:4827`). It has no build step: Chrome loads the files in this folder as they are.
 

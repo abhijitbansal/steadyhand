@@ -1,6 +1,6 @@
 ---
 name: jf-local
-description: Start the job-finder local manager (the browser UI on 127.0.0.1) for the real tracker or the fictional example workspace, without ever printing its sign-in link or pairing token. Use when the user wants to open the manager, review jobs or candidates, or pair the extension.
+description: Start the Steadyhand local manager (the browser UI on 127.0.0.1) for the real tracker or the fictional example workspace, without ever printing its sign-in link or pairing token. Use when the user wants to open the manager, review jobs or candidates, or pair the extension.
 argument-hint: "[example]"
 disable-model-invocation: true
 ---

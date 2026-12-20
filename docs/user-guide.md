@@ -38,7 +38,7 @@ Where to read next:
 | Door | What it is | Pick it when |
 |---|---|---|
 | Local manager | Browser app at `http://127.0.0.1:4827` (`uv run jf local`). Pages: Dashboard, Queue, Find jobs, Contacts, Answer bank, Doctor, Pair, plus a job page and a Commit page. | Daily review, stage changes, reminders, finding jobs, generating and approving documents, the answer bank, drafting an answer to one question, recording an application, committing. The default door. |
-| Chrome extension | The Steadyhand side panel (Chrome lists it as "Job Finder Apply Panel"; paired to the manager). | You are on an application page: match the job, fill, attach, record, look up an answer (Answers tab), draft an answer to a free-text question. Also quick searches and Add this page as a job. |
+| Chrome extension | The Steadyhand side panel (Chrome lists it as "Steadyhand Apply Panel"; paired to the manager). | You are on an application page: match the job, fill, attach, record, look up an answer (Answers tab), draft an answer to a free-text question. Also quick searches and Add this page as a job. |
 | CLI and slash commands | `uv run jf ...` in a terminal, and `/jf-status`, `/jf-tailor` and the rest in a Claude Code session. | Scripting, one-off fixes, the interactive versions of find, tailor, apply, outreach and email sweeps. |
 
 Cost rule of thumb:
@@ -831,7 +831,7 @@ Type these in a Claude Code session in this repo. Interactive commands bill your
 
 ## 7. Extension reference
 
-Panel layout, top to bottom: header (the panel's title still reads "Job Finder", then the status line and **Help**), an **Apply | Answers** switch, then numbered steps, then a collapsed **More**. **Apply** is the numbered steps; **Answers** swaps them for the answer-bank list (see "Answers tab"). One solid (primary) button shows at a time.
+Panel layout, top to bottom: header (the panel's title reads "Steadyhand", then the status line and **Help**), an **Apply | Answers** switch, then numbered steps, then a collapsed **More**. **Apply** is the numbered steps; **Answers** swaps them for the answer-bank list (see "Answers tab"). One solid (primary) button shows at a time.
 
 Primary button by state:
 

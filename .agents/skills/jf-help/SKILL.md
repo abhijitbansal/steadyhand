@@ -1,6 +1,6 @@
 ---
 name: jf-help
-description: Answer questions about job-finder from its docs, say what is left to set up, open the local manager's Help page, or list the jf- skills and commands. Use when the user asks what the job-finder skills are, how to get started, what is missing, how something works, how to start the local manager, or which command to run.
+description: Answer questions about Steadyhand from its docs, say what is left to set up, open the local manager's Help page, or list the jf- skills and commands. Use when the user asks what the Steadyhand skills are, how to get started, what is missing, how something works, how to start the local manager, or which command to run.
 ---
 
 1. **A question about how something works** ("what does Approve documents do?", "where does my salary live?"): answer from the repository's own docs and cite the file you used: `README.md`, `docs/user-guide.md`, `docs/local/README.md`, `extension/README.md`, `docs/site/runbook.md` and `AGENTS.md`. Say so when the docs do not answer it; do not guess.

@@ -33,7 +33,7 @@ This is a beta. It is early software, so expect rough edges, and please [open an
 ### Known limits
 
 - macOS first. Linux should work (set `JF_CHROME` only if Chrome is in an unusual place); Windows is not supported.
-- `gh` commands you type need `gh repo set-default <you>/<repo>` once, because your copy keeps the public template as `upstream` (see `docs/getting-started.md`). The `jf` commands and the local manager name your own repository themselves.
+- `gh` commands you type need `gh repo set-default <you>/<repo>` once, because your copy keeps the public template as `upstream` (see `docs/getting-started.md`). The `jf` commands and the local manager name your own repository themselves when `origin` is a github.com address (an ssh host alias counts); when they cannot read `origin` they run no `gh` and say so.
 - The Chrome extension loads unpacked (Developer mode). It is not on the Chrome Web Store.
 - Claude runs bill your own Claude plan or API account. See "Platforms and cost" in `docs/getting-started.md`.
 - Hooks and deny rules are a backstop, not a security boundary. See `SECURITY.md`.

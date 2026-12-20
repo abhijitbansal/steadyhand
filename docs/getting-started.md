@@ -17,7 +17,9 @@ repository cannot be private, so do not fork. Instead:
 4. `gh repo set-default <you>/my-search` (your own GitHub handle). Your copy now has two remotes, `upstream` (the public
    template) and `origin` (your repository), and `gh` without a repository picks `upstream`. Without this step a bare
    `gh pr create`, `gh secret set` or `gh variable set` asks the public template, or refuses with "multiple remotes". The
-   `jf` commands and the local manager name your `origin` repository themselves; this step is for the `gh` commands you
+   `jf` commands and the local manager name your `origin` repository themselves when `origin` is a github.com address
+   (an ssh host alias such as `git@github.com-personal:you/my-search.git` counts); when they cannot read `origin` they
+   skip `gh`, say so, and print commands with a `--repo <owner>/<repo>` placeholder. This step is for the `gh` commands you
    or an agent type.
 
 Check it any time with `uv run jf repo visibility`: it answers `private`, `public`, `no-remote` or `unknown`. `/jf-start`
@@ -36,7 +38,7 @@ but a protected `main` makes that a rule that GitHub enforces too. Do this once,
 3. Put your own GitHub handle in `.github/CODEOWNERS`. The file ships with comments only. Add one line, for example
    `* @your-handle`.
 4. Require review from the code owner. On your own repository you cannot approve your own pull request, so merge it as an
-   administrator: `gh pr merge <N> --squash --admin`, or GitHub's bypass option on the pull request page. The pull request
+   administrator: `gh pr merge <N> --squash --admin --repo <you>/my-search`, or GitHub's bypass option on the pull request page. The pull request
    and the checks still apply; only the second reviewer is skipped.
 5. Allow merge commits (Settings, then General, then Pull Requests). Template updates need them: see "Updating the template" below.
 
@@ -101,7 +103,7 @@ can stop whenever you like; the next `/jf-start` picks up from the checklist, no
 11. **First search.** A board search (free, no Gmail needed), then a scoring run. Then type `/jf-local` to review the
     results in the local manager and add the ones you want as jobs. Commit and push what the search wrote the same way,
     on the same branch.
-12. **Open one pull request and merge it.** Open a pull request for the setup branch (`gh pr create --fill`) and merge it
+12. **Open one pull request and merge it.** Open a pull request for the setup branch (`gh pr create --fill --repo <you>/my-search`) and merge it
     into `main`. A squash is fine for this one. It carries both the setup and the first search. Until you merge it, the
     next `/jf-session` starts from `origin/main` and does not have your profile. (If you stop before the first search,
     open the pull request then, and run the search on a new branch after you merge.)

@@ -641,8 +641,8 @@ The manager commits for you through `jf git`. No diff is ever shown.
 3. Edit the one-line commit message if needed (5 to 120 characters).
 4. Press **Commit and push (N files)**. **Push N commits** appears when commits are waiting and no file is ticked. The limit is 200 files at a time.
 5. Open the PR and merge outside the manager:
-   - `gh pr create` (agents open the PR; they never merge).
-   - You merge it yourself after the CI checks (`test`, `site`, `local` and `extension`) are green, in GitHub or with `gh pr merge <N> --squash`. (Merge a template update, `/jf-update`, with a merge commit instead: section 3.2.) If your repository's branch protection blocks you from merging your own pull request, GitHub offers an admin override; use it only on your own repository.
+   - `gh pr create --repo <you>/<repo>` (agents open the PR; they never merge). Name your own repository: your copy also has the public template as `upstream`, and a bare `gh` asks that one.
+   - You merge it yourself after the CI checks (`test`, `site`, `local` and `extension`) are green, in GitHub or with `gh pr merge <N> --squash --repo <you>/<repo>`. (Merge a template update, `/jf-update`, with a merge commit instead: section 3.2.) If your repository's branch protection blocks you from merging your own pull request, GitHub offers an admin override; use it only on your own repository.
 6. After the squash merge, delete the local branch and start the next session from a fresh `origin/main`. Check real drift with `git diff --stat origin/main HEAD`; the "N commits ahead" count lies after a squash.
 
 | Task | Manager | Extension | CLI |

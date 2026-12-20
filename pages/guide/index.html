@@ -43,7 +43,7 @@
   <a href="#commands">jf commands</a>
   <a href="#slash">Slash commands</a>
   <a href="#limits">Settings and limits</a>
-  <a href="#cloudflare">Cloudflare</a>
+  <a href="#cloudflare">Cloudflare (optional)</a>
   <a href="#publish">Publishing a company page</a>
 </nav>
 <main>
@@ -58,10 +58,11 @@
       <tr><td>Google Chrome 123 or newer</td><td>The side panel, and rendering PDFs. <code>JF_CHROME</code> names another binary.</td></tr>
       <tr><td>The <code>claude</code> CLI</td><td>Only for AI runs: Generate, Check email, Find searches and the billed Doctor check.</td></tr>
       <tr><td>A Gmail connector</td><td>Only for alert mail, Check email and reply drafts.</td></tr>
-      <tr><td>A Cloudflare account and a domain</td><td>Only for company pages. See <a href="#cloudflare">Cloudflare</a>.</td></tr>
+      <tr><td>A Cloudflare account and a domain</td><td>Optional. Only for your own company pages. See <a href="#cloudflare">Cloudflare</a>.</td></tr>
     </tbody>
   </table>
   <p><code>uv run jf setup check</code> lists what is missing and how to fix it. It changes nothing.</p>
+  <p><strong>Beta, and Claude Code first.</strong> Steadyhand is early software, so expect rough edges. It is designed and tested with Claude Code. Any other coding agent can work with some small changes: point your agent at <code>docs/other-agents.md</code> and let it make them for you. Without Claude Code, the manager's AI buttons (Generate, Check email, Find jobs and the Doctor check) do not run, and the Claude-only safety rails are yours to keep by hand.</p>
 </section>
 
 <section id="setup">
@@ -278,8 +279,10 @@ uv run jf candidates finish "$run"</code></pre>
 </section>
 
 <section id="cloudflare">
-  <h2>Cloudflare</h2>
-  <p>It serves the company pages. Everything else runs on your machine. Approving documents always mints a link, and both <code>/jf-apply</code> and the panel's attach stop until that link is live, so sending tailored documents through the tool needs it. The panel's plain Fill does not. The site address and the file names come from <code>profile/owner.yaml</code>. The steps below are one-time; no Cloudflare cost has been measured. R2's free tier is expected to cover this use, though enabling R2 may ask for a card.</p>
+  <h2>Cloudflare (optional)</h2>
+  <p><strong>Optional, and the part you customise.</strong> The company page is off until you set it up: <code>site_url: null</code> in <code>profile/owner.yaml</code> means off, and tailoring, applying and everything else work without it. What you set: <code>site_url</code> and the contact links the page shows (<code>contact_email</code>, <code>website</code>, <code>linkedin</code>) in <code>profile/owner.yaml</code>, a domain or a <code>*.workers.dev</code> address, a Cloudflare account and an API token, and your own story in <code>site/content/</code>. In Claude Code, <code>/jf-site-setup</code> walks the steps below one at a time and can stop and pick up again.</p>
+  <p><strong>Hosting.</strong> Steadyhand is built and tested on the Cloudflare free tier: Workers, D1 and R2. Another host, such as Vercel or Netlify, means porting those three pieces yourself.</p>
+  <p>Cloudflare serves the company pages. Everything else runs on your machine. With the site on, approving documents mints a link, and both <code>/jf-apply</code> and the panel's attach stop until that link is live, so sending tailored documents through the tool needs it. The panel's plain Fill does not. With the site off, neither needs a link. The site address and the file names come from <code>profile/owner.yaml</code>. The steps below are one-time; no Cloudflare cost has been measured. R2's free tier is expected to cover this use, though enabling R2 may ask for a card.</p>
   <table>
     <thead><tr><th scope="col">Product</th><th scope="col">What it does</th></tr></thead>
     <tbody>

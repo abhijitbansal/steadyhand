@@ -21,6 +21,7 @@ body:
         - The Chrome side panel
         - The case-study site
         - Setup or onboarding
+        - Using another coding agent (Codex, Cursor, Gemini ...)
         - The docs or this showcase site
         - Not sure
     validations:
@@ -50,7 +51,7 @@ body:
     id: version
     attributes:
       label: Version
-      description: The output of `git log -1 --format=%h` in your copy.
+      description: The top version in `CHANGELOG.md`, and the output of `git log -1 --format=%h upstream/main` (the template's latest commit in your copy; do not use your own branch's commit).
   - type: input
     id: system
     attributes:

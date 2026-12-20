@@ -3,6 +3,9 @@
 This walks through the first session with Steadyhand: from a copy of the template to a first scored list of jobs. The guided
 command `/jf-start` does every step with you; this page explains what it does and what to do when something stops it.
 
+Steadyhand is beta software, designed and tested with Claude Code, so expect rough edges. With another coding agent, start
+from [other-agents.md](other-agents.md).
+
 ## 1. Make your own private copy
 
 Your copy will hold your resume, your search and your applications, so it must be private. A GitHub fork of a public
@@ -11,6 +14,11 @@ repository cannot be private, so do not fork. Instead:
 1. `git clone https://github.com/abhijitbansal/steadyhand.git my-search`, then open that folder.
 2. `git remote rename origin upstream`. The template stays reachable as `upstream`, so `/jf-update` can bring you new versions.
 3. `gh repo create my-search --private --source . --push`. This creates your private repository and pushes your copy to it.
+4. `gh repo set-default <you>/my-search` (your own GitHub handle). Your copy now has two remotes, `upstream` (the public
+   template) and `origin` (your repository), and `gh` without a repository picks `upstream`. Without this step a bare
+   `gh pr create`, `gh secret set` or `gh variable set` asks the public template, or refuses with "multiple remotes". The
+   `jf` commands and the local manager name your `origin` repository themselves; this step is for the `gh` commands you
+   or an agent type.
 
 Check it any time with `uv run jf repo visibility`: it answers `private`, `public`, `no-remote` or `unknown`. `/jf-start`
 refuses to write anything personal while the answer is not `private`.
@@ -24,14 +32,16 @@ but a protected `main` makes that a rule that GitHub enforces too. Do this once,
 1. Protect `main`. Require a pull request before merging.
 2. Require the status checks to pass: `test`, `site`, `local` and `extension` (the four jobs in `.github/workflows/ci.yml`).
    A check only shows up in the list after it has run once, so open one pull request first. The setup pull request from
-   section 4 is a good one: finish these settings right after it has run, and merge it first.
+   section 4 is a good one: finish these settings right after its checks have run, then merge it.
 3. Put your own GitHub handle in `.github/CODEOWNERS`. The file ships with comments only. Add one line, for example
    `* @your-handle`.
-4. Require review from the code owner.
+4. Require review from the code owner. On your own repository you cannot approve your own pull request, so merge it as an
+   administrator: `gh pr merge <N> --squash --admin`, or GitHub's bypass option on the pull request page. The pull request
+   and the checks still apply; only the second reviewer is skipped.
 5. Allow merge commits (Settings, then General, then Pull Requests). Template updates need them: see "Updating the template" below.
 
-**GitHub Free and private repositories.** Branch protection and rulesets may not be available for a private repository on a
-free GitHub plan (they may need GitHub Pro or Team). If the settings page will not let you turn them on, do not worry:
+**GitHub Free and private repositories.** Branch protection and rulesets are not available for a private repository on a
+free GitHub plan (they need GitHub Pro or Team). If the settings page will not let you turn them on, do not worry:
 you lose the guard rail, not the tool. Work the same way by hand. Do every piece of work on its own branch (`/jf-session`
 or `uv run jf session start --prefix jobs` makes one), push it, open a pull request, read the changes, and only then merge.
 Never commit straight to `main`.
@@ -64,7 +74,8 @@ can stop whenever you like; the next `/jf-start` picks up from the checklist, no
    committed on that branch, never straight on `main`.
 3. **Starter files.** `uv run jf init --here --starter` writes empty, valid files: `profile/owner.yaml`, your fact sheet,
    your search criteria, an answer bank, a master resume, a company list and an empty tracker. It never overwrites a file.
-4. **Your facts.** Give it your resume (PDF or DOCX) and, if you like, the text of your LinkedIn profile. It drafts your
+4. **Your facts.** Give it your resume (a PDF reads directly; for a DOCX the agent converts it first, for example
+   `textutil -convert txt file.docx` on macOS, or export a PDF yourself) and, if you like, the text of your LinkedIn profile. It drafts your
    fact sheet from them and shows you every line. Nothing is invented: every claim a resume or cover note ever makes must
    trace to a line of that fact sheet.
 5. **Your search.** A short interview about titles and seniority, the work you want, where you will work and the companies
@@ -77,7 +88,8 @@ can stop whenever you like; the next `/jf-start` picks up from the checklist, no
    Code's `!` prefix does not give the command a terminal, so run it in a separate terminal window. Optional pay floors work
    the same way: `uv run jf floors set`. No figure to give? In the same kind of window, run `uv run jf bank set-comp --none`
    and type the word `none`. Either choice must come before the standing answers, because adding an answer to the bank and
-   opening the local manager both wait for one of them.
+   opening the local manager both wait for one of them. The private file is one per machine (under your user config
+   folder), shared by every copy you make on it: a second copy starts with this step already marked done.
 8. **Standing answers.** Name, email, phone, LinkedIn, work authorisation, sponsorship and relocation go into the answer
    bank, so the Chrome extension can fill forms for you.
 9. **Your current employer (optional).** A block in `profile/employer.json` keeps searches, contacts and drafts away from
@@ -86,11 +98,13 @@ can stop whenever you like; the next `/jf-start` picks up from the checklist, no
 10. **Check, commit and push.** `uv run jf validate` must be clean. Then `/jf-start` commits what it wrote on the session
     branch (after showing you the list of files), checks again that the repository is private, and pushes the branch with
     `uv run jf git push`. This step does not wait for the first search.
-11. **Open a pull request and merge it.** Open a pull request for the setup branch (`gh pr create --fill`) and merge it into
-    `main`. A squash is fine for this one. Until you do, the next `/jf-session` starts from `origin/main` and does not have
-    your profile.
-12. **First search.** A board search (free, no Gmail needed), then a scoring run. Then type `/jf-local` to review the
-    results in the local manager and add the ones you want as jobs. Commit and push what the search wrote the same way.
+11. **First search.** A board search (free, no Gmail needed), then a scoring run. Then type `/jf-local` to review the
+    results in the local manager and add the ones you want as jobs. Commit and push what the search wrote the same way,
+    on the same branch.
+12. **Open one pull request and merge it.** Open a pull request for the setup branch (`gh pr create --fill`) and merge it
+    into `main`. A squash is fine for this one. It carries both the setup and the first search. Until you merge it, the
+    next `/jf-session` starts from `origin/main` and does not have your profile. (If you stop before the first search,
+    open the pull request then, and run the search on a new branch after you merge.)
 
 ## 5. Every day after that
 
@@ -103,7 +117,8 @@ can stop whenever you like; the next `/jf-start` picks up from the checklist, no
 - **`jf repo visibility` says `public`.** Your `origin` is public: either you cloned the template and have not yet pushed
   to your own private repository (do steps 2 and 3 of section 1), or your own repository is public (make it private in
   its GitHub settings).
-- **It says `unknown`.** `gh` is missing or signed out. Run `gh auth login` and check again.
+- **It says `unknown`.** `gh` is missing or signed out, or `origin` is not a github.com address. Run `gh auth login`, check
+  `git remote -v`, and check again.
 - **`jf init --here --starter` refuses.** One of the files it would write already exists. It never overwrites; move your
   file aside or finish that step by hand.
 - **`jf bank set-comp` says it reads from a terminal only.** You ran it through Claude Code's `!` prefix or a script. Open
@@ -122,8 +137,8 @@ can stop whenever you like; the next `/jf-start` picks up from the checklist, no
 
 - **macOS:** everything works.
 - **Linux:** the `jf` command, the local manager, the Chrome extension and the tests are plain Python, Node and Chrome, so they
-  should work. They get less testing. If `jf` cannot find Chrome (it looks in the usual macOS place first), set `JF_CHROME` to the
-  path of your Chrome or Chromium program. Two small features are macOS only: **Show in Finder** and `uv run jf extension open`
+  should work. They get less testing. If `jf` cannot find Chrome (it looks in the usual macOS and Linux places, then on your
+  `PATH`), set `JF_CHROME` to the path of your Chrome or Chromium program. Two small features are macOS only: **Show in Finder** and `uv run jf extension open`
   (open `chrome://extensions` yourself instead).
 - **Windows:** not supported. It may work under WSL (Windows Subsystem for Linux), but nobody checks that.
 

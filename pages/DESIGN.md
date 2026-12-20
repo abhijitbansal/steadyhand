@@ -242,7 +242,7 @@ A near-black stage, a bone-white voice, one amber, and a second palette of warm 
 
 ## Layout
 
-A single centred column of 1180px with a fluid gutter (clamp 20px to 72px) and one section rhythm (clamp 96px to 200px) above each major section. The first section is not a hero plus content but a pinned stage: a 1100svh scroll track with a 100svh sticky pin that holds the hero copy, the chapter captions, the device window, the chapter rail and the closing apron. Below it, sections run as single idea blocks: a two-column files grid (tree and terminal), a two-column definition map, two film frames at 16:9, and numbered start steps in a three-part grid.
+A single centred column of 1180px with a fluid gutter (clamp 20px to 72px) and one section rhythm (clamp 96px to 200px) above each major section. The first section is not a hero plus content but a pinned stage: a 1100svh scroll track with a 100svh sticky pin that holds the hero copy, the chapter captions, the device window, the chapter rail and the closing apron. Below it, sections run as single idea blocks: a two-column files grid (tree and terminal), two two-column definition maps ("Open it up" and "Your page", the second with a facts list under it), two film frames at 16:9, and numbered start steps in a three-part grid.
 
 The manager window is drawn at a logical 1280 by 800 (640 by 960 on screens under 760px, with its own stacked narrow layout) and scaled by measurement to fit the room left under the tallest caption and above the rail. The guide is a 220px sticky table of contents beside a reading column, a light surface under an ink head.
 

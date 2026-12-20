@@ -45,7 +45,8 @@ These are safety rails that other agents do not get. Without them, the rule stil
 ## Setting up another agent
 
 - **Codex** reads `AGENTS.md` at the repository root as it is. Point it at `.agents/skills/` for the skills.
-- **Cursor** reads rules and skills from `.cursor/`; `.cursor/skills/` already links every skill. Add a rule that says
+- **Cursor** reads rules and skills from `.cursor/`; `.cursor/skills/` already links every skill. Recent Cursor versions
+  also read `AGENTS.md` at the root; if yours does not, add a rule (for example `.cursor/rules/agents.mdc`) that says
   "Follow AGENTS.md".
 - **Gemini CLI** reads `GEMINI.md`: create one containing a single line that points at `AGENTS.md`.
 - **Windows:** not supported (see [getting-started.md](getting-started.md)). If you try it under WSL anyway, note that the
@@ -61,9 +62,9 @@ it, and `tests/test_project_settings.py` pins it).
 1. Read `AGENTS.md` in full. Its rules bind you even where nothing enforces them. Before you change an area, read its file in
    `docs/reference/` (the list is at the top of `AGENTS.md`).
 2. Give your agent an entry file that points at `AGENTS.md`: nothing for Codex (it reads `AGENTS.md`), a rule saying "Follow
-   AGENTS.md" under `.cursor/` for Cursor, a `GEMINI.md` holding one line that points at `AGENTS.md` for Gemini CLI. For any
+   AGENTS.md" under `.cursor/rules/` for Cursor if it does not read `AGENTS.md` itself, a `GEMINI.md` holding one line that points at `AGENTS.md` for Gemini CLI. For any
    other agent, use whichever file it reads and put that one line in it. (`CLAUDE.md` imports `AGENTS.md` for Claude Code only.)
-3. Point your agent at the skills. They live in `.agents/skills/`; `.claude/skills/` and `.cursor/skills/` are links to it. If
+3. Point your agent at the skills. They live in `.agents/skills/`; `.claude/skills/` and `.cursor/skills/` hold one link per skill into it. If
    your agent reads a different folder, link or copy that folder from `.agents/skills/`. On Windows under WSL, point at
    `.agents/skills/` directly (see the note above on symbolic links).
 4. For each skill you mean to use, read its `compatibility:` line. Map every tool it names (a browser tool, a Gmail connector,
@@ -71,14 +72,19 @@ it, and `tests/test_project_settings.py` pins it).
    ask the same question in plain text.
 5. Leave the six headless commands to Claude Code. The manager's Generate, Check email, Find jobs and Doctor buttons, and the
    panel's Draft answer and Plan with Claude, need `claude -p`, so they will not run without it. Do the same work with the
-   interactive skills (`jf-tailor`, `jf-check-email`, `jf-find-jobs`).
+   interactive skills (`jf-tailor`, `jf-check-email`, `jf-find-jobs`). There is no replacement for the Doctor check, Draft
+   answer or Plan with Claude: answer free-text questions yourself.
 6. Replace the deny rules. `.claude/settings.json` lists what Claude Code refuses. In your agent's own permission settings,
-   deny the same actions: Gmail send, reply and forward; `gh pr merge`; force-push and pushes to `main`; reading
-   `profile/private-comp.md`, the private answers file and the pairing token; `jf bank show`. If your agent has no such
-   setting, keep those actions out of what it may call. They are a backstop, so the rule still binds the agent either way.
-7. For apply work, use Claude in Chrome. The Submit guard is a Claude Code hook. Another agent has no such hook, and a browser
-   driver whose name lacks chrome, browser, playwright or puppeteer is not covered at all. Stopping before Submit then rests
-   on you and the agent: it never clicks Submit.
+   deny the same actions: Gmail send, reply and forward; iMessage reply; `gh pr merge`; force-push and pushes to `main`;
+   reading `profile/private-comp.md`, the private answers file and the pairing token; editing the private answers file and
+   the pairing token; `jf bank show`; and `claude -p` or `claude --print` from Bash. Ask before any Calendar or Drive write.
+   If your agent has no such setting, keep those actions out of what it may call. They are a backstop, so the rule still
+   binds the agent either way.
+7. Apply work. The Submit guard is a Claude Code hook, so in your agent nothing blocks a click on Submit, whatever the
+   browser tool is called. Claude in Chrome is available only to Claude Code. Prefer the Steadyhand side panel's Fill and
+   attach (it needs no agent and never clicks), or do the apply work in Claude Code. If your agent drives a browser, map the
+   tool as the apply skills' "Tool mapping" says. Stopping before Submit then rests on you and the agent: it never clicks
+   Submit, Easy Apply, Connect or Message.
 8. Check the result: `uv run jf setup check`, then `uv run jf validate`, then `uv run pytest -q`. Report any test that still
    fails and why.
 9. Tell the owner what you changed and what you could not replace. Never type, read or store the salary figure: the owner

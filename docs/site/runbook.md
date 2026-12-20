@@ -8,6 +8,8 @@ Deploys are gated. `.github/workflows/deploy-site.yml` runs its `deploy` job onl
 
 The pages show your name and contact links from `profile/owner.yaml` (`display_name`, `contact_email`, `website`, `linkedin`, `file_stem`) through `uv run jf export`; a link left `null` is left out, and `contact_email` must be one plain address (`name@example.com`: `uv run jf validate` refuses a list, a query, a space or a colon, and the page makes a `mailto:` link only for one such address). The story, the "How it works" text and the example run in `site/content/` start as the template's fictional ones (Jordan Example): replace them with your own (see "Replay" and "The How it works diagram").
 
+**Porting to another host.** The site is built and tested only on Cloudflare's free tier. A port to Vercel, Netlify or similar means replacing: the Worker runtime (the app is built for Cloudflare Workers with OpenNext, `site/open-next.config.ts` and `site/wrangler.jsonc`); the D1 database (`jf link sql` emits D1 SQL); the R2 bucket for the PDFs (`jf link pdfs` lists the R2 keys); Cloudflare Access, which guards the private `/mc` dashboard and whose login the Worker verifies itself (section 4 and the `ACCESS_*` Worker secrets); and the deploy workflow `.github/workflows/deploy-site.yml`. None of this is covered by tests on another host.
+
 ## Records to recreate (only when you move a domain's DNS to Cloudflare)
 
 Skip this section for a domain whose DNS is already on Cloudflare, and for a `*.workers.dev` address. Before moving a domain, capture what it serves now, read-only, and compare with what Cloudflare imports:
@@ -69,7 +71,7 @@ Then set the address in the same file. For a custom domain, add one `routes` ent
 
 ## 3b. R2 bucket for the PDFs (you)
 
-Needs `wrangler login`. R2 must be enabled first, at account level in the dashboard (Storage & databases, then R2 object storage, or `dash.cloudflare.com/?to=/:account/r2/overview`); until then the command fails with `code: 10042` ("Please enable R2 through the Cloudflare Dashboard"). Enabling R2 may ask for a payment method on the Cloudflare account; the free tier (10 GB, 1M class-A operations a month) covers this use.
+Needs `wrangler login`. R2 must be enabled first, at account level in the dashboard (Storage & databases, then R2 object storage, or `dash.cloudflare.com/?to=/:account/r2/overview`); until then the command fails with `code: 10042` ("Please enable R2 through the Cloudflare Dashboard"). Enabling R2 may ask for a payment method on the Cloudflare account; the free tier (10 GB, 1M class-A operations a month) is expected to cover this use (no cost has been measured).
 
 ```bash
 (cd site && npx wrangler r2 bucket create jf-site-docs)
@@ -96,9 +98,11 @@ The bypassed paths must exactly mirror `BYPASSED` in `site/e2e/site.spec.ts`: `/
 Create a custom token with: Account > Workers Scripts: Edit; Account > D1: Edit; Account > Workers R2 Storage: Edit; Zone (`<your domain>`) > Workers Routes: Edit; Zone > DNS: Edit. The account id is the 32-character string in any `dash.cloudflare.com/<id>/...` address (also in `wrangler whoami`). It is not secret; the token is, so run these yourself and never paste the token into a chat or a command line:
 
 ```bash
-gh secret set CLOUDFLARE_API_TOKEN
-gh secret set CLOUDFLARE_ACCOUNT_ID
+gh secret set CLOUDFLARE_API_TOKEN --repo <you>/<your-repo>
+gh secret set CLOUDFLARE_ACCOUNT_ID --repo <you>/<your-repo>
 ```
+
+Run these in your own terminal window (Claude Code's `!` prefix gives no terminal). A copy has two remotes, `upstream` (the public template) and `origin` (your repository), and `gh` without `--repo` asks the template or refuses with "multiple remotes". Naming your repository, or running `gh repo set-default <you>/<your-repo>` once, avoids that for this section and the next.
 
 The workflow passes the token only to the wrangler steps (D1 migrations, links sync, R2 upload, deploy).
 
@@ -107,12 +111,12 @@ The workflow passes the token only to the wrangler steps (D1 migrations, links s
 Deploys stay **skipped** until the variable is set:
 
 ```bash
-gh variable set SITE_DEPLOY_ENABLED --body true
-gh workflow run deploy-site.yml --ref main
-gh run watch
+gh variable set SITE_DEPLOY_ENABLED --body true --repo <you>/<your-repo>
+gh workflow run deploy-site.yml --ref main --repo <you>/<your-repo>
+gh run watch --repo <you>/<your-repo>
 ```
 
-The deploy job also fails while `site/content/replay.json` still contains the word "fixture" (the template's placeholder replay says so in its `alias`). Export your real replay first (see "Replay"). It also fails at "Build the D1 sync SQL", before anything remote is written, while `tracker/links.yaml` is missing or empty, so mint and push at least one link (section 9) before the first deploy. That step builds every dossier (guard, city check, lost-twin check) before the D1 migration runs. It fails at `jf validate` first when a linked job folder is missing its `<file stem>-Resume-*.pdf` (or holds two); "List PDFs for R2" is the backstop, and fails before anything remote is written. A `workflow_dispatch` from any other ref is skipped by the branch lock.
+The deploy job fails while `site/content/story.json` or `site/content/chrome.json` still holds the template's fictional text ("Jordan Example", "Example Co"); write your own first (`uv run jf site status` lists it as the "story" step). It also fails while `site/content/replay.json` still contains the word "fixture" (the template's placeholder replay says so in its `alias`). Export your real replay first (see "Replay"). It also fails at "Build the D1 sync SQL", before anything remote is written, while `tracker/links.yaml` is missing or empty, so mint and push at least one link (section 9) before the first deploy. That step builds every dossier (guard, city check, lost-twin check) before the D1 migration runs. It fails at `jf validate` first when a linked job folder is missing its `<file stem>-Resume-*.pdf` (or holds two); "List PDFs for R2" is the backstop, and fails before anything remote is written. A `workflow_dispatch` from any other ref is skipped by the branch lock.
 
 ## 7. Worker secrets
 
@@ -251,5 +255,5 @@ Keep D1 migrations additive (expand/contract). The deploy applies migrations bef
 ## Rollback and offline
 
 - Roll back the Worker: `(cd site && npx wrangler rollback)`.
-- Stop all deploys: `gh variable set SITE_DEPLOY_ENABLED --body false`.
+- Stop all deploys: `gh variable set SITE_DEPLOY_ENABLED --body false --repo <you>/<your-repo>`.
 - Take the site offline for logged-out visitors: delete the `jf-case` Access app. Every page then requires login; only the static framework files that `jf-static` bypasses (`/_next/static/*`, `/favicon.ico`) stay public.

@@ -781,7 +781,7 @@ def _add_link_commands(sub) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="jf", description="Job search tracker tooling")
+    parser = argparse.ArgumentParser(prog="jf", description="Steadyhand: the job search tracker and its tooling. New here? Type /jf-start in Claude Code, or run `jf help`.")
     parser.add_argument("--root", default=os.environ.get("JF_ROOT", "."))
     sub = parser.add_subparsers(dest="command", required=True)
     _add_job_commands(sub)

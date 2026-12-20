@@ -117,7 +117,7 @@ describe("Copy path", () => {
   it("writes the path of the one file to the clipboard and does not render it", async () => {
     const env = await mounted();
     press(env, RESUME, "copy-path");
-    await vi.waitFor(() => expect(env.written).toEqual([`/Users/me/job-finder/tracker/jobs/acme-ceo/${RESUME}`]));
+    await vi.waitFor(() => expect(env.written).toEqual([`/Users/me/my-search/tracker/jobs/acme-ceo/${RESUME}`]));
     expect(env.callsTo("/api/ext/file-path")[0].body).toEqual({ job: "acme-ceo", name: RESUME });
     expect(env.root.textContent).not.toContain("/Users/me");
     expect(JSON.stringify(env.app.state)).not.toContain("/Users/me");

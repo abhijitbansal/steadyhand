@@ -91,7 +91,7 @@ def _repo(root: Path, visibility) -> tuple[str, str, str | None]:
                 "repository; if it is your own repository, make that one private in its GitHub settings", repo_cmd.FROM_TEMPLATE_STEPS)
     if word == "no-remote":
         return "todo", "no origin remote: create your private repository", repo_cmd.PRIVATE_REPO_STEPS
-    return "unknown", "gh could not answer (install gh and sign in with gh auth login)", "uv run jf repo visibility"
+    return "unknown", "gh could not answer (is origin a github.com address? is gh installed and signed in with gh auth login?)", "uv run jf repo visibility"
 
 
 def _session_branch(state: RepoState | None) -> tuple[str, str, str | None]:

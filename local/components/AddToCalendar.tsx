@@ -20,6 +20,8 @@ export function calendarFile({ jobId, company, action, due }: AddToCalendarProps
   if (due === null || due === "") return null;
   const who = company.trim();
   const text = buildIcs({
+    // The UID domain keeps the product's earlier name on purpose: a calendar matches a re-imported reminder by UID, so renaming it
+    // would add a duplicate of every follow-up already imported.
     uid: `${jobId}-follow-up@job-finder`,
     summary: who === "" ? "Follow up" : `Follow up with ${who}`,
     description: action?.trim() || "Follow up",

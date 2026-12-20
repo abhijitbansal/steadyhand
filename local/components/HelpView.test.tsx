@@ -78,7 +78,7 @@ describe("HelpView", () => {
     for (const words of ["Approve documents", "Commit and push", "Fill and attach", "Mark applied", "<code>/jf-start</code>"]) expect(off, words).toContain(words);
     expect(off).toMatch(/Ask an agent to open the pull request/);
     expect(gettingStarted(false)).toHaveLength(GETTING_STARTED.length);
-    expect(gettingStarted(false)[3].title).toBe("Run /jf-start");
+    expect(gettingStarted(false)[0].title).toBe("Run /jf-start");
     const on = render({ siteOn: true });
     expect(on).toContain("The case-study link goes live after the deploy.");
     expect(render()).toBe(on); // siteOn left out reads as on
@@ -93,8 +93,9 @@ describe("HelpView", () => {
     for (const words of ["/jf-setup", "/jf-local", "/jf-extension", "Answer bank", "Find jobs", "Generate", "Approve documents", "Commit and push", "Fill and attach", "Mark applied", "Check email"]) expect(html).toContain(words);
   });
 
-  it("step 4 of getting started is /jf-start", () => {
-    expect(GETTING_STARTED[3].title).toBe("Run /jf-start");
+  it("step 1 of getting started is /jf-start, before the manager and the extension (the salary choice comes first)", () => {
+    expect(GETTING_STARTED[0].title).toBe("Run /jf-start");
+    expect(GETTING_STARTED.findIndex((step) => step.title === "Start this manager")).toBeGreaterThan(0);
     expect(render()).toContain("<code>/jf-start</code>");
   });
 

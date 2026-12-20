@@ -424,6 +424,22 @@ describe("runFreeChecks", () => {
     expect(byId(checks, "gh-deploy").status).toBe("failing");
   });
 
+  it("every gh call names origin's repository, so an upstream remote (the public template) is never the one asked", async () => {
+    const base = execAnswer;
+    execAnswer = async (file, args) => (path.basename(file) === "git" && args[0] === "remote" ? ok("git@github.com:me/my-search.git\n") : base(file, args));
+    await runFreeChecks(r.cfg, deps());
+    const ghCalls = execCalls.filter((call) => path.basename(call.file) === "gh" && ["pr", "run", "variable", "secret"].includes(call.args[0]));
+    expect(ghCalls.map((call) => call.args[0]).sort()).toEqual(["pr", "run", "secret", "variable"]);
+    for (const call of ghCalls) expect(call.args.slice(-2), call.args.join(" ")).toEqual(["--repo", "me/my-search"]);
+    const asked = execCalls.find((call) => path.basename(call.file) === "git" && call.args[0] === "remote");
+    expect(asked?.args).toEqual(["remote", "get-url", "origin"]);
+  });
+
+  it("gh is asked without --repo when origin is not a GitHub address", async () => {
+    await runFreeChecks(r.cfg, deps());
+    for (const call of execCalls.filter((c) => path.basename(c.file) === "gh")) expect(call.args, call.args.join(" ")).not.toContain("--repo");
+  });
+
   it("gh-deploy asks for the last deploy-site.yml run", async () => {
     await runFreeChecks(r.cfg, deps());
     const run = execCalls.find((call) => path.basename(call.file) === "gh" && call.args[0] === "run");
@@ -650,6 +666,17 @@ describe("runFreeChecks", () => {
   it("chrome uses JF_CHROME when set", async () => {
     await runFreeChecks(r.cfg, deps());
     expect(execCalls.some((call) => call.file === "/opt/chrome/Google Chrome")).toBe(true);
+  });
+
+  it("without JF_CHROME the Chrome row also looks at the Linux install paths, as jf's own render does", async () => {
+    const base = execAnswer;
+    execAnswer = async (file, args) => {
+      if (file === "/usr/bin/chromium") return ok("Chromium 130.0.6723.92 snap\n");
+      if (file.includes("Chrome") || file.includes("chrom") || file.includes("Chromium")) throw missing();
+      return base(file, args);
+    };
+    const checks = await runFreeChecks(r.cfg, deps({ env: { ...deps().env, JF_CHROME: undefined } }));
+    expect(byId(checks, "chrome").status).toBe("ok");
   });
 
   it("a detail is masked like any other jf text: a long number or token-like run never survives", async () => {

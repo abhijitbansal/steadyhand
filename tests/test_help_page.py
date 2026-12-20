@@ -52,6 +52,19 @@ def test_command_rejects_a_bad_port_with_exit_2(capsys):
     assert "port" in capsys.readouterr().err
 
 
+def test_bare_help_prints_an_overview_and_exits_0(capsys):
+    assert cli.main(["help"]) == 0
+    out = capsys.readouterr().out
+    assert "jf skills list" in out and "/jf-start" in out and "jf --help" in out and "jf help open" in out
+
+
+def test_the_top_level_help_names_steadyhand(capsys):
+    with pytest.raises(SystemExit):
+        cli.main(["--help"])
+    out = capsys.readouterr().out
+    assert "Steadyhand" in out and "Job search tracker tooling" not in out
+
+
 def test_command_rejects_an_unknown_argument(capsys):
     with pytest.raises(SystemExit):
         cli.main(["help", "open", "--nope"])

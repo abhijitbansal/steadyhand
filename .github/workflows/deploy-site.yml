@@ -47,6 +47,15 @@ jobs:
             echo "site/content/replay.json is still the fixture; run jf export-replay on a real job" >&2
             exit 1
           fi
+      - name: Refuse the template story
+        run: |
+          for f in site/content/story.json site/content/chrome.json; do
+            test -s "$f" || { echo "$f is missing or empty" >&2; exit 1; }
+          done
+          if grep -qE "Jordan Example|Example Co" site/content/story.json site/content/chrome.json; then
+            echo "site/content/story.json or chrome.json still holds the template's fictional text; replace it with your own (see /jf-site-setup)" >&2
+            exit 1
+          fi
       - run: uv run jf export --out site/data
       - uses: actions/setup-node@v7
         with:

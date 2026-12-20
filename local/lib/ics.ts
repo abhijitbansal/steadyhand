@@ -1,7 +1,7 @@
 import { addDays } from "./dates";
 
 /** The fixed producer id of every calendar file this manager writes. */
-export const ICS_PRODID = "-//job-finder//local manager//EN";
+export const ICS_PRODID = "-//Steadyhand//local manager//EN";
 
 const CRLF = "\r\n";
 /** RFC 5545 section 3.1: a content line is at most 75 octets before it is folded. */

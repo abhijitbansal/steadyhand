@@ -25,6 +25,9 @@ let execCalls: { file: string; args: readonly string[] }[];
 let jfCalls: string[][];
 let jfAnswer: (args: readonly string[]) => JfResult;
 let execAnswer: (file: string, args: readonly string[]) => Promise<JfResult>;
+/** What `git remote get-url origin` prints; null means git has no origin. Answered apart from execAnswer so every test has a GitHub origin unless it says otherwise. */
+let originUrl: string | null;
+const REPO = ["--repo", "github.com/me/my-search"];
 
 const ok = (stdout = ""): JfResult => ({ code: 0, stdout, stderr: "" });
 const missing = () => Object.assign(new Error("spawn ENOENT"), { code: "ENOENT" });
@@ -37,6 +40,7 @@ function deps(over: Partial<DoctorDeps> = {}): Partial<DoctorDeps> {
   return {
     exec: async (file, args) => {
       execCalls.push({ file, args });
+      if (path.basename(file) === "git" && args[0] === "remote") return originUrl === null ? { code: 2, stdout: "", stderr: "error: No such remote 'origin'" } : ok(originUrl);
       return execAnswer(file, args);
     },
     runJf: (async (args) => {
@@ -58,6 +62,7 @@ beforeEach(() => {
   resetLinkLiveCache();
   r = rig();
   execCalls = [];
+  originUrl = "git@github.com:me/my-search.git\n";
   jfCalls = [];
   jfAnswer = (args) => {
     if (args[0] === "git" && args[1] === "status") return ok(JSON.stringify(GIT_STATUS));
@@ -104,8 +109,8 @@ describe("the setup basics", () => {
     expect(row.status).toBe("ok");
     expect(row.detail).toContain("deploys are on");
     expect(row.detail).toContain("D1, R2 and Access are not visible from here");
-    expect(execCalls.filter((c) => c.args[0] === "variable")[0]?.args).toEqual(["variable", "get", "SITE_DEPLOY_ENABLED"]);
-    expect(execCalls.filter((c) => c.args[0] === "secret")[0]?.args).toEqual(["secret", "list", "--json", "name"]);
+    expect(execCalls.filter((c) => c.args[0] === "variable")[0]?.args).toEqual(["variable", "get", "SITE_DEPLOY_ENABLED", ...REPO]);
+    expect(execCalls.filter((c) => c.args[0] === "secret")[0]?.args).toEqual(["secret", "list", "--json", "name", ...REPO]);
   });
 
   it("Cloudflare warns and points at the runbook when deploys are off", async () => {
@@ -394,7 +399,7 @@ describe("runFreeChecks", () => {
     jfAnswer = (args) => (args[0] === "git" ? ok(JSON.stringify({ ...GIT_STATUS, branch: "worktree-New-Improvements", upstream: "origin/feat/2026-10-21-local-manager-extension" })) : ok(args[0] === "local-data" ? localData() : ""));
     await runFreeChecks(r.cfg, deps());
     const pr = execCalls.find((call) => path.basename(call.file) === "gh" && call.args[0] === "pr");
-    expect(pr?.args).toEqual(["pr", "list", "--head", "feat/2026-10-21-local-manager-extension", "--json", "number,state,statusCheckRollup"]);
+    expect(pr?.args).toEqual(["pr", "list", "--head", "feat/2026-10-21-local-manager-extension", "--json", "number,state,statusCheckRollup", ...REPO]);
   });
 
   it("gh-pr is not-checked without an upstream, and a hostile upstream never reaches gh", async () => {
@@ -424,10 +429,54 @@ describe("runFreeChecks", () => {
     expect(byId(checks, "gh-deploy").status).toBe("failing");
   });
 
+  it("every gh call names origin's repository, so an upstream remote (the public template) is never the one asked", async () => {
+    await runFreeChecks(r.cfg, deps());
+    const ghCalls = execCalls.filter((call) => path.basename(call.file) === "gh" && ["pr", "run", "variable", "secret"].includes(call.args[0]));
+    expect(ghCalls.map((call) => call.args[0]).sort()).toEqual(["pr", "run", "secret", "variable"]);
+    for (const call of ghCalls) expect(call.args.slice(-2), call.args.join(" ")).toEqual(REPO);
+    const asked = execCalls.find((call) => path.basename(call.file) === "git" && call.args[0] === "remote");
+    expect(asked?.args).toEqual(["remote", "get-url", "origin"]);
+  });
+
+  it.each([
+    "git@github.com-personal:me/my-search.git\n", // an ~/.ssh/config alias, common with two GitHub accounts
+    "git@gh-work:me/my-search.git\n",
+    "ssh://git@github.com/me/my-search.git\n",
+    "https://github.com/me/my-search\n",
+  ])("origin %s is read as a GitHub repository, so gh still names it", async (url) => {
+    originUrl = url;
+    await runFreeChecks(r.cfg, deps());
+    const ghCalls = execCalls.filter((call) => path.basename(call.file) === "gh" && ["pr", "run", "variable", "secret"].includes(call.args[0]));
+    expect(ghCalls).toHaveLength(4);
+    for (const call of ghCalls) expect(call.args.slice(-2), call.args.join(" ")).toEqual(REPO);
+  });
+
+  it.each([
+    "https://gitlab.com/me/my-search.git\n",
+    "git@gitlab.com:me/my-search.git\n",
+    "https://notgithub.com/me/my-search\n",
+    "https://evil.example/github.com/me/my-search\n",
+    "git@ghe.corp.example:me/my-search.git\n",
+    "/Users/me/clone\n",
+    "",
+    null,
+  ])("origin %j is not read as a GitHub repository: no gh runs for this repo and each row says it was not checked", async (url) => {
+    originUrl = url;
+    const checks = await runFreeChecks(r.cfg, deps());
+    const gh = execCalls.filter((c) => path.basename(c.file) === "gh");
+    expect(gh.every((call) => call.args[0] === "auth"), gh.map((call) => call.args.join(" ")).join("; ")).toBe(true); // a bare gh would ask the public template
+    for (const id of ["gh-pr", "gh-deploy", "cloudflare"]) {
+      const row = byId(checks, id);
+      expect(row.status, id).toBe("not-checked");
+      expect(row.detail, id).toContain("origin remote");
+      expect(row.hint, id).toContain("gh repo set-default <owner>/<repo>");
+    }
+  });
+
   it("gh-deploy asks for the last deploy-site.yml run", async () => {
     await runFreeChecks(r.cfg, deps());
     const run = execCalls.find((call) => path.basename(call.file) === "gh" && call.args[0] === "run");
-    expect(run?.args).toEqual(["run", "list", "--workflow", "deploy-site.yml", "--limit", "1", "--json", "status,conclusion,createdAt"]);
+    expect(run?.args).toEqual(["run", "list", "--workflow", "deploy-site.yml", "--limit", "1", "--json", "status,conclusion,createdAt", ...REPO]);
   });
 
   it("links reports one row per active link and never the token", async () => {
@@ -650,6 +699,17 @@ describe("runFreeChecks", () => {
   it("chrome uses JF_CHROME when set", async () => {
     await runFreeChecks(r.cfg, deps());
     expect(execCalls.some((call) => call.file === "/opt/chrome/Google Chrome")).toBe(true);
+  });
+
+  it("without JF_CHROME the Chrome row also looks at the Linux install paths, as jf's own render does", async () => {
+    const base = execAnswer;
+    execAnswer = async (file, args) => {
+      if (file === "/usr/bin/chromium") return ok("Chromium 130.0.6723.92 snap\n");
+      if (file.includes("Chrome") || file.includes("chrom") || file.includes("Chromium")) throw missing();
+      return base(file, args);
+    };
+    const checks = await runFreeChecks(r.cfg, deps({ env: { ...deps().env, JF_CHROME: undefined } }));
+    expect(byId(checks, "chrome").status).toBe("ok");
   });
 
   it("a detail is masked like any other jf text: a long number or token-like run never survives", async () => {

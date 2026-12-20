@@ -2,9 +2,11 @@
 
 All notable changes to Steadyhand are listed here, newest first. `/jf-update` merges new versions into your private copy; read this file first to see what changed. Your own data (`profile/`, `tracker/`, `research/`) is never touched by an update.
 
-## 0.1.0: first public release
+## 0.1.0 (beta), 2026-12-20: first public release
 
 Steadyhand is a local-first job search you run with Claude Code. You decide at every gate; it does the paperwork.
+
+This is a beta. It is early software, so expect rough edges, and please [open an issue](https://github.com/abhijitbansal/steadyhand/issues/new/choose) when you hit one. It is designed and tested with Claude Code. Any other coding agent can work with some small changes: point your agent at `docs/other-agents.md`, which has a checklist it can follow to adapt your copy.
 
 ### What is in it
 
@@ -18,7 +20,7 @@ Steadyhand is a local-first job search you run with Claude Code. You decide at e
 - **Answer bank and salary isolation.** Standing answers live in `profile/answer-bank.yaml`. Your salary figure and pay floors live in a private file outside the repository that no agent reads.
 - **No salary figure? Say so.** `/jf-start` asks for your salary step before your standing answers. Type your figure with `uv run jf bank set-comp`, or record that you have none with `uv run jf bank set-comp --none` and the word `none`. Both need your own terminal window; no agent runs them. `--none` never replaces a saved figure.
 - **Guards for other browsers and secret files.** For any browser tool other than Claude in Chrome, the Submit guard denies every click, key press and script, and every typing call that submits or picks a checkbox, radio or dropdown choice. The project's deny rules also cover your private answers file and the extension pairing token, including a command that ends on the bare file name, and `claude -p` or `claude --print` from Bash. These are a backstop, not a boundary: see "Known limits" below and `SECURITY.md`.
-- **Optional case-study site.** A page per company on your own Cloudflare account, with revocable links. Off until you set it up (`/jf-site-setup`).
+- **Optional case-study site.** A page per company, and a general page, on your own Cloudflare account, with revocable links. Off until you set it up (`/jf-site-setup`). It is the part you host and make your own: your address and contact links in `profile/owner.yaml`, your own story in `site/content/`, your D1 database id and address in `site/wrangler.jsonc`, two GitHub secrets, and a Cloudflare Access login for your private `/mc` dashboard. Built and tested on Cloudflare's free tier (Workers through OpenNext, D1, R2 and Cloudflare Access, deployed by `.github/workflows/deploy-site.yml`); another host means porting those pieces yourself, including the dashboard login and the deploy workflow.
 - **Updates.** `/jf-update` merges new template versions into your copy on a branch. Merge that pull request with a merge commit, not a squash.
 - **Docs.** `docs/getting-started.md`, `docs/user-guide.md`, `docs/privacy.md`, `docs/other-agents.md` and a showcase site in `pages/`.
 
@@ -31,6 +33,7 @@ Steadyhand is a local-first job search you run with Claude Code. You decide at e
 ### Known limits
 
 - macOS first. Linux should work (set `JF_CHROME` only if Chrome is in an unusual place); Windows is not supported.
+- `gh` commands you type need `gh repo set-default <you>/<repo>` once, because your copy keeps the public template as `upstream` (see `docs/getting-started.md`). The `jf` commands and the local manager name your own repository themselves when `origin` is a github.com address (an ssh host alias counts); when they cannot read `origin` they run no `gh` and say so.
 - The Chrome extension loads unpacked (Developer mode). It is not on the Chrome Web Store.
 - Claude runs bill your own Claude plan or API account. See "Platforms and cost" in `docs/getting-started.md`.
 - Hooks and deny rules are a backstop, not a security boundary. See `SECURITY.md`.

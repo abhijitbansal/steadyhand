@@ -38,7 +38,7 @@ Where to read next:
 | Door | What it is | Pick it when |
 |---|---|---|
 | Local manager | Browser app at `http://127.0.0.1:4827` (`uv run jf local`). Pages: Dashboard, Queue, Find jobs, Contacts, Answer bank, Doctor, Pair, plus a job page and a Commit page. | Daily review, stage changes, reminders, finding jobs, generating and approving documents, the answer bank, drafting an answer to one question, recording an application, committing. The default door. |
-| Chrome extension | The Steadyhand side panel (Chrome lists it as "Job Finder Apply Panel"; paired to the manager). | You are on an application page: match the job, fill, attach, record, look up an answer (Answers tab), draft an answer to a free-text question. Also quick searches and Add this page as a job. |
+| Chrome extension | The Steadyhand side panel (Chrome lists it as "Steadyhand Apply Panel"; paired to the manager). | You are on an application page: match the job, fill, attach, record, look up an answer (Answers tab), draft an answer to a free-text question. Also quick searches and Add this page as a job. |
 | CLI and slash commands | `uv run jf ...` in a terminal, and `/jf-status`, `/jf-tailor` and the rest in a Claude Code session. | Scripting, one-off fixes, the interactive versions of find, tailor, apply, outreach and email sweeps. |
 
 Cost rule of thumb:
@@ -59,7 +59,7 @@ Cross-cutting rules:
 - Status machine (`jobfinder/model.py`): 14 statuses, grouped into five stages by `jobfinder/stages.py` (table in section 4).
 - Billed means Claude usage only: headless `claude -p` runs (tailor $5 and 40 turns, check email $3 and 30, find $4 and 60, plan a form $1.50 and 20, doctor $0.50 and 8, answer $1 and 12, defaults in `local/lib/runner-config.ts`) and interactive Claude sessions. Those figures are caps, not measured spend.
 - Free means local: every `uv run jf` command, the Chrome PDF render, the extension fill, and `jf fetch-ats` (public Greenhouse, Lever and Ashby board APIs, `jobfinder/sources/ats.py`).
-- Cloudflare: the runbook says the R2 free tier (10 GB, 1M class-A operations a month) covers this use, and that enabling R2 may ask for a payment method (`docs/site/runbook.md` section 3b). The repo states no plan limits or prices for Workers, D1 or Access, and no Cloudflare cost was measured.
+- Cloudflare: the runbook says the R2 free tier (10 GB, 1M class-A operations a month) is expected to cover this use, and that enabling R2 may ask for a payment method (`docs/site/runbook.md` section 3b). The repo states no plan limits or prices for Workers, D1 or Access, and no Cloudflare cost was measured.
 
 ### 2.1 The pipeline at a glance
 
@@ -104,7 +104,7 @@ Cross-cutting rules:
 
 ### 2.4 Tailor
 
-Precondition: status `pursue` (the manager's **Generate again** also takes a `tailored` job that is not applied). Two doors produce the same files: the interactive `/jf-tailor <job>` (one agent, which also mints the link, renders with `jf render`, sets `tailored` and commits and pushes in the session, using `jf guard` and the real URL instead of the placeholder), and the manager's two buttons, described below. **Generate resume and cover letter** is the headless drafting half. **Approve documents** is the deterministic half with no model.
+Precondition: status `pursue` (a `scored` job is moved to `pursue` by itself when documents start; the manager's **Generate again** also takes a `tailored` job that is not applied). Two doors produce the same files: the interactive `/jf-tailor <job>` (one agent, which also mints the link, renders with `jf render`, sets `tailored` and commits and pushes in the session, using `jf guard` and the real URL instead of the placeholder), and the manager's two buttons, described below. **Generate resume and cover letter** is the headless drafting half. **Approve documents** is the deterministic half with no model.
 
 Diagram: docs/user-guide/tailor-pipeline.html
 
@@ -180,7 +180,7 @@ Not used: Pages, KV, Queues, Durable Objects.
 **When a deploy happens.**
 
 - On a push to `main` that touches `tracker/**`, `site/**`, `jobfinder/**`, `pyproject.toml`, `uv.lock`, `profile/fact-sheet.md`, `profile/confidential-terms.txt`, `profile/resumes/**` or the deploy workflow. Also by manual dispatch.
-- Only when the repo variable `SITE_DEPLOY_ENABLED` is `true` and the ref is `main`. Otherwise the job shows as skipped, which is expected. `gh variable set SITE_DEPLOY_ENABLED --body false` stops all deploys.
+- Only when the repo variable `SITE_DEPLOY_ENABLED` is `true` and the ref is `main`. Otherwise the job shows as skipped, which is expected. `gh variable set SITE_DEPLOY_ENABLED --body false --repo <you>/<your-repo>` stops all deploys.
 - Order in `.github/workflows/deploy-site.yml`: pytest, `jf validate`, `jf guard` on site content, the fixture-replay refusal, `jf export`, site tests and typecheck, build, `jf leak-check`, `jf link pdfs`, `jf link sql`. Only then the remote writes with the Cloudflare token: D1 migrations, the link sync SQL, one R2 upload per active link, then the Worker deploy.
 - CI (`ci.yml`) runs on PRs with no Cloudflare secrets.
 
@@ -301,8 +301,8 @@ Do this once. Details and exact commands are in `docs/site/runbook.md`; section 
 3. **D1 and the address** (runbook 3). `(cd site && npx wrangler d1 create jf-site)`. Put the printed database id into the existing `DB` entry in `site/wrangler.jsonc` and commit it by PR. Answer no if wrangler offers to add the binding itself. Then add one `routes` entry for your domain to the same file (the template ships none) and set `site_url` in `profile/owner.yaml` to `https://<your domain>`.
 4. **R2** (runbook 3b). Enable R2 in the dashboard first (it may ask for a payment method; the free tier covers this use), then `(cd site && npx wrangler r2 bucket create jf-site-docs)`.
 5. **Access** (runbook 4). Set a team name, turn on One-time PIN, create the policies `owner-only` (Allow) and `everyone-bypass` (Bypass), and the three apps: `jf-site` (whole host, owner-only, copy its AUD tag), `jf-case` (path `c`, bypass) and `jf-static` (`_next/static` and `favicon.ico`, bypass). The most specific path wins, so `/c` stays public. The bypass list must match `BYPASSED` in `site/e2e/site.spec.ts`.
-6. **API token and GitHub secrets** (runbook 5). Create a custom token with Workers Scripts Edit, D1 Edit, Workers R2 Storage Edit, Zone Workers Routes Edit and Zone DNS Edit. Store it with `gh secret set CLOUDFLARE_API_TOKEN` and `gh secret set CLOUDFLARE_ACCOUNT_ID`, typing the values yourself. The token is passed only to the wrangler steps.
-7. **Enable and first deploy** (runbook 6). First mint and push at least one link (runbook 9, or a general link with `uv run jf link create --general --alias "<where shared>"`) and export a real replay, or the deploy fails. Then `gh variable set SITE_DEPLOY_ENABLED --body true`, `gh workflow run deploy-site.yml --ref main` and `gh run watch`. The deploy fails if `site/content/replay.json` still holds fixture data, if `tracker/links.yaml` is missing or empty (before any remote write), or if a linked job's resume PDF is missing or duplicated.
+6. **API token and GitHub secrets** (runbook 5). Create a custom token with Workers Scripts Edit, D1 Edit, Workers R2 Storage Edit, Zone Workers Routes Edit and Zone DNS Edit. Store it with `gh secret set CLOUDFLARE_API_TOKEN --repo <you>/<your-repo>` and `gh secret set CLOUDFLARE_ACCOUNT_ID --repo <you>/<your-repo>`, typing the values yourself in your own terminal window (naming your repository matters: your copy also has the public template as `upstream`). The token is passed only to the wrangler steps.
+7. **Enable and first deploy** (runbook 6). First mint and push at least one link (runbook 9, or a general link with `uv run jf link create --general --alias "<where shared>"`) and export a real replay, or the deploy fails. Then `gh variable set SITE_DEPLOY_ENABLED --body true`, `gh workflow run deploy-site.yml --ref main` and `gh run watch`, each with `--repo <you>/<your-repo>`. The deploy fails if `site/content/story.json` or `chrome.json` still holds the template's fictional text, if `site/content/replay.json` still holds fixture data, if `tracker/links.yaml` is missing or empty (before any remote write), or if a linked job's resume PDF is missing or duplicated.
 8. **Worker secrets** (runbook 7). After the first deploy, run `(cd site && npx wrangler secret put <NAME>)` for `ACCESS_TEAM_DOMAIN` (bare host, no `https://`, no slash, else `/mc` answers 403), `ACCESS_AUD` and `OWNER_EMAIL`.
 9. **Smoke test** (runbook 8). `/mc` redirects (302) to Access, a made-up token under `/c/` returns 404, and the workers.dev address does not serve the site. A new hostname can look unreachable for a while because of DNS caching; test with `curl --resolve` or 8.8.8.8.
 
@@ -641,8 +641,8 @@ The manager commits for you through `jf git`. No diff is ever shown.
 3. Edit the one-line commit message if needed (5 to 120 characters).
 4. Press **Commit and push (N files)**. **Push N commits** appears when commits are waiting and no file is ticked. The limit is 200 files at a time.
 5. Open the PR and merge outside the manager:
-   - `gh pr create` (agents open the PR; they never merge).
-   - You merge it yourself after the CI checks (`test`, `site`, `local` and `extension`) are green, in GitHub or with `gh pr merge <N> --squash`. (Merge a template update, `/jf-update`, with a merge commit instead: section 3.2.) If your repository's branch protection blocks you from merging your own pull request, GitHub offers an admin override; use it only on your own repository.
+   - `gh pr create --repo <you>/<repo>` (agents open the PR; they never merge). Name your own repository: your copy also has the public template as `upstream`, and a bare `gh` asks that one.
+   - You merge it yourself after the CI checks (`test`, `site`, `local` and `extension`) are green, in GitHub or with `gh pr merge <N> --squash --repo <you>/<repo>`. (Merge a template update, `/jf-update`, with a merge commit instead: section 3.2.) If your repository's branch protection blocks you from merging your own pull request, GitHub offers an admin override; use it only on your own repository.
 6. After the squash merge, delete the local branch and start the next session from a fresh `origin/main`. Check real drift with `git diff --stat origin/main HEAD`; the "N commits ahead" count lies after a squash.
 
 | Task | Manager | Extension | CLI |
@@ -800,7 +800,7 @@ Type these in a Claude Code session in this repo. Interactive commands bill your
 | Command | What it does | Mode |
 |---|---|---|
 | `/jf-start` | The guided first session, in the order of `uv run jf onboard status`: machine and private repository, a session branch, starter files, your facts, search criteria, companies, your salary figure (or none), standing answers, the current-employer block, validate, a commit and push of the setup branch (you open the pull request and merge it), then a first scored search. Resumes from the checklist. | interactive |
-| `/jf-setup` | Check that this machine can run the manager (uv, Node, git, Chrome, Claude Code, dependencies, port) and install what is missing. | interactive |
+| `/jf-setup` | Check that this machine can run the manager (uv, Node, git, gh, Chrome, Claude Code, dependencies, port) and install what is missing. | interactive |
 | `/jf-local` | Start the local manager without printing its sign-in link or pairing token (for your copy or the fictional demo). You invoke it yourself. | interactive |
 | `/jf-extension` | Install and pair the Chrome extension (unpacked) and fix Not paired, Token rejected or "jf local is not running". You invoke it yourself. | interactive |
 | `/jf-session` | Start a working session on a clean branch off fresh `origin/main`. | interactive |
@@ -815,12 +815,12 @@ Type these in a Claude Code session in this repo. Interactive commands bill your
 | `/jf-add-job <url or "paste">` | Add one job via `jf upsert`; offers `/jf-score`. | interactive |
 | `/jf-score <job-id\|new>` | Judge five subscores, check pay, record with `jf score`, ask pursue or skip. | interactive |
 | `/jf-find-jobs [all\|ats\|gmail\|linkedin]` | Default `ats gmail`. Lands candidates, never jobs. | interactive |
-| `/jf-tailor <job-id>` | Needs `pursue`. Drafts, guards, reviewer agent, mints link after approval, renders PDF, sets `tailored`. | interactive |
+| `/jf-tailor <job-id>` | Needs `pursue` (a `scored` job is moved to `pursue` first). Drafts, guards, reviewer agent, mints link after approval, renders PDF, sets `tailored`. | interactive |
 | `/jf-apply <job-id>` | Needs `tailored`. Walks the application, fills from the bank, hands over before Submit. You invoke it yourself (it is not model-invokable). | interactive |
 | `/jf-outreach <contact\|new> [job-id]` | Draft up to 120 words, guard, Gmail draft or LinkedIn text. You invoke it yourself. | interactive |
 | `/jf-log-response <job-id> <description>` | Log a call or LinkedIn reply, update status if implied, validate, index, commit, push. | interactive |
 | `/jf-check-email` | Sweep Gmail, classify, file, update status, draft replies. | interactive |
-| `/jf-find-jobs-headless <run-id>` | One mode per run: alerts, boards, free, score or link. Default $4 and 60 turns. | headless |
+| `/jf-find-jobs-headless <run-id>` | One mode per run: alerts, boards, free, score, link or links. Default $4 and 60 turns. | headless |
 | `/jf-tailor-headless <job-id>` | Drafting half of `/jf-tailor`; leaves `{{CASE_LINK}}` for `jf tailor-finalize`. | headless |
 | `/jf-check-email-job <job-id>` | Per-job contained email sweep (limits in 2.9 and 4.6). | headless |
 | `/jf-answer-headless <job-id> <n>` | Draft one answer to one application question (4.4a). Default $1 and 12 turns. Do not type it: the manager writes the request first. | headless |
@@ -831,7 +831,7 @@ Type these in a Claude Code session in this repo. Interactive commands bill your
 
 ## 7. Extension reference
 
-Panel layout, top to bottom: header (the panel's title still reads "Job Finder", then the status line and **Help**), an **Apply | Answers** switch, then numbered steps, then a collapsed **More**. **Apply** is the numbered steps; **Answers** swaps them for the answer-bank list (see "Answers tab"). One solid (primary) button shows at a time.
+Panel layout, top to bottom: header (the panel's title reads "Steadyhand", then the status line and **Help**), an **Apply | Answers** switch, then numbered steps, then a collapsed **More**. **Apply** is the numbered steps; **Answers** swaps them for the answer-bank list (see "Answers tab"). One solid (primary) button shows at a time.
 
 Primary button by state:
 

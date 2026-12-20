@@ -121,7 +121,7 @@ export async function mountPanel(root, rawDeps) {
   const more = el("details", { class: "more", "data-role": "more" }, el("summary", {}, "More"), containers.connection, containers.find, containers.tabs);
   root.replaceChildren(
     el("header", { class: "panel-head" },
-      el("div", { class: "head-title" }, el("h1", {}, "Job Finder"), el("button", { type: "button", class: "quiet help-link", "data-help": "", "data-action": "open-help", "aria-label": "Open the help page in a new tab" }, "Help")),
+      el("div", { class: "head-title" }, el("h1", {}, "Steadyhand"), el("button", { type: "button", class: "quiet help-link", "data-help": "", "data-action": "open-help", "aria-label": "Open the help page in a new tab" }, "Help")),
       containers.connect),
     containers.pair, containers.setup, containers.views, containers.watch, containers.job, containers.docs, containers.fill, containers.review, containers.record, containers.bank, more,
   );

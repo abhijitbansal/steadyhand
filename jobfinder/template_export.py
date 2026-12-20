@@ -119,7 +119,7 @@ def cmd_export(root, args) -> int:
 
 
 def add_commands(sub) -> None:
-    parser = sub.add_parser("template", help="the Steadyhand template (owner only)")
+    parser = sub.add_parser("template", help="for the template's maintainer; not used in a copy")
     actions = parser.add_subparsers(dest="template_command", required=True)
     go = actions.add_parser("export", help="build the template into a new folder; fails closed on any owner term")
     go.add_argument("--out", required=True)

@@ -187,6 +187,8 @@ describe("ready", () => {
     expect(docs(env).textContent).toContain("not live yet");
     expect(docs(env).textContent).toContain("HTTP 404");
     expect(docs(env).textContent).toContain("gh pr merge");
+    expect(docs(env).textContent).toContain("--repo <owner>/<repo>"); // your copy also has the public template as `upstream`
+    expect(docs(env).textContent).not.toContain("--admin");
     click(env.q("button[data-action=check-docs-link]"));
     await vi.waitFor(() => expect(docs(env).textContent).toContain("The link is live now."));
     expect(env.callsTo("/api/ext/link-check")[0].body).toEqual({ job: ID });

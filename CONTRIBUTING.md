@@ -1,6 +1,6 @@
 # Contributing to Steadyhand
 
-Thank you for wanting to help. Steadyhand is a local-first job search tool. Contributions to the tool are welcome: bug reports, fixes, docs, and recipes for application systems it does not know yet.
+Thank you for wanting to help. Steadyhand is a local-first job search tool. Contributions to the tool are welcome: bug reports, fixes, docs, and recipes for application systems it does not know yet. Steadyhand is in beta: expect rough edges, and replies may take a while.
 
 ## Two ways to use this repository
 
@@ -22,6 +22,7 @@ uv sync
 npm --prefix local ci
 npm --prefix extension ci
 npm --prefix site ci
+npm --prefix pages ci
 ```
 
 Use `npm ci`, never `npm install`, so the lock files stay as they are.
@@ -33,9 +34,10 @@ uv run pytest -q
 (cd extension && npm test)
 (cd local && npm run typecheck && npm test && npm run build)
 (cd site && npm run typecheck && npm test)
+npm run build --prefix pages
 ```
 
-The same checks run on every pull request (the `test`, `site`, `local` and `extension` jobs in `.github/workflows/ci.yml`; the `pages` job builds the showcase site).
+The same checks run on every pull request (the `test`, `site`, `local` and `extension` jobs in `.github/workflows/ci.yml`; the `pages` job builds the showcase site, which is the last command above).
 
 ## How to make a change
 

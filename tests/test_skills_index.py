@@ -37,6 +37,13 @@ def test_entries_are_skills_first_then_headless_commands_each_sorted(tmp_path):
     assert entries[2].agents.startswith("Claude Code only")
 
 
+def test_a_compatibility_line_that_starts_any_agent_is_any_agent(tmp_path):
+    repo = make(tmp_path, skills=[("jf-a", 'description: A skill.\ncompatibility: "Any agent that can run jf and git."'),
+                                  ("jf-b", 'description: B skill.\ncompatibility: "Needs a Gmail connector. Any other agent differs."')])
+    entries = {e.name: e for e in skills_index.collect(repo)}
+    assert entries["jf-a"].agents == skills_index.ANY_AGENT and entries["jf-b"].agents == skills_index.NEEDS_TOOLS
+
+
 def test_pipe_in_a_summary_does_not_break_the_table(tmp_path):
     repo = make(tmp_path, skills=[("jf-a", 'description: "Pick a|b."')])
     assert "a/b" in skills_index.as_markdown(skills_index.collect(repo))

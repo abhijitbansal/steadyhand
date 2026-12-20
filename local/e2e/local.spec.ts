@@ -1140,7 +1140,7 @@ test("Apply sends the pinned extension only the job id, and opens no tab itself 
   await page.goto(`/jobs/${JOBS.scored}`);
   const before = opened;
   await applyButton(page).click();
-  await expect(page.getByTestId("apply-result")).toContainText("Opened in a new tab. Click the Job Finder icon to fill.");
+  await expect(page.getByTestId("apply-result")).toContainText("Opened in a new tab. Click the Steadyhand icon to fill.");
   await expect(page.getByTestId("apply-result")).toHaveAttribute("data-how", "extension");
   expect(await page.evaluate(() => (window as unknown as { __sent: unknown }).__sent)).toEqual([EXT_ID, { type: "jf-open-job", jobId: JOBS.scored }]);
   expect(opened).toBe(before);

@@ -15,7 +15,7 @@ export function Nav({ branch = null }: { branch?: string | null }) {
       <a className="lm-skip" href="#main">Skip to content</a>
       <header className="lm-nav">
         <div className="lm-nav-inner">
-          <a className="lm-brand" href="/">Job Finder</a>
+          <a className="lm-brand" href="/">Steadyhand</a>
           <NavLinks />
           <span className="lm-badges">
             {branch && <span className="lm-branch" title={`The git branch this session works on: ${branch}`}>{branch}</span>}

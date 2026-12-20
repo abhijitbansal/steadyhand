@@ -72,6 +72,26 @@ def test_deploy_guards_chrome_json_like_ci():
     assert "site/content/chrome.json" in _guard_files(guard_lines[0])
 
 
+def _story_gate(tmp_path, story, chrome):
+    """Run the deploy workflow's `Refuse the template story` script in a scratch folder; story/chrome None leaves the file out."""
+    import subprocess
+
+    deploy = yaml.safe_load((ROOT / ".github" / "workflows" / "deploy-site.yml").read_text(encoding="utf-8"))
+    script = next(s["run"] for job in deploy["jobs"].values() for s in job["steps"] if s.get("name") == "Refuse the template story")
+    content = tmp_path / "site" / "content"
+    content.mkdir(parents=True)
+    for name, text in (("story.json", story), ("chrome.json", chrome)):
+        if text is not None:
+            (content / name).write_text(text, encoding="utf-8")
+    return subprocess.run(["bash", "-c", script], cwd=tmp_path, capture_output=True, text=True).returncode
+
+
+def test_deploy_refuses_the_template_story_and_a_missing_or_empty_story_file(tmp_path):
+    assert _story_gate(tmp_path, '{"a": "Pat"}', '{"b": "Pat"}') == 0
+    for n, (story, chrome) in enumerate([('{"a": "Jordan Example"}', '{}'), ('{}', '{"b": "Example Co"}'), (None, '{}'), ('{}', None), ('{}', "")]):
+        assert _story_gate(tmp_path / str(n), story, chrome) == 1, (story, chrome)
+
+
 @owner_data.requires("profile/fact-sheet.md")
 def test_footer_text_passes_the_guard_against_the_real_fact_sheet():
     import json

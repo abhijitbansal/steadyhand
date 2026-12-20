@@ -115,6 +115,19 @@ def test_validate_floor_warning_names_your_own_terminal(tmp_path, private_answer
     assert "! uv run" not in warning and "your own terminal" in warning
 
 
+def test_validate_floor_warning_says_to_keep_the_private_file_prefix_the_workspace_runs_with(tmp_path, private_answers_file, monkeypatch):
+    """A demo workspace runs with its own example file; a hint without that prefix would write floors into the person's real file.
+    The hint names the variable, never the path."""
+    from jobfinder import validate
+
+    monkeypatch.delenv("CI", raising=False)
+    (tmp_path / "profile").mkdir()
+    private_answers_file({"salary-expectation": "100000"})
+    named = os.environ["JF_PRIVATE_ANSWERS"]
+    warning = next(w for w in validate.validate_warnings(tmp_path) if "floors" in w)
+    assert "uv run jf floors set" in warning and "keep the JF_PRIVATE_ANSWERS prefix" in warning and named not in warning
+
+
 def test_floors_set_refuses_review_above_pass(private_answers_file, monkeypatch, tmp_path):
     private_answers_file({"salary-expectation": "100000"})
     answers = iter(["160000", "180000"])

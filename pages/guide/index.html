@@ -22,11 +22,11 @@
 <rect width='32' height='32' fill='%231c3a57'/><path d='M13 4h6v24h-6z' fill='%23c99a2e'/></svg>">
 </head>
 <body class="guide">
-<p class="beta"><b>Beta testing</b> <span>Steadyhand is public and ready to install. It is early software, so expect rough edges.</span></p>
+<p class="beta"><b>Beta testing</b> <span>Steadyhand is public and ready to install. Designed and tested with Claude Code. It is early software, so expect rough edges.</span></p>
 <nav class="topnav" aria-label="Pages">
   <a class="brand" href="../">Steadyhand</a>
   <div class="links">
-    <a href="../#how">How it works</a><a href="../#never">Never</a><a href="../#files">Your files</a><a href="../#run">Films</a><a href="./" aria-current="page">Guide</a>
+    <a href="../#how">How it works</a><a href="../#never">Never</a><a href="../#files">Your files</a><a href="../#run">Films</a><a href="../#yourpage">Your page</a><a href="./" aria-current="page">Guide</a>
   </div>
   <a class="pill pill--small" href="https://github.com/abhijitbansal/steadyhand">Get Steadyhand</a>
 </nav>
@@ -43,7 +43,7 @@
   <a href="#commands">jf commands</a>
   <a href="#slash">Slash commands</a>
   <a href="#limits">Settings and limits</a>
-  <a href="#cloudflare">Cloudflare</a>
+  <a href="#cloudflare">Cloudflare (optional)</a>
   <a href="#publish">Publishing a company page</a>
 </nav>
 <main>
@@ -56,12 +56,13 @@
       <tr><td><code>uv</code></td><td>The <code>jf</code> CLI. Run <code>uv sync</code> in the repo.</td></tr>
       <tr><td>Node 24 with npm, <code>git</code>, <code>python3</code></td><td>The local manager and the tracker. Use Node 24.15 or newer to run the extension tests.</td></tr>
       <tr><td>Google Chrome 123 or newer</td><td>The side panel, and rendering PDFs. <code>JF_CHROME</code> names another binary.</td></tr>
-      <tr><td>The <code>claude</code> CLI</td><td>Only for AI runs: Generate, Check email, Find searches and the billed Doctor check.</td></tr>
+      <tr><td>Claude Code (the <code>claude</code> CLI)</td><td>The slash commands, including <code>/jf-start</code>, and the manager's AI runs: Generate, Check email, Find searches and the billed Doctor check. Another coding agent can stand in for the slash commands: see <a href="https://github.com/abhijitbansal/steadyhand/blob/main/docs/other-agents.md"><code>docs/other-agents.md</code></a>.</td></tr>
       <tr><td>A Gmail connector</td><td>Only for alert mail, Check email and reply drafts.</td></tr>
-      <tr><td>A Cloudflare account and a domain</td><td>Only for company pages. See <a href="#cloudflare">Cloudflare</a>.</td></tr>
+      <tr><td>A Cloudflare account, and a domain or a free <code>*.workers.dev</code> address</td><td>Optional. Only for your own company pages. See <a href="#cloudflare">Cloudflare</a>.</td></tr>
     </tbody>
   </table>
   <p><code>uv run jf setup check</code> lists what is missing and how to fix it. It changes nothing.</p>
+  <p><strong>Beta, and Claude Code first.</strong> Steadyhand is early software, so expect rough edges. It is designed and tested with Claude Code. Any other coding agent can work with some small changes: point your agent at <a href="https://github.com/abhijitbansal/steadyhand/blob/main/docs/other-agents.md"><code>docs/other-agents.md</code></a> and let it make them for you. Without Claude Code, the manager's AI buttons (Generate, Check email, Find jobs and the Doctor check) and the panel's Draft answer and Plan with Claude do not run, and the Claude-only safety rails are yours to keep by hand.</p>
 </section>
 
 <section id="setup">
@@ -70,7 +71,8 @@
     <li><span>Make your own private copy. Never fork: a fork of a public repository cannot be private, and your copy will hold your resume and your search. Replace the address with the Steadyhand repository's.</span><pre><code>git clone &lt;the Steadyhand repository address&gt; my-search
 cd my-search
 git remote rename origin upstream
-gh repo create my-search --private --source . --push</code></pre></li>
+gh repo create my-search --private --source . --push
+gh repo set-default &lt;you&gt;/my-search</code></pre></li>
     <li><span>Install dependencies. In Claude Code, <code>/jf-setup</code> does this for you.</span><pre><code>uv sync
 npm --prefix local ci</code></pre></li>
     <li><span>Build your own record. Open Claude Code in your copy and type <code>/jf-start</code>. It writes empty starter files, drafts your fact sheet from your resume, interviews you about the roles you want, picks companies with you, sets up your standing answers and runs a first scored search. You can stop at any point and pick it up later.</span></li>
@@ -278,33 +280,35 @@ uv run jf candidates finish "$run"</code></pre>
 </section>
 
 <section id="cloudflare">
-  <h2>Cloudflare</h2>
-  <p>It serves the company pages. Everything else runs on your machine. Approving documents always mints a link, and both <code>/jf-apply</code> and the panel's attach stop until that link is live, so sending tailored documents through the tool needs it. The panel's plain Fill does not. The site address and the file names come from <code>profile/owner.yaml</code>. The steps below are one-time; no Cloudflare cost has been measured. R2's free tier is expected to cover this use, though enabling R2 may ask for a card.</p>
+  <h2>Cloudflare (optional)</h2>
+  <p><strong>Optional, and the part you host and make your own.</strong> The company page is off until you set it up: <code>site_url: null</code> in <code>profile/owner.yaml</code> means off, and tailoring, applying and everything else work without it. What you set: <code>site_url</code> and the contact links the page shows (<code>contact_email</code>, <code>website</code>, <code>linkedin</code>) in <code>profile/owner.yaml</code>; a domain or a <code>*.workers.dev</code> address; a Cloudflare account and an API token; the D1 database id and your address in <code>site/wrangler.jsonc</code>; two GitHub secrets and the <code>SITE_DEPLOY_ENABLED</code> variable; a Cloudflare Access login for your private <code>/mc</code> dashboard; and your own story in <code>site/content/</code>. In Claude Code, <code>/jf-site-setup</code> walks the steps below one at a time and can stop and pick up again.</p>
+  <p><strong>Hosting.</strong> Steadyhand is built and tested on the Cloudflare free tier: Workers (through OpenNext), D1, R2 and Cloudflare Access for your private dashboard, deployed by a GitHub Actions workflow. Another host, such as Vercel or Netlify, means porting those pieces yourself: the Worker, the D1 and R2 storage, the dashboard login and the deploy workflow.</p>
+  <p>Cloudflare serves the company pages. Everything else runs on your machine. With the site on, approving documents mints a link, and both <code>/jf-apply</code> and the panel's attach stop until that link is live, so sending tailored documents through the tool needs it. The panel's plain Fill does not. With the site off, neither needs a link. The site address and the file names come from <code>profile/owner.yaml</code>. The steps below are one-time; no Cloudflare cost has been measured. R2's free tier is expected to cover this use, though enabling R2 may ask for a card.</p>
   <table>
     <thead><tr><th scope="col">Product</th><th scope="col">What it does</th></tr></thead>
     <tbody>
       <tr><td>Workers</td><td>Runs the Next.js site, built with OpenNext, on your own hostname.</td></tr>
       <tr><td>D1</td><td>Links, page content and the log of opens and downloads.</td></tr>
-      <tr><td>R2</td><td>One resume PDF per active link, stored under <code>sha256(token)</code>.</td></tr>
+      <tr><td>R2</td><td>The resume PDF of each active link, and a company link's cover-letter PDF, stored under a hash of the token.</td></tr>
       <tr><td>Access (Zero Trust)</td><td>Keeps everything private except <code>/c/*</code> and static files. <code>/mc</code> is owner-only.</td></tr>
-      <tr><td>DNS</td><td>Your domain on the Free plan, so the Worker can own a hostname.</td></tr>
+      <tr><td>DNS</td><td>Custom domain only: your domain on the Free plan, so the Worker can own a hostname. Skip it with a <code>*.workers.dev</code> address.</td></tr>
     </tbody>
   </table>
   <ol class="steps">
     <li><span><b>Account.</b> Create a free account and log in.</span><pre><code>(cd site &amp;&amp; npx wrangler login)</code></pre></li>
-    <li><span><b>DNS.</b> Add your domain, check the imported records, then swap name servers at your registrar. Send a test email afterwards.</span></li>
+    <li><span><b>DNS (custom domain only).</b> Add your domain, check the imported records, then swap name servers at your registrar. Send a test email afterwards.</span></li>
     <li><span><b>D1.</b> Put the printed database id in the <code>DB</code> entry of <code>site/wrangler.jsonc</code>.</span><pre><code>(cd site &amp;&amp; npx wrangler d1 create jf-site)</code></pre></li>
     <li><span><b>R2.</b> Enable it in the dashboard first.</span><pre><code>(cd site &amp;&amp; npx wrangler r2 bucket create jf-site-docs)</code></pre></li>
     <li><span><b>Access.</b> Set a team name, turn on One-time PIN, and create two policies, <code>owner-only</code> and <code>everyone-bypass</code>. Then create three apps: <code>jf-site</code> (whole host, owner-only; copy its AUD tag), <code>jf-case</code> (path <code>c</code>, bypass) and <code>jf-static</code> (<code>_next/static</code> and <code>favicon.ico</code>, bypass).</span></li>
-    <li><span><b>API token.</b> Create a custom token with Workers Scripts Edit, D1 Edit, Workers R2 Storage Edit, Zone Workers Routes Edit and Zone DNS Edit. Type the values yourself.</span><pre><code>gh secret set CLOUDFLARE_API_TOKEN
-gh secret set CLOUDFLARE_ACCOUNT_ID</code></pre></li>
-    <li><span><b>First deploy.</b> Mint at least one link and export a real replay first, or the deploy fails.</span><pre><code>gh variable set SITE_DEPLOY_ENABLED --body true
-gh workflow run deploy-site.yml --ref main
-gh run watch</code></pre></li>
+    <li><span><b>API token.</b> Create a custom token with Workers Scripts Edit, D1 Edit, Workers R2 Storage Edit, Zone Workers Routes Edit and Zone DNS Edit. Type the values yourself, in your own terminal window. Naming your repository matters: your copy also has the public template as <code>upstream</code>.</span><pre><code>gh secret set CLOUDFLARE_API_TOKEN --repo &lt;you&gt;/my-search
+gh secret set CLOUDFLARE_ACCOUNT_ID --repo &lt;you&gt;/my-search</code></pre></li>
+    <li><span><b>First deploy.</b> Replace the template's story in <code>site/content/</code>, mint at least one link and export a real replay first, or the deploy fails.</span><pre><code>gh variable set SITE_DEPLOY_ENABLED --body true --repo &lt;you&gt;/my-search
+gh workflow run deploy-site.yml --ref main --repo &lt;you&gt;/my-search
+gh run watch --repo &lt;you&gt;/my-search</code></pre></li>
     <li><span><b>Worker secrets.</b> Run this for <code>ACCESS_TEAM_DOMAIN</code> (bare host), <code>ACCESS_AUD</code> and <code>OWNER_EMAIL</code>.</span><pre><code>(cd site &amp;&amp; npx wrangler secret put &lt;NAME&gt;)</code></pre></li>
-    <li><span><b>Smoke test.</b> <code>/mc</code> redirects to Access, a made-up token under <code>/c/</code> returns 404, and the workers.dev address serves nothing.</span></li>
+    <li><span><b>Smoke test.</b> <code>/mc</code> redirects to Access, a made-up token under <code>/c/</code> returns 404, and, with a custom domain, the workers.dev address serves nothing.</span></li>
   </ol>
-  <p><code>gh variable set SITE_DEPLOY_ENABLED --body false</code> stops all deploys.</p>
+  <p><code>gh variable set SITE_DEPLOY_ENABLED --body false --repo &lt;you&gt;/my-search</code> stops all deploys.</p>
 </section>
 
 <section id="publish">
@@ -333,7 +337,7 @@ gh run watch</code></pre></li>
       <h3>Cloudflare</h3>
       <ol start="9">
         <li><b>D1</b>Link and page content sync.</li>
-        <li><b>R2</b>The PDF uploads, one per active link.</li>
+        <li><b>R2</b>The PDF uploads: each active link's resume, and a company link's cover letter.</li>
         <li><b>Worker</b>Serves <code>/c/&lt;token&gt;</code>. Access keeps <code>/mc</code> owner-only.</li>
       </ol>
     </div>

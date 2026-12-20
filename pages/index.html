@@ -25,11 +25,11 @@
 </head>
 <body>
 <a class="skip" href="#how">Skip to how it works</a>
-<p class="beta"><b>Beta testing</b> <span>Steadyhand is public and ready to install. It is early software, so expect rough edges.</span></p>
+<p class="beta"><b>Beta testing</b> <span>Steadyhand is public and ready to install. Designed and tested with Claude Code. It is early software, so expect rough edges.</span></p>
 <nav class="topnav" aria-label="Sections">
   <a class="brand" href="#top" aria-label="Steadyhand, back to top">Steadyhand</a>
   <div class="links">
-    <a href="#how">How it works</a><a href="#never">Never</a><a href="#files">Your files</a><a href="#run">Films</a><a href="./guide/">Guide</a>
+    <a href="#how">How it works</a><a href="#never">Never</a><a href="#files">Your files</a><a href="#run">Films</a><a href="#yourpage">Your page</a><a href="./guide/">Guide</a>
   </div>
   <a class="pill pill--small" href="https://github.com/abhijitbansal/steadyhand">Get Steadyhand</a>
 </nav>
@@ -271,9 +271,32 @@
 <section id="built">
   <div class="wrap film">
     <h2 data-reveal>How it's built.</h2>
-    <p class="intro" data-reveal style="--i:1">The command line and Chrome take you to Submit: an agent fills the form through the Claude in Chrome tool and stops, and you press it. Cloudflare serves a page per company, with that company's résumé and cover letter. The manager and side panel are optional.</p>
+    <p class="intro" data-reveal style="--i:1">The command line and Chrome take you to Submit: an agent fills the form through the Claude in Chrome tool and stops, and you press it. Cloudflare serves a page per company, with that company's résumé and cover letter. That page, the manager and the side panel are all optional.</p>
     <div class="film__frame" data-reveal style="--i:2"><video controls preload="none" playsinline poster="./how-it-works-poster.jpg" src="./how-it-works.mp4" aria-label="Narrated film of how the system is built: the command line and Chrome, company pages on Cloudflare, and the optional manager and side panel"></video></div>
     <p class="credit"><a class="tape" href="https://abhijitbansal.github.io/claude-skills/features/portable-artifacts.html#showcase-motion">Made with make-motion</a> <span>A Portable Artifacts skill: this film is a spec file, rendered to video offline. Only the manager screen is real; the form, company page and side panel are drawn. Acme AI and Jordan Example are invented.</span></p>
+  </div>
+</section>
+
+<section class="open" id="yourpage" aria-labelledby="yourpage-h">
+  <div class="wrap">
+    <h2 id="yourpage-h" data-reveal>Your page, at your own address.<br><span class="dim">Optional.</span></h2>
+    <p class="intro" data-reveal style="--i:1">Steadyhand can publish a page for each company you apply to, and a general page you can share with recruiters, at an address you choose: your own domain, or a free <code>*.workers.dev</code> one. The link goes into your tailored resume and cover note. This is the part you host and make your own. It is off by default, and the rest of Steadyhand works without it.</p>
+    <dl class="map">
+      <div data-reveal><dt>Turn it on, or leave it off</dt><dd><code>profile/owner.yaml</code> <code>site_url: null</code></dd></div>
+      <div data-reveal style="--i:1"><dt>Choose what the page shows about you</dt><dd><code>contact_email</code> <code>website</code> <code>linkedin</code></dd></div>
+      <div data-reveal style="--i:2"><dt>Bring a Cloudflare account, an API token and an address</dt><dd><code>/jf-site-setup</code> <a href="https://github.com/abhijitbansal/steadyhand/blob/main/docs/site/runbook.md"><code>docs/site/runbook.md</code></a></dd></div>
+      <div data-reveal style="--i:3"><dt>Set your database id, two GitHub secrets and the deploy switch</dt><dd><code>site/wrangler.jsonc</code> <code>SITE_DEPLOY_ENABLED</code></dd></div>
+      <div data-reveal style="--i:4"><dt>Lock your private dashboard behind a Cloudflare Access login</dt><dd><code>/mc</code></dd></div>
+      <div data-reveal style="--i:5"><dt>Replace the example story with your own</dt><dd><code>site/content/</code></dd></div>
+      <div data-reveal style="--i:6"><dt>Look at a page before you share it</dt><dd><code>scripts/site-preview.sh</code></dd></div>
+      <div data-reveal style="--i:7"><dt>Take a link back</dt><dd><code>uv run jf link revoke &lt;token&gt;</code></dd></div>
+    </dl>
+    <ul class="facts">
+      <li data-reveal style="--i:1"><b>The link comes with your documents.</b> When you approve a job's documents, Steadyhand mints the link and renders the PDF with its address in it. The page goes live after you merge and the deploy runs.</li>
+      <li data-reveal style="--i:2"><b>Anyone with the link can read the page.</b> There is no login, and the pages tell search engines to stay out. A revoked link answers 404 once the revoke deploys, and revoking is permanent.</li>
+      <li data-reveal style="--i:3"><b>Built and tested on Cloudflare's free tier.</b> That is Workers (through OpenNext), D1, R2 and Cloudflare Access for your private dashboard, deployed by a GitHub Actions workflow. Turning on R2 may ask for a payment card. Another host, such as Vercel or Netlify, means porting those pieces yourself: the Worker, the D1 and R2 storage, the dashboard login and the deploy workflow.</li>
+    </ul>
+    <p class="start__cta" data-reveal style="--i:4"><a class="textlink" href="./guide/#cloudflare">Read the Cloudflare setup <span aria-hidden="true">›</span></a> <a class="textlink" href="./guide/#publish">How a company page gets published <span aria-hidden="true">›</span></a></p>
   </div>
 </section>
 
@@ -283,11 +306,12 @@
     <p class="intro" data-reveal style="--i:1">Make a private copy, never a fork: your copy will hold your resume, your search and your applications.</p>
     <ol class="steps">
       <li data-reveal style="--i:1"><span class="steps__n">1</span><p>Clone it from the <a href="https://github.com/abhijitbansal/steadyhand">Steadyhand repository</a> and keep the template reachable for updates.</p><code>git clone &lt;the repository address&gt; my-search</code><code>git remote rename origin upstream</code></li>
-      <li data-reveal style="--i:2"><span class="steps__n">2</span><p>Push it to a new private repository of your own.</p><code>gh repo create my-search --private --source . --push</code></li>
+      <li data-reveal style="--i:2"><span class="steps__n">2</span><p>Push it to a new private repository of your own.</p><code>gh repo create my-search --private --source . --push</code><code>gh repo set-default &lt;you&gt;/my-search</code></li>
       <li data-reveal style="--i:3"><span class="steps__n">3</span><p>Open Claude Code in that folder and start the guided first session.</p><code>/jf-start</code></li>
     </ol>
     <p class="start__cta" data-reveal style="--i:4"><a class="pill" href="https://github.com/abhijitbansal/steadyhand">Get Steadyhand</a> <a class="textlink" href="./guide/">Read the user guide <span aria-hidden="true">›</span></a> <a class="textlink" href="https://github.com/abhijitbansal/steadyhand/issues/new/choose">Report a bug or ask for a feature <span aria-hidden="true">›</span></a></p>
-    <p class="status" data-reveal style="--i:5">In beta testing. It started as one person's working system: the Chrome extension loads unpacked, setup expects a terminal, and it runs on macOS or Linux. The <a href="./guide/">user guide</a> shows what setup involves.</p>
+    <p class="status" data-reveal style="--i:5">In beta testing: early software, so expect rough edges. It started as one person's working system: the Chrome extension loads unpacked, setup expects a terminal, and it runs on macOS or Linux. The <a href="./guide/">user guide</a> shows what setup involves.</p>
+    <p class="status" data-reveal style="--i:6">Designed and tested with Claude Code. Any other coding agent can work with some small changes: point your agent at <a href="https://github.com/abhijitbansal/steadyhand/blob/main/docs/other-agents.md"><code>docs/other-agents.md</code></a> and let it make them for you.</p>
   </div>
 </section>
 </main>

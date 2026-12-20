@@ -1,112 +1,304 @@
 <!doctype html>
-<!--
-THESIS: A tool wall, not a pitch; refuses the category's score-hero, user counts and sign-up button.
-OWN-WORLD: Deep blue-grey hammered pegboard, painted tool outlines, brushed steel, brass, wood and black rubber tools, ochre label tape, condensed industrial caps.
-STORY: Visitor sees the parts, watches one run, works out how much they would use, reads the rules, learns the status. Decides alone.
-FIRST VIEWPORT: 3D board full-bleed. Headline and tool card in the left column; nine tools right; tape labels along the base. The action is taking a tool down; its painted outline stays.
-FORM: Workshop shadow board, grounded list position 6, staging a physical wall you handle; seed d2404ea1.
--->
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>document.documentElement.classList.add('js')</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#05070a">
 <title>Steadyhand: A Working Job Search You Can Take Apart</title>
-<meta name="description" content="A local-first job search system with human gates. See how it works, change what you like, use as much or as little as you want.">
+<meta name="description" content="A local-first job search you run with Claude Code. It finds, scores, tailors and fills forms. It never sends, never submits and never invents a fact.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Steadyhand">
 <meta property="og:title" content="Steadyhand: A Working Job Search You Can Take Apart">
-<meta property="og:description" content="A local-first job search system with human gates. See how it works, change what you like, use as much or as little as you want.">
+<meta property="og:description" content="A local-first job search you run with Claude Code. It does the work. You make every decision.">
 <meta property="og:url" content="https://abhijitbansal.github.io/steadyhand/">
 <meta property="og:image" content="https://abhijitbansal.github.io/steadyhand/og-image.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Steadyhand label on a blue workshop pegboard hung with tools, beside the headline A Working Job Search. Take What You Need.">
+<meta property="og:image:alt" content="The Steadyhand manager window lit on a black stage, under the headline Your job search, on a steady hand.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex">
 <meta name="referrer" content="no-referrer">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%231c3a57'/><path d='M13 4h6v24h-6z' fill='%23c99a2e'/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2305070a'/><path d='M9 21.5c2.6 1.6 5 2.1 7.3 2.1 3.3 0 5.4-1.5 5.4-3.8 0-5.2-11.2-3-11.2-9.1 0-2.6 2.4-4.6 6-4.6 2 0 3.9.5 5.6 1.5' fill='none' stroke='%23f5f4ef' stroke-width='2.6' stroke-linecap='round'/><circle cx='23' cy='24' r='2.4' fill='%23ffb547'/></svg>">
 </head>
 <body>
+<a class="skip" href="#how">Skip to how it works</a>
 <p class="beta"><b>Beta testing</b> <span>Steadyhand is public and ready to install. It is early software, so expect rough edges.</span></p>
 <nav class="topnav" aria-label="Sections">
-  <a class="tape" href="#top">steadyhand</a>
-  <a href="#run">A run</a><a href="#built">How it's built</a><a href="#howmuch">How much</a><a href="#bench">Open it up</a><a href="#rules">Rules</a><a href="#status">Status</a><a href="./guide/">Guide</a>
+  <a class="brand" href="#top" aria-label="Steadyhand, back to top">Steadyhand</a>
+  <div class="links">
+    <a href="#how">How it works</a><a href="#never">Never</a><a href="#files">Your files</a><a href="#run">Films</a><a href="./guide/">Guide</a>
+  </div>
+  <a class="pill pill--small" href="https://github.com/abhijitbansal/steadyhand">Get Steadyhand</a>
 </nav>
-<header class="hero" id="top">
-  <div id="flat-wrap"><svg id="flat" viewBox="0 0 1600 900" preserveAspectRatio="xMaxYMid meet" aria-hidden="true"></svg></div>
-  <canvas id="board" aria-hidden="true"></canvas>
-  <div class="left">
-    <h1>A working job search. Take what you need.</h1>
-    <p class="lede">Every part of the system hangs in plain view. Lift one to see what it does, what it needs and where to change it.</p>
-    <aside id="card" aria-live="polite">
-      <div class="c-head"><h2 class="c-name"></h2><span class="c-object"></span></div>
-      <p class="c-does"></p>
-      <dl><dt>Needs</dt><dd class="c-needs"></dd><dt>Change it</dt><dd><code class="c-change"></code></dd></dl>
-    </aside>
-  </div>
-  <div id="tape" role="group" aria-label="Choose a tool"></div>
-</header>
+
 <main>
-<section id="run">
-  <h2>One search, start to finish</h2>
-  <p class="intro">Real screens from the manager, running on the fictional demo workspace. Listen for where it stops and waits for a person.</p>
-  <video controls preload="none" playsinline poster="./film-poster.jpg" src="./film.mp4" aria-label="Narrated film of one fictional job search, from find to follow up"></video>
-  <p class="credit"><a class="tape" href="https://abhijitbansal.github.io/claude-skills/features/portable-artifacts.html#showcase-motion">Made with make-motion</a> <span>A Portable Artifacts skill: this film is a spec file, rendered to video offline.</span></p>
-  <p class="note">Narrated, with captions. Acme AI and the other companies in the film are invented.</p>
-</section>
-<section id="built">
-  <h2>How it's built</h2>
-  <p class="intro">The command line and Chrome take you to Submit: an agent fills the form through the Claude in Chrome tool and stops, and you press it. Cloudflare serves a page per company, with that company's résumé and cover letter. The manager and side panel are optional.</p>
-  <video controls preload="none" playsinline poster="./how-it-works-poster.jpg" src="./how-it-works.mp4" aria-label="Narrated film of how the system is built: the command line and Chrome, company pages on Cloudflare, and the optional manager and side panel"></video>
-  <p class="credit"><a class="tape" href="https://abhijitbansal.github.io/claude-skills/features/portable-artifacts.html#showcase-motion">Made with make-motion</a> <span>A Portable Artifacts skill: this film is a spec file, rendered to video offline.</span></p>
-  <p class="note">Narrated, with captions. Only the manager screen is real; the form, company page and side panel are drawn. Acme AI and Jordan Example are invented.</p>
-</section>
-<section class="howmuch" id="howmuch">
-  <h2>Use a little or all of it</h2>
-  <div class="grid">
-    <div>
-      <label for="range" class="ticks" style="margin-bottom:6px">Slide to add parts</label>
-      <input id="range" type="range" min="0" max="3" step="1" value="0">
-      <div class="ticks" aria-hidden="true"><span>Records</span><span>Bench</span><span>Drafting</span><span>Whole wall</span></div>
-      <div aria-live="polite"><p id="stop-label"></p><p id="stop-text"></p><p id="stop-needs"></p></div>
+<section class="stage" id="top" aria-label="Steadyhand, one job from find to follow-up">
+  <div class="stage__pin">
+    <header class="hero">
+      <h1>Your job search,<br>on a steady hand.</h1>
+      <p class="hero__sub">It does the work. You make every decision.</p>
+      <p class="hero__cta">
+        <a class="pill" href="https://github.com/abhijitbansal/steadyhand">Get Steadyhand</a>
+        <a class="textlink" href="#run">Watch the film <span aria-hidden="true">›</span></a>
+      </p>
+    </header>
+
+    <div class="captions" id="how">
+      <h2 class="sr-only">How it works, one job at a time</h2>
+      <div class="cap" data-cap="0"><p class="cap__step">Mission control</p><h3 class="cap__title">The whole search, in view.</h3><p class="cap__body">One page for what needs you today: follow-ups due, applications open, jobs in the pipeline.</p></div>
+      <div class="cap" data-cap="1"><p class="cap__step">Find</p><h3 class="cap__title">It searches. You add the jobs.</h3><p class="cap__body">Company boards and your job alerts. Every find lands as a candidate, and a candidate becomes a job only when you add it.</p></div>
+      <div class="cap" data-cap="2"><p class="cap__step">Score</p><h3 class="cap__title">Scored against your own criteria.</h3><p class="cap__body">Each job gets a score from 0 to 100, with the reasons written down: what matches, and what does not.</p></div>
+      <div class="cap" data-cap="3"><p class="cap__step">Tailor</p><h3 class="cap__title">Every claim traces to your fact sheet.</h3><p class="cap__body">A resume and cover note for this one job. A claims file maps each line to its source, and guards check the draft before you approve it.</p></div>
+      <div class="cap" data-cap="4"><p class="cap__step">Apply</p><h3 class="cap__title">It fills the form. It stops before Submit.</h3><p class="cap__body">The apply panel types your standing answers, attaches this job's files and reads every field back. Submit stays yours.</p></div>
+      <div class="cap" data-cap="5"><p class="cap__step">Follow up</p><h3 class="cap__title">It remembers. It never sends.</h3><p class="cap__body">It records exactly what you sent, sets a follow-up date and drafts the note in Gmail. You send it.</p></div>
     </div>
-    <svg id="mini" viewBox="560 40 1040 820" aria-hidden="true"></svg>
+
+    <ol class="rail" aria-hidden="true">
+      <li data-rail="1">Find</li><li data-rail="2">Score</li><li data-rail="3">Tailor</li><li data-rail="4">Apply</li><li data-rail="5">Follow up</li>
+    </ol>
+    <p class="stage__note">Screens redrawn from the manager, on the fictional demo workspace.</p>
+    <div class="stage__apron" aria-hidden="true"></div>
+
+    <figure class="device" aria-hidden="true">
+      <div class="device__bar"><i></i><i></i><i></i><span class="device__url">127.0.0.1 · Steadyhand manager</span></div>
+      <div class="device__screen">
+        <div class="canvas">
+
+          <!-- Dashboard -->
+          <section class="panel panel--dash" data-panel="0">
+            <header class="m-nav"><b>Steadyhand</b><span>Mission control</span><span>Find</span><span>Jobs</span><span>Bank</span><span>Help</span></header>
+            <p class="m-eyebrow">Tuesday 3 November 2026</p>
+            <h3 class="m-h1">Mission control</h3>
+            <p class="m-lede">2 follow-ups need action now, 1 active application, 2 in the pipeline.</p>
+            <div class="m-stats"><div><b>1</b>active</div><div><b class="warn">2</b>overdue</div><div><b>0</b>pursuing</div><div><b>1</b>tailored</div></div>
+            <ul class="m-jobs">
+              <li><span class="m-co">Acme AI</span><span class="m-role">VP Engineering</span><span class="m-chip">Pursuing · tailored</span><span class="m-score">84</span></li>
+              <li><span class="m-co">Brightline</span><span class="m-role">Director, Platform</span><span class="m-chip">Applied</span><span class="m-score">78</span></li>
+              <li><span class="m-co">Northwind</span><span class="m-role">Head of Engineering</span><span class="m-chip">Found · scored</span><span class="m-score">66</span></li>
+            </ul>
+          </section>
+
+          <!-- Find -->
+          <section class="panel panel--find" data-panel="1">
+            <header class="m-nav"><b>Steadyhand</b><span>Mission control</span><span class="on">Find</span><span>Jobs</span><span>Bank</span><span>Help</span></header>
+            <h3 class="m-h1">Candidates</h3>
+            <p class="m-lede">Boards run · 3 November · 5 new, waiting for you.</p>
+            <ul class="m-cands">
+              <li data-cand><span class="m-co">Acme AI</span><span class="m-role">VP Engineering · Remote, US</span><span class="m-src">company board</span><span class="m-acts"><span class="m-btn gate" data-gate>Add</span><span class="m-btn">Ignore</span></span></li>
+              <li data-cand><span class="m-co">Northwind</span><span class="m-role">Head of Engineering · Springfield</span><span class="m-src">job alert</span><span class="m-acts"><span class="m-btn">Add</span><span class="m-btn">Ignore</span></span></li>
+              <li data-cand><span class="m-co">Brightline</span><span class="m-role">Director, Platform · Remote</span><span class="m-src">company board</span><span class="m-acts"><span class="m-btn">Add</span><span class="m-btn">Ignore</span></span></li>
+              <li data-cand><span class="m-co">Example Robotics</span><span class="m-role">Engineering Manager · Hybrid</span><span class="m-src">job alert</span><span class="m-acts"><span class="m-btn">Add</span><span class="m-btn">Ignore</span></span></li>
+              <li data-cand><span class="m-co">Sample Health</span><span class="m-role">Director of Engineering · Remote</span><span class="m-src">company board</span><span class="m-acts"><span class="m-btn">Add</span><span class="m-btn">Ignore</span></span></li>
+            </ul>
+            <p class="m-tag" data-gate-tag>You add it</p>
+          </section>
+
+          <!-- Score -->
+          <section class="panel panel--score" data-panel="2">
+            <header class="m-nav"><b>Steadyhand</b><span>Mission control</span><span>Find</span><span class="on">Jobs</span><span>Bank</span><span>Help</span></header>
+            <p class="m-back">← Dashboard</p>
+            <h3 class="m-h1">Acme AI</h3>
+            <p class="m-sub">VP Engineering · Remote, US</p>
+            <div class="m-scorebox">
+              <div class="digits" data-digits><span class="digit"><span class="reel" data-reel="tens"></span></span><span class="digit"><span class="reel" data-reel="ones"></span></span></div>
+              <div class="m-band"><span class="m-chip m-chip--pursue">pursue</span><span>scored against your criteria</span></div>
+            </div>
+            <ul class="m-reasons">
+              <li data-reason><b>match</b> platform org at scale <i>←</i> built team from 3 to 12</li>
+              <li data-reason><b>match</b> remote, US <i>←</i> your location rule</li>
+              <li data-reason><b class="gap">gap</b> no direct domain experience</li>
+            </ul>
+          </section>
+
+          <!-- Tailor -->
+          <section class="panel panel--tailor" data-panel="3">
+            <header class="m-nav"><b>Steadyhand</b><span>Mission control</span><span>Find</span><span class="on">Jobs</span><span>Bank</span><span>Help</span></header>
+            <div class="m-split">
+              <article class="m-doc">
+                <p class="m-docname">resume.md · draft</p>
+                <h4>Jordan Example</h4>
+                <p class="m-hl">Highlights for VP Engineering</p>
+                <ul>
+                  <li data-claim="0">Director of Engineering.</li>
+                  <li data-claim="1">Built the team from 3 to 12; the group later peaked at 40.</li>
+                  <li data-claim="2">Built platform tooling now used by 120+ engineers.</li>
+                  <li data-claim="3">Runs a weekly incident review that cut repeat incidents.</li>
+                </ul>
+              </article>
+              <div class="m-tracebox"><svg class="m-trace" viewBox="0 0 110 420" preserveAspectRatio="none"><path data-trace d="M0 150 C60 150 60 112 120 112"/><path data-trace d="M0 198 C60 198 60 168 120 168"/><path data-trace d="M0 246 C60 246 60 226 120 226"/><path data-trace d="M0 294 C60 294 60 282 120 282"/></svg></div>
+              <article class="m-facts">
+                <p class="m-docname">fact-sheet.md · yours</p>
+                <h4>Your record</h4>
+                <p class="m-hl">Written once, by you</p>
+                <ul>
+                  <li data-fact="0">Title: Director of Engineering.</li>
+                  <li data-fact="1">Growth arc: started with a team of 3, built the team to 12, group peaked at 40.</li>
+                  <li data-fact="2">Platform tooling built for the team is now used by 120+ engineers.</li>
+                  <li data-fact="3">Runs a weekly incident review that cut repeat incidents.</li>
+                </ul>
+              </article>
+            </div>
+            <div class="m-checks"><span data-check>Every claim traced</span><span data-check>Term guard passed</span><span data-check>No private number found</span><span class="m-btn gate" data-gate>Approve</span></div>
+            <p class="m-tag" data-gate-tag>You approve it</p>
+          </section>
+
+          <!-- Apply -->
+          <section class="panel panel--apply" data-panel="4">
+            <div class="m-browser">
+              <div class="m-form">
+                <p class="m-docname">careers.acme.example · Apply</p>
+                <h4>VP Engineering</h4>
+                <label>First name<span data-type="Jordan"></span></label>
+                <label>Last name<span data-type="Example"></span></label>
+                <label class="wide">Email<span data-type="jordan@example.com"></span></label>
+                <label class="wide">Resume<span class="m-file" data-file>Jordan-Example-Resume-AcmeAI.pdf</span></label>
+                <label class="wide">Why Acme AI?<span data-type="I have built and run a platform org: a team grown from 3 to 12, and tooling now used by 120+ engineers."></span></label>
+                <span class="m-submit gate" data-gate>Submit application</span>
+              </div>
+              <aside class="m-side">
+                <p class="m-side__h">Apply panel</p>
+                <p class="m-side__row"><i data-tick></i>Fill from your answers</p>
+                <p class="m-side__row"><i data-tick></i>Attach resume and cover letter</p>
+                <p class="m-side__row"><i data-tick></i>Read every field back</p>
+                <p class="m-side__stop">Stops here. Submit is yours.</p>
+              </aside>
+            </div>
+            <p class="m-tag m-tag--submit" data-gate-tag>You press Submit</p>
+          </section>
+
+          <!-- Follow up -->
+          <section class="panel panel--follow" data-panel="5">
+            <header class="m-nav"><b>Steadyhand</b><span>Mission control</span><span>Find</span><span class="on">Jobs</span><span>Bank</span><span>Help</span></header>
+            <h3 class="m-h1">Acme AI</h3>
+            <p class="m-sub">VP Engineering · <span class="m-chip">Applied</span></p>
+            <ol class="m-timeline">
+              <li data-tl><b>Applied</b><span>22 October · resume PDF and cover letter saved, every field logged</span></li>
+              <li data-tl><b>Follow-up due</b><span>29 October · seven days after applying</span></li>
+              <li data-tl class="current"><b>Draft ready</b><span>In Gmail drafts</span></li>
+            </ol>
+            <div class="m-mail" data-mail>
+              <p class="m-mail__h"><span>Draft</span>Following up on the VP Engineering role</p>
+              <p>Hi Sam, I applied for the VP Engineering role on 22 October and wanted to check on next steps…</p>
+              <span class="m-btn gate" data-gate>Send</span>
+            </div>
+            <p class="m-tag" data-gate-tag>You send it</p>
+          </section>
+
+        </div>
+      </div>
+    </figure>
+
+    <p class="stage__close" data-close>It does the work.<br><em>You make every decision.</em></p>
   </div>
 </section>
-<section class="bench" id="bench" data-mark="cli">
-  <h2>Open it up</h2>
-  <p class="intro">It was built to be read. Use these as a map: where to change it, and what to borrow.</p>
-  <table>
-    <thead><tr><th scope="col">If you want to</th><th scope="col">Read</th></tr></thead>
-    <tbody>
-      <tr><td>Point it at your own record and targets</td><td><code>profile/fact-sheet.md</code>, <code>research/companies.yaml</code></td></tr>
-      <tr><td>Change what it may type into a form</td><td><code>profile/answer-bank.yaml</code></td></tr>
-      <tr><td>See how an agent is stopped from clicking Submit</td><td><code>scripts/hooks/apply_guard.py</code></td></tr>
-      <tr><td>Learn how to contain a headless agent run</td><td><code>scripts/hooks/runner_bash_guard.py</code>, <code>docs/local/README.md</code></td></tr>
-      <tr><td>See how outbound text is checked</td><td><code>jobfinder/guard.py</code></td></tr>
-      <tr><td>Write a recipe for another applicant tracking system</td><td><code>.agents/skills/jf-ats-new-or-custom/</code></td></tr>
-      <tr><td>Try the manager on fictional data, without Claude runs</td><td><code>uv run jf init ~/jf-demo</code></td></tr>
-    </tbody>
-  </table>
+
+<noscript><style>.stage{height:auto}.stage__pin{position:relative;height:auto}</style></noscript>
+
+<section class="never" id="never" aria-labelledby="never-h">
+  <div class="never__inner">
+    <h2 id="never-h">What it will never do.</h2>
+    <ol class="never__list">
+      <li data-line><b>Send an email.</b><span>It writes drafts in Gmail. You read and send each one.</span></li>
+      <li data-line><b>Press Submit.</b><span>It fills the form and attaches your files. You read it and submit.</span></li>
+      <li data-line><b>Invent a fact.</b><span>Every claim traces to a line of your fact sheet, written down for you to check.</span></li>
+      <li data-line><b>Read your private number.</b><span>You type it in your own terminal window. It stays out of chat, tracked files and everything it writes.</span></li>
+      <li data-line><b>Merge to main.</b><span>Every change arrives as a pull request. You review it and merge it.</span></li>
+    </ol>
+    <p class="never__note">Hooks and deny rules are a strong backstop, not a security boundary. The docs list what they can miss.</p>
+  </div>
 </section>
-<section class="rules" id="rules" data-mark="guard">
-  <h2>What it will not do</h2>
-  <ol>
-    <li><b>Press Submit</b><span>The panel fills and attaches. You read the form and submit it yourself.</span></li>
-    <li><b>Send an email</b><span>It creates drafts in Gmail. You read and send each one.</span></li>
-    <li><b>Add a job by itself</b><span>Find runs land candidates, and a candidate becomes a job when you add it. The interactive command follows this by instruction.</span></li>
-    <li><b>Put your private number in a document</b><span>It lives outside the repository, and finalizing scans drafts for it.</span></li>
-    <li><b>Hide where a claim came from</b><span>Tailoring writes a claims file tracing each claim to your fact sheet, for you to check before approving. The term guard does not check facts.</span></li>
-  </ol>
-  <p class="note">Hooks and deny rules are a strong backstop, not a security boundary. The docs list what they can miss.</p>
+
+<section class="files" id="files" aria-labelledby="files-h">
+  <div class="wrap">
+    <h2 id="files-h" data-reveal>Your search is plain files.<br><span class="dim">In your own private repository.</span></h2>
+    <div class="files__grid">
+      <pre class="tree" data-reveal style="--i:1" aria-label="The files of one search"><b>my-search/</b>
+├─ profile/
+│  ├─ fact-sheet.md        <i>every claim starts here</i>
+│  ├─ answer-bank.yaml     <i>standing form answers</i>
+│  └─ search-criteria.md   <i>what a good job is, to you</i>
+├─ tracker/
+│  ├─ candidates/          <i>finds, waiting for you</i>
+│  └─ jobs/2026-10-12-acme-ai-vp-engineering/
+│     ├─ job.md            <i>status, score, history</i>
+│     ├─ resume.md  cover.md  claims.md
+│     └─ Jordan-Example-Resume-AcmeAI.pdf
+└─ research/learnings.md</pre>
+      <div class="files__side">
+        <div class="term" data-reveal style="--i:2" aria-label="Terminal">
+          <p class="term__bar"><i></i><i></i><i></i></p>
+          <p><span class="pr">$</span> uv run jf validate</p>
+          <p class="ok">0 problem(s)</p>
+          <p class="out">Every tracker write goes through <code>jf</code>, and <code>jf</code> checks it.</p>
+        </div>
+        <ul class="facts">
+          <li data-reveal style="--i:3"><b>Runs on your machine.</b> A local manager on 127.0.0.1 and the jf command. It sends nothing on its own.</li>
+          <li data-reveal style="--i:4"><b>Your own Claude plan.</b> Skills and runs bill your Claude account, each run with a spending cap.</li>
+          <li data-reveal style="--i:5"><b>Built to be read.</b> MIT licensed. The rules agents follow are in <code>AGENTS.md</code>.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
 </section>
-<section class="status" id="status" data-mark="tracker">
-  <h2>Where it stands</h2>
-  <p>This is in beta testing. The repository is public and you can install it today: make your own private copy (never a fork), open it in Claude Code and type <code>/jf-start</code>. The steps are in <code>docs/getting-started.md</code> in the repository.</p>
-  <p>It started as one person's working system: the extension loads unpacked, and setup expects a terminal. The <a href="./guide/">user guide</a> shows what setup involves.</p>
+
+<section class="open" id="open" aria-labelledby="open-h">
+  <div class="wrap">
+    <h2 id="open-h" data-reveal>Open it up.</h2>
+    <p class="intro" data-reveal style="--i:1">Use these as a map: where to change it, and what to borrow.</p>
+    <dl class="map">
+      <div data-reveal><dt>Point it at your own record and targets</dt><dd><code>profile/fact-sheet.md</code> <code>research/companies.yaml</code></dd></div>
+      <div data-reveal style="--i:1"><dt>Change what it may type into a form</dt><dd><code>profile/answer-bank.yaml</code></dd></div>
+      <div data-reveal style="--i:2"><dt>See how an agent is stopped from clicking Submit</dt><dd><code>scripts/hooks/apply_guard.py</code></dd></div>
+      <div data-reveal style="--i:3"><dt>Learn how to contain a headless agent run</dt><dd><code>scripts/hooks/runner_bash_guard.py</code> <code>docs/local/README.md</code></dd></div>
+      <div data-reveal style="--i:4"><dt>See how outbound text is checked</dt><dd><code>jobfinder/guard.py</code></dd></div>
+      <div data-reveal style="--i:5"><dt>Try the manager on fictional data, without Claude runs</dt><dd><code>uv run jf init ~/jf-demo</code></dd></div>
+    </dl>
+  </div>
+</section>
+
+<section id="run">
+  <div class="wrap film">
+    <h2 data-reveal>One search, start to finish.</h2>
+    <p class="intro" data-reveal style="--i:1">Real screens from the manager, running on the fictional demo workspace. Listen for where it stops and waits for a person.</p>
+    <div class="film__frame" data-reveal style="--i:2"><video controls preload="none" playsinline poster="./film-poster.jpg" src="./film.mp4" aria-label="Narrated film of one fictional job search, from find to follow up"></video></div>
+    <p class="credit"><a class="tape" href="https://abhijitbansal.github.io/claude-skills/features/portable-artifacts.html#showcase-motion">Made with make-motion</a> <span>A Portable Artifacts skill: this film is a spec file, rendered to video offline. Narrated, with captions. Acme AI and the other companies in the film are invented.</span></p>
+  </div>
+</section>
+
+<section id="built">
+  <div class="wrap film">
+    <h2 data-reveal>How it's built.</h2>
+    <p class="intro" data-reveal style="--i:1">The command line and Chrome take you to Submit: an agent fills the form through the Claude in Chrome tool and stops, and you press it. Cloudflare serves a page per company, with that company's résumé and cover letter. The manager and side panel are optional.</p>
+    <div class="film__frame" data-reveal style="--i:2"><video controls preload="none" playsinline poster="./how-it-works-poster.jpg" src="./how-it-works.mp4" aria-label="Narrated film of how the system is built: the command line and Chrome, company pages on Cloudflare, and the optional manager and side panel"></video></div>
+    <p class="credit"><a class="tape" href="https://abhijitbansal.github.io/claude-skills/features/portable-artifacts.html#showcase-motion">Made with make-motion</a> <span>A Portable Artifacts skill: this film is a spec file, rendered to video offline. Only the manager screen is real; the form, company page and side panel are drawn. Acme AI and Jordan Example are invented.</span></p>
+  </div>
+</section>
+
+<section class="start" id="start" aria-labelledby="start-h">
+  <div class="wrap">
+    <h2 id="start-h" data-reveal>Make it yours.</h2>
+    <p class="intro" data-reveal style="--i:1">Make a private copy, never a fork: your copy will hold your resume, your search and your applications.</p>
+    <ol class="steps">
+      <li data-reveal style="--i:1"><span class="steps__n">1</span><p>Clone it from the <a href="https://github.com/abhijitbansal/steadyhand">Steadyhand repository</a> and keep the template reachable for updates.</p><code>git clone &lt;the repository address&gt; my-search</code><code>git remote rename origin upstream</code></li>
+      <li data-reveal style="--i:2"><span class="steps__n">2</span><p>Push it to a new private repository of your own.</p><code>gh repo create my-search --private --source . --push</code></li>
+      <li data-reveal style="--i:3"><span class="steps__n">3</span><p>Open Claude Code in that folder and start the guided first session.</p><code>/jf-start</code></li>
+    </ol>
+    <p class="start__cta" data-reveal style="--i:4"><a class="pill" href="https://github.com/abhijitbansal/steadyhand">Get Steadyhand</a> <a class="textlink" href="./guide/">Read the user guide <span aria-hidden="true">›</span></a></p>
+    <p class="status" data-reveal style="--i:5">In beta testing. It started as one person's working system: the Chrome extension loads unpacked, setup expects a terminal, and it runs on macOS or Linux. The <a href="./guide/">user guide</a> shows what setup involves.</p>
+  </div>
 </section>
 </main>
+
+<footer class="foot">
+  <div class="foot__mark"><span class="wordmark" data-fit>Steadyhand</span></div>
+  <div class="wrap foot__row">
+    <p>MIT licensed. The manager screens in the scroll are redrawn on the fictional demo workspace: Acme AI, Jordan Example and every other name on this page are invented.</p>
+    <p><a href="./guide/">Guide</a> <a href="https://github.com/abhijitbansal/steadyhand">GitHub</a> <a href="#top">Back to top</a></p>
+  </div>
+</footer>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>

@@ -139,21 +139,37 @@ class _Done:
                                             (0, '[{"state":"OPEN"}]', "open"), (0, "[]", "open"), (1, "", "unknown"), (0, "not json", "unknown")])
 def test_gh_bot_state_maps_results_and_never_reads_a_failure_as_open(monkeypatch, tmp_path, code, out, state):
     seen = {}
+    _git_remotes(tmp_path, origin="git@github.com:me/my-search.git")
     monkeypatch.setattr(session.shutil, "which", lambda name: "/usr/bin/gh")
     monkeypatch.setattr(session.subprocess, "run", lambda argv, **kw: seen.update(kw) or _Done(code, out))
     assert session.gh_bot_state("bot/run-x", tmp_path) == state
     assert seen["cwd"] == tmp_path
 
 
+def _git_remotes(path, **remotes):
+    subprocess.run(["git", "init", "-q", str(path)], check=True)
+    for name, url in remotes.items():
+        subprocess.run(["git", "-C", str(path), "remote", "add", name, url], check=True)
+
+
 def test_gh_bot_state_names_the_origin_repo_so_an_upstream_remote_is_not_asked(monkeypatch, tmp_path):
-    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
-    subprocess.run(["git", "-C", str(tmp_path), "remote", "add", "upstream", "https://github.com/template/steadyhand.git"], check=True)
-    subprocess.run(["git", "-C", str(tmp_path), "remote", "add", "origin", "git@github.com:me/my-search.git"], check=True)
+    _git_remotes(tmp_path, upstream="https://github.com/template/steadyhand.git", origin="git@github.com-personal:me/my-search.git")
     argv_seen = []
     monkeypatch.setattr(session.shutil, "which", lambda name: "/usr/bin/gh")
     monkeypatch.setattr(session.subprocess, "run", lambda argv, **kw: argv_seen.append(argv) or _Done(0, "[]"))
     session.gh_bot_state("bot/run-x", tmp_path)
-    assert argv_seen[-1][-2:] == ["--repo", "me/my-search"]
+    assert argv_seen[-1][-2:] == ["--repo", "github.com/me/my-search"]
+
+
+@pytest.mark.parametrize("origin", ["https://gitlab.com/me/my-search.git", None])
+def test_gh_bot_state_is_unknown_and_runs_no_gh_when_origin_is_not_read(monkeypatch, tmp_path, origin):
+    """A bare gh would ask the `upstream` template: never run one."""
+    _git_remotes(tmp_path, upstream="https://github.com/template/steadyhand.git", **({"origin": origin} if origin else {}))
+    argv_seen = []
+    monkeypatch.setattr(session.shutil, "which", lambda name: "/usr/bin/gh")
+    monkeypatch.setattr(session.subprocess, "run", lambda argv, **kw: argv_seen.append(argv) or _Done(0, "[]"))
+    assert session.gh_bot_state("bot/run-x", tmp_path) == "unknown"
+    assert argv_seen == []
 
 
 def test_a_closed_unmerged_pr_still_counts_as_pending(repo):

@@ -63,7 +63,8 @@ const CHECK_TIMEOUT_MS = 5_000;
 const LINK_TIMEOUT_MS = 20_000;
 const MAX_OUTPUT_BYTES = 256 * 1024;
 const DEFAULT_CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-const LINUX_CHROME = ["/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/opt/google/chrome/chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser", "/snap/bin/chromium", "google-chrome", "google-chrome-stable", "chromium", "chromium-browser"]; // the last four are looked up on PATH, as render.py does
+// Same list as jobfinder/render.py CHROME_PATHS then CHROME_COMMANDS (tests/test_doctor_chrome_paths.py pins it); the last four are looked up on PATH.
+const OTHER_CHROMES = ["/Applications/Chromium.app/Contents/MacOS/Chromium", "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/opt/google/chrome/chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser", "/snap/bin/chromium", "google-chrome", "google-chrome-stable", "chromium", "chromium-browser"];
 const BRANCH_NAME = /^[A-Za-z0-9._/-]{1,100}$/;
 const VERSION = /(?<![\w.])v?(\d{1,3}(?:\.\d{1,4}){1,3})(?![\w.])/;
 const DEPLOY_WORKFLOW = "deploy-site.yml";
@@ -213,7 +214,7 @@ async function toolRow(deps: DoctorDeps, name: string, file: string, args: reado
  */
 async function chromeRow(deps: DoctorDeps): Promise<Row[]> {
   const named = deps.env.JF_CHROME;
-  const candidates = named ? [named] : [DEFAULT_CHROME, ...LINUX_CHROME];
+  const candidates = named ? [named] : [DEFAULT_CHROME, ...OTHER_CHROMES];
   let last: Row[] = [{ status: "failing", detail: "not found" }];
   for (const file of candidates) {
     last = await toolRow(deps, "Chrome", file, ["--version"]);
@@ -231,26 +232,52 @@ async function claudeRow(deps: DoctorDeps): Promise<Row[]> {
   return version === null ? one("failing", "did not report a version") : withVersion("Claude Code", version);
 }
 
-const GITHUB_SLUG = /github\.com[:/]([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?\/?$/;
+// scheme URLs (https://, ssh://, git://) and scp-style `user@host:owner/name`; the host is checked by isGithubHost. Mirrors jobfinder/repo_cmd.py.
+const REMOTE = /^(?:(https?|ssh|git):\/\/(?:[^@/\s]+@)?([^/:@\s]+)(?::\d+)?\/|(?:[^@/\s:]+@)?([^/:@\s]+):)([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?\/?$/;
 
 /**
- * `["--repo", "owner/name"]` for this copy's `origin`, read once per run of the checks; `[]` when origin is missing or not a GitHub address.
- * A copy keeps the public template as `upstream`, and `gh` without `--repo` then asks the template (or refuses with "multiple remotes"), so
- * every `gh` call about this repository carries these arguments. The same rule as `jobfinder/repo_cmd.py` `origin_repo_args`.
+ * github.com itself, a subdomain of it (ssh.github.com), or over ssh a `~/.ssh/config` alias of it: `github.com-work`, or a bare alias such as
+ * `gh-work` (a host with no dot cannot be another site). Never `notgithub.com`, `gitlab.com` or `ghe.corp.example`.
  */
-function originRepoArgsOnce(deps: DoctorDeps): () => Promise<readonly string[]> {
-  let pending: Promise<readonly string[]> | null = null;
+function isGithubHost(rawHost: string, scheme: string | undefined): boolean {
+  const host = rawHost.toLowerCase();
+  if (host === "github.com" || host === "www.github.com" || host.endsWith(".github.com")) return true;
+  if (scheme === "http" || scheme === "https") return false;
+  return host.startsWith("github.com-") || !host.includes(".");
+}
+
+function githubSlug(url: string): string | null {
+  const match = REMOTE.exec(url.trim());
+  if (!match || !isGithubHost(match[2] ?? match[3] ?? "", match[1])) return null;
+  return `${match[4]}/${match[5]}`;
+}
+
+const NAME_YOUR_REPOSITORY = "the origin remote is missing or is not a github.com address, so gh was not asked (a bare gh would ask the template, not your repository)";
+const NAME_YOUR_REPOSITORY_HINT = "Check `git remote get-url origin`, or run `gh repo set-default <owner>/<repo>` and run the gh command yourself with `--repo <owner>/<repo>`.";
+
+type RepoArgs = () => Promise<readonly string[] | null>;
+
+/**
+ * `["--repo", "github.com/owner/name"]` for this copy's `origin`, read once per run of the checks; null when origin cannot be read as a GitHub
+ * repository. A copy keeps the public template as `upstream`, and `gh` without `--repo` then asks the template (or refuses with "multiple
+ * remotes"), so every `gh` call about this repository carries these arguments, and with null no `gh` is run: the row says it was not
+ * checked. The host is part of the value so a `GH_HOST` pointing elsewhere cannot redirect it. The same rule as `jobfinder/repo_cmd.py`.
+ */
+function originRepoArgsOnce(deps: DoctorDeps): RepoArgs {
+  let pending: Promise<readonly string[] | null> | null = null;
   return () => {
     pending ??= probe(deps, "git", ["remote", "get-url", "origin"]).then(
       (result) => {
-        const match = result.found && result.code === 0 ? GITHUB_SLUG.exec(result.stdout.trim()) : null;
-        return match ? ["--repo", `${match[1]}/${match[2]}`] : [];
+        const slug = result.found && result.code === 0 ? githubSlug(result.stdout) : null;
+        return slug ? ["--repo", `github.com/${slug}`] : null;
       },
-      () => [],
+      () => null,
     );
     return pending;
   };
 }
+
+const unnamedRepository = (): Promise<Row[]> => one("not-checked", NAME_YOUR_REPOSITORY, NAME_YOUR_REPOSITORY_HINT);
 
 /** `jf git status --json`, read once per run of the checks and shared by the two checks that need it; null when it did not answer. */
 function gitStatusOnce(deps: DoctorDeps): () => Promise<GitStatus | null> {
@@ -369,10 +396,12 @@ function remoteBranch(upstream: string | null): string | null {
   return upstream.includes("/") && BRANCH_NAME.test(name) && !name.startsWith("-") && !name.includes("..") ? name : null;
 }
 
-async function pullRequestRows(deps: DoctorDeps, status: () => Promise<GitStatus | null>, repoArgs: () => Promise<readonly string[]>): Promise<Row[]> {
+async function pullRequestRows(deps: DoctorDeps, status: () => Promise<GitStatus | null>, repoArgs: RepoArgs): Promise<Row[]> {
   const branch = remoteBranch((await status())?.upstream ?? null);
   if (branch === null) return one("not-checked", "this branch has no upstream to look up");
-  return ghRows(deps, ["pr", "list", "--head", branch, "--json", "number,state,statusCheckRollup", ...(await repoArgs())], onStdout(prRow));
+  const repo = await repoArgs();
+  if (repo === null) return unnamedRepository();
+  return ghRows(deps, ["pr", "list", "--head", branch, "--json", "number,state,statusCheckRollup", ...repo], onStdout(prRow));
 }
 
 const PAIR_HINT = "Open the Pair extension page and pair the Chrome extension.";
@@ -507,8 +536,9 @@ const CLOUDFLARE_SILENT: Row[] = [{ status: "not-checked", detail: "gh could not
  * compared and never shown, and of the secret list (names, never values) only these two names are looked for. They are SLOT literals because
  * the mask would hide a name this long. The rest of the setup lives in Cloudflare, and the detail says so.
  */
-async function cloudflareRow(deps: DoctorDeps, repoArgs: () => Promise<readonly string[]>): Promise<Row[]> {
+async function cloudflareRow(deps: DoctorDeps, repoArgs: RepoArgs): Promise<Row[]> {
   const repo = await repoArgs();
+  if (repo === null) return unnamedRepository();
   const [variable, secrets] = await Promise.all([probe(deps, "gh", ["variable", "get", DEPLOY_VARIABLE, ...repo]), probe(deps, "gh", ["secret", "list", "--json", "name", ...repo])]);
   if (!variable.found || !secrets.found) return one("not-checked", "gh is not installed", "Install the GitHub CLI, then run `gh auth login`.");
   const notSet = variable.code !== 0 && /was not found\s*$/.test(variable.stderr); // gh's words for an unset variable; any other failure says nothing
@@ -589,6 +619,11 @@ async function profileFilesRow(cfg: LocalConfig): Promise<Row[]> {
 function specs(cfg: LocalConfig, deps: DoctorDeps): Spec[] {
   const status = gitStatusOnce(deps);
   const repoArgs = originRepoArgsOnce(deps);
+  const deployRows = async (): Promise<Row[]> => {
+    const repo = await repoArgs();
+    if (repo === null) return unnamedRepository();
+    return ghRows(deps, ["run", "list", "--workflow", DEPLOY_WORKFLOW, "--limit", "1", "--json", "status,conclusion,createdAt", ...repo], onStdout((out) => deployRow(out, deps.now())));
+  };
   return [
     { id: "uv", label: "uv", usedFor: "every jf command", hint: "Install uv, then run `uv sync`.", run: () => toolRow(deps, "uv", "uv", ["--version"]) },
     { id: "node", label: "Node", usedFor: "the local manager and the site", hint: "Install Node.js.", run: () => toolRow(deps, "Node", "node", ["--version"]) },
@@ -604,7 +639,7 @@ function specs(cfg: LocalConfig, deps: DoctorDeps): Spec[] {
     { id: "git-branch", label: "Branch", usedFor: "Commit and push, and every headless run", hint: "Switch to a session branch.", run: () => branchRow(status) },
     { id: "gh-auth", label: "GitHub login", usedFor: "pull request and deploy status", hint: "Run `gh auth login`.", run: () => ghRows(deps, ["auth", "status"], (result) => (result.code === 0 ? [{ status: "ok", detail: "logged in" }] : [{ status: "failing", detail: "not logged in" }])) },
     { id: "gh-pr", label: "Pull request", usedFor: "knowing whether the branch is up for review", hint: "Check `gh pr list` in a terminal.", run: () => pullRequestRows(deps, status, repoArgs) },
-    { id: "gh-deploy", label: "Last deploy", usedFor: "whether the hosted site is current", hint: "Open the deploy workflow's page on GitHub.", run: () => whenSiteOn(async () => ghRows(deps, ["run", "list", "--workflow", DEPLOY_WORKFLOW, "--limit", "1", "--json", "status,conclusion,createdAt", ...(await repoArgs())], onStdout((out) => deployRow(out, deps.now())))) },
+    { id: "gh-deploy", label: "Last deploy", usedFor: "whether the hosted site is current", hint: "Open the deploy workflow's page on GitHub.", run: () => whenSiteOn(deployRows) },
     { id: "cloudflare", label: "Cloudflare setup", usedFor: "publishing the case-study pages", hint: "Follow `docs/site/runbook.md`, sections 1 to 7.", run: () => whenSiteOn(() => cloudflareRow(deps, repoArgs)) },
     { id: "extension", label: "Chrome extension", usedFor: "the apply panel", hint: "Pair the extension again.", run: () => extensionRow(cfg, deps) },
     { id: "extension-install", label: "Extension install", usedFor: "the apply panel's code being current", hint: "Run `uv run jf extension status` for the steps, or type `/jf-extension`.", run: () => extensionInstallRow(deps) },

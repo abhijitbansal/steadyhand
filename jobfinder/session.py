@@ -42,11 +42,14 @@ def gh_bot_state(branch: str, repo: Path | None = None) -> str:
     """`merged`, `open`, `closed` or `unknown` for the newest PR whose head is `branch` (name without `origin/`).
 
     gh runs inside `repo` and names origin's repository with `--repo`: without it gh prefers an `upstream` remote, the public template.
-    Any gh failure is `unknown`, never `open`."""
+    When origin cannot be named gh is not run at all. Any gh failure is `unknown`, never `open`."""
     if not shutil.which("gh"):
         return "unknown"
+    repo_args = repo_cmd.origin_repo_args(repo)
+    if repo_args is None:
+        return "unknown"
     try:
-        done = subprocess.run(["gh", "pr", "list", "--state", "all", "--head", branch, "--limit", "1", "--json", "state", *repo_cmd.origin_repo_args(repo)],
+        done = subprocess.run(["gh", "pr", "list", "--state", "all", "--head", branch, "--limit", "1", "--json", "state", *repo_args],
                               capture_output=True, text=True, timeout=GH_TIMEOUT_SECONDS, check=False, cwd=repo)
         if done.returncode != 0:
             return "unknown"

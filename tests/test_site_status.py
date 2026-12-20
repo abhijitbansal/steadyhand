@@ -47,6 +47,7 @@ def runner(answers: dict[str, tuple[int, str]]):
 
 
 ALL_GOOD = {
+    "remote get-url origin": (0, "git@github.com:me/my-search.git\n"),
     "whoami": (0, "You are logged in"),
     "d1 list": (0, json.dumps([{"name": "jf-site"}])),
     "r2 bucket list": (0, "name: jf-site-docs\ncreation_date: x\n"),
@@ -108,20 +109,37 @@ def test_the_template_story_is_a_todo_until_replaced(tmp_path):
 
 
 def test_every_gh_call_names_the_origin_repo_not_the_template(tmp_path):
-    answers = {"remote get-url origin": (0, "git@github.com:me/my-search.git\n"), **ALL_GOOD}
-    run = runner(answers)
+    run = runner(ALL_GOOD)
     site_status.status(workspace(tmp_path), run=run)
     gh_lines = [line for line in run.seen if line.startswith("gh ")]
-    assert len(gh_lines) == 2 and all(line.endswith("--repo me/my-search") for line in gh_lines)
+    assert len(gh_lines) == 2 and all(line.endswith("--repo github.com/me/my-search") for line in gh_lines)
+
+
+@pytest.mark.parametrize("origin", [{}, {"remote get-url origin": (0, "git@gitlab.com:me/my-search.git\n")}])
+def test_an_origin_that_is_not_read_runs_no_gh_and_prints_only_placeholder_lines(tmp_path, origin):
+    """A bare gh asks the public template (`upstream`); the template's owner could store a Cloudflare token there."""
+    answers = {**{k: v for k, v in ALL_GOOD.items() if k != "remote get-url origin"}, **origin, "gh secret list": (0, "[]"), "gh variable list": (0, "[]")}
+    run = runner(answers)
+    steps = {s.id: s for s in site_status.status(workspace(tmp_path), run=run)}
+    assert not [line for line in run.seen if line.startswith("gh ")]
+    for step in (steps["github-secrets"], steps["deploy-switch"]):
+        assert step.state == "unknown" and "gh repo set-default <owner>/<repo>" in step.detail
+        assert step.command is not None and "--repo <owner>/<your-repo>" in step.command
+
+
+def test_a_missing_story_file_is_a_todo_not_done(tmp_path):
+    root = workspace(tmp_path)
+    (root / "site" / "content" / "chrome.json").unlink()
+    step = next(s for s in site_status.status(root, run=runner(ALL_GOOD)) if s.id == "story")
+    assert step.state == "todo" and "chrome.json" in step.detail and "missing" in step.detail
 
 
 def test_the_fix_lines_for_secrets_say_a_terminal_and_name_the_repo(tmp_path):
-    answers = {"remote get-url origin": (0, "git@github.com:me/my-search.git\n"), **ALL_GOOD, "gh secret list": (0, "[]"), "gh variable list": (0, "[]"),
-               "wrangler secret list --json": (0, "[]")}
+    answers = {**ALL_GOOD, "gh secret list": (0, "[]"), "gh variable list": (0, "[]"), "wrangler secret list --json": (0, "[]")}
     steps = {s.id: s for s in site_status.status(workspace(tmp_path), run=runner(answers))}
     for step in (steps["github-secrets"], steps["worker-secrets"]):
         assert "! gh" not in step.command and "! npx" not in step.command and "own terminal window" in step.command  # the `!` prefix gives no terminal
-    assert "--repo me/my-search" in steps["github-secrets"].command and "--repo me/my-search" in steps["deploy-switch"].command
+    assert "--repo github.com/me/my-search" in steps["github-secrets"].command and "--repo github.com/me/my-search" in steps["deploy-switch"].command
 
 
 def test_cli_json_and_exit_0(tmp_path, monkeypatch, capsys):

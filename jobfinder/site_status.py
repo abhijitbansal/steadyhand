@@ -87,10 +87,14 @@ def _names(stdout: str) -> set[str]:
 
 def _story_step(site_dir: Path) -> Step:
     """The template ships a fictional story (Jordan Example, Example Co); the page must carry the owner's own words before it deploys."""
-    stale = [name for name in STORY_FILES if any(marker in _read(site_dir / "content" / name) for marker in TEMPLATE_STORY_MARKERS)]
+    texts = {name: _read(site_dir / "content" / name) for name in STORY_FILES}
+    missing = [name for name, text in texts.items() if not text.strip()]  # absent, unreadable or empty: never "done"
+    stale = [name for name, text in texts.items() if any(marker in text for marker in TEMPLATE_STORY_MARKERS)]
+    how = "replace them with your own words (/jf-site-setup walks it); every line is outbound text, so it traces to your fact sheet"
+    if missing:
+        return Step("story", "Your story on the page", "todo", f"site/content/{' and site/content/'.join(missing)} is missing or empty", how)
     if stale:
-        return Step("story", "Your story on the page", "todo", f"site/content/{' and site/content/'.join(stale)} still hold the template's fictional text",
-                    "replace them with your own words (/jf-site-setup walks it); every line is outbound text, so it traces to your fact sheet")
+        return Step("story", "Your story on the page", "todo", f"site/content/{' and site/content/'.join(stale)} still hold the template's fictional text", how)
     return Step("story", "Your story on the page", "done", "site/content/story.json and chrome.json no longer hold the template's text", None)
 
 
@@ -142,22 +146,25 @@ def status(root: Path, run=None) -> list[Step]:
                      "route and database id set" if route_ok and db_ok else "the route (or workers_dev) and the D1 database id need filling from profile/owner.yaml",
                      None if route_ok and db_ok else "/jf-site-setup fills site/wrangler.jsonc"))
     # gh without --repo asks `upstream` (the public template) when a copy has both remotes, so every gh call names origin's repository
+    # When origin cannot be named no gh runs and no bare gh line is printed: the two steps are unknown and their lines carry a placeholder.
     repo_args = repo_cmd.origin_repo_args(root, run=lambda argv, cwd=None, **_: run(argv, cwd=cwd))
-    repo_flag = "".join(f" {part}" for part in repo_args)
-    secrets = _ask(run, ["gh", "secret", "list", "--json", "name", *repo_args], root)
+    repo_flag = "".join(f" {part}" for part in repo_args) if repo_args is not None else " --repo <owner>/<your-repo>"
+    secrets = _ask(run, ["gh", "secret", "list", "--json", "name", *repo_args], root) if repo_args is not None else None
     missing = [n for n in GITHUB_SECRETS if secrets is None or n not in _names(secrets.stdout)]
-    plan.append(Step("github-secrets", "GitHub secrets", "unknown" if secrets is None or secrets.returncode != 0 else ("todo" if missing else "done"),
-                     f"missing: {', '.join(missing)}" if missing else "present (names only)",
+    secrets_state = "unknown" if secrets is None or secrets.returncode != 0 else ("todo" if missing else "done")
+    secrets_detail = repo_cmd.NAME_YOUR_REPOSITORY if repo_args is None else (f"missing: {', '.join(missing)}" if missing else "present (names only)")
+    plan.append(Step("github-secrets", "GitHub secrets", secrets_state, secrets_detail,
                      f"in your own terminal window (the ! prefix gives no terminal): gh secret set {missing[0]}{repo_flag}" if missing else None))
-    variables = _ask(run, ["gh", "variable", "list", "--json", "name,value", *repo_args], root)
+    variables = _ask(run, ["gh", "variable", "list", "--json", "name,value", *repo_args], root) if repo_args is not None else None
     switch = None
     if variables is not None and variables.returncode == 0:
         try:
             switch = next((str(v.get("value")) for v in json.loads(variables.stdout) if v.get("name") == DEPLOY_SWITCH), None)
         except (ValueError, AttributeError):
             switch = None
+    switch_detail = repo_cmd.NAME_YOUR_REPOSITORY if repo_args is None else (f"{DEPLOY_SWITCH} is {switch!r}" if switch is not None else f"{DEPLOY_SWITCH} is not set")
     plan.append(Step("deploy-switch", "Deploy switch", "unknown" if variables is None or variables.returncode != 0 else ("done" if switch == "true" else "todo"),
-                     f"{DEPLOY_SWITCH} is {switch!r}" if switch is not None else f"{DEPLOY_SWITCH} is not set", None if switch == "true" else f"gh variable set {DEPLOY_SWITCH} --body true{repo_flag}"))
+                     switch_detail, None if switch == "true" else f"gh variable set {DEPLOY_SWITCH} --body true{repo_flag}"))
     worker = _ask(run, [*WRANGLER, "secret", "list", "--json"], site_dir)
     absent = [n for n in WORKER_SECRETS if worker is None or n not in _names(worker.stdout)]
     plan.append(Step("worker-secrets", "Worker secrets", "unknown" if worker is None or worker.returncode != 0 else ("todo" if absent else "done"),

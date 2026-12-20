@@ -8,7 +8,7 @@ body:
       value: |
         Thank you for taking the time. Two things first:
 
-        - **Never paste your own data.** No resume text, salary or pay figure, answer bank values, email content, tokens or real company names from your search. Cut it out or replace it with an invented example.
+        - **Never paste your own data.** No resume text, salary or pay figure, answer bank values, email content, tokens, case-study links (`/c/...`), job folder names, home-folder paths or real company names from your search. Cut it out or replace it with an invented example.
         - **A security problem is not an issue.** Do not describe it here. Follow `SECURITY.md` instead.
   - type: dropdown
     id: area

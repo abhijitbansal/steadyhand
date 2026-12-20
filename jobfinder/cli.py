@@ -503,20 +503,20 @@ def _add_update_flags(parser):
 
 
 def _add_job_commands(sub) -> None:
-    sub.add_parser("validate").set_defaults(func=cmd_validate)
+    sub.add_parser("validate", help="check the tracker and profile files; exit 1 on a problem").set_defaults(func=cmd_validate)
     p = sub.add_parser("revalidate", help="do open jobs still exist and still fit the title and location filters; reports, changes nothing")
     p.add_argument("--job")
     p.add_argument("--json", action="store_true")
     p.add_argument("--no-fetch", action="store_true", help="check the filters only")
     p.set_defaults(func=cmd_revalidate)
-    sub.add_parser("index").set_defaults(func=cmd_index)
-    sub.add_parser("status").set_defaults(func=cmd_status)
+    sub.add_parser("index", help="rewrite tracker/INDEX.md (generated; never edit it by hand)").set_defaults(func=cmd_index)
+    sub.add_parser("status", help="what is overdue, due soon or waiting on you").set_defaults(func=cmd_status)
 
-    p = sub.add_parser("upsert")
+    p = sub.add_parser("upsert", help="add or update jobs from JSON (a posting or a list)")
     p.add_argument("--json", required=True)
     p.set_defaults(func=cmd_upsert)
 
-    p = sub.add_parser("set-status")
+    p = sub.add_parser("set-status", help="move a job to another status (only the moves jf allows)")
     p.add_argument("job")
     p.add_argument("status")
     p.add_argument("--note", help="one line kept in the job's history")
@@ -557,12 +557,12 @@ def _add_job_commands(sub) -> None:
     hsub = p.add_subparsers(dest="history_command", required=True)
     hsub.add_parser("backfill", help="add reconstructed entries to every job without them").set_defaults(func=cmd_history_backfill)
 
-    p = sub.add_parser("update")
+    p = sub.add_parser("update", help="change fields of a job")
     p.add_argument("job")
     _add_update_flags(p)
     p.set_defaults(func=cmd_update)
 
-    p = sub.add_parser("score")
+    p = sub.add_parser("score", help="record a job's score from its five subscores (function, company, title, location, team)")
     p.add_argument("job")
     for name in ("function", "company", "title", "location", "team"):
         p.add_argument(f"--{name}", type=float, required=True)
@@ -571,7 +571,7 @@ def _add_job_commands(sub) -> None:
 
 
 def _add_record_commands(sub) -> None:
-    p = sub.add_parser("add-message")
+    p = sub.add_parser("add-message", help="log an email, call or note against a job")
     p.add_argument("job")
     p.add_argument("--direction", required=True)
     p.add_argument("--channel", required=True)
@@ -584,7 +584,7 @@ def _add_record_commands(sub) -> None:
     p.add_argument("--thread-id")
     p.set_defaults(func=cmd_add_message)
 
-    p = sub.add_parser("add-contact")
+    p = sub.add_parser("add-contact", help="add a person to a job's contacts")
     p.add_argument("--name", required=True, nargs="+", help="one or more words; quoting is optional")
     p.add_argument("--kind", required=True)
     p.add_argument("--company", nargs="+", help="one or more words; quoting is optional")
@@ -594,26 +594,26 @@ def _add_record_commands(sub) -> None:
     p.add_argument("--new-only", action="store_true", help="refuse (exit 1) when the contact already exists, instead of merging into it")
     p.set_defaults(func=cmd_add_contact)
 
-    p = sub.add_parser("match")
+    p = sub.add_parser("match", help="list tracked jobs that match some text (exit 1 when none)")
     p.add_argument("text")
     p.set_defaults(func=cmd_match)
 
-    p = sub.add_parser("contacts")
+    p = sub.add_parser("contacts", help="list the contact files for a company")
     p.add_argument("company")
     p.set_defaults(func=cmd_contacts)
 
-    p = sub.add_parser("comp")
+    p = sub.add_parser("comp", help="read a base pay range out of posting text")
     p.add_argument("text")
     p.set_defaults(func=cmd_comp)
 
 
 def _add_tool_commands(sub) -> None:
-    p = sub.add_parser("guard")
+    p = sub.add_parser("guard", help="check outbound text for pay figures and confidential terms (exit 1 on a finding)")
     p.add_argument("files", nargs="+")
     p.add_argument("--quiet-terms", action="store_true", help="hide the text each finding matched and name only its rule (headless runs). It still answers yes or no for every line, so it narrows the oracle but does not remove it; the guard is a term and currency check, not fact-sheet tracing")
     p.set_defaults(func=cmd_guard)
 
-    p = sub.add_parser("export")
+    p = sub.add_parser("export", help="write the checked tracker bundles the optional site reads")
     p.add_argument("--out", required=True)
     p.set_defaults(func=cmd_export)
 
@@ -633,7 +633,7 @@ def _add_tool_commands(sub) -> None:
     p.add_argument("--allow-name", action="append", help="repeatable; exact, case-sensitive identity name to skip")
     p.set_defaults(func=cmd_leak_check)
 
-    p = sub.add_parser("render")
+    p = sub.add_parser("render", help="render a resume or cover HTML file to PDF with Chrome")
     p.add_argument("html")
     p.add_argument("--pdf")
     p.add_argument("--max-pages", type=int)
@@ -642,7 +642,7 @@ def _add_tool_commands(sub) -> None:
                         "Without it (the default) the page is checked, then rendered from loopback HTTP under a Content-Security-Policy header")
     p.set_defaults(func=cmd_render)
 
-    p = sub.add_parser("fetch-ats")
+    p = sub.add_parser("fetch-ats", help="read the job boards of the companies in research/companies.yaml that name an ATS")
     p.add_argument("--company")
     p.add_argument("--candidates", metavar="RUN", help="write the target-title postings to this candidate run (jf candidates new-run) instead of the tracker")
     p.set_defaults(func=cmd_fetch_ats)
@@ -761,7 +761,7 @@ def _add_ignore_commands(sub) -> None:
 
 
 def _add_link_commands(sub) -> None:
-    p = sub.add_parser("link")
+    p = sub.add_parser("link", help="case-study links: create, revoke, list (only with the optional site on)")
     lsub = p.add_subparsers(dest="link_command", required=True)
     c = lsub.add_parser("create")
     c.add_argument("job", nargs="?")

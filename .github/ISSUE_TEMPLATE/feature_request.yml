@@ -1,0 +1,30 @@
+name: Request a feature
+description: An idea that would make Steadyhand more useful.
+title: "idea: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ideas are welcome. Steadyhand keeps a few lines fixed: it never sends email, never presses Submit, never invents a fact and never reads your private number. An idea that needs one of those to change will be declined, however useful.
+
+        Do not paste your own data. Use invented examples.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The part of your search this is about, and what gets in the way today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help
+      description: How you picture it working. Rough is fine.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you do now instead
+      description: Any workaround you use today.

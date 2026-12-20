@@ -9,7 +9,7 @@ Thank you for wanting to help. Steadyhand is a local-first job search tool. Cont
 
 ## Reporting a problem or an idea
 
-- Open an issue. Say what you did, what you expected and what happened. Paste the command and the error message.
+- Open an issue and pick **Report a bug** or **Request a feature**. Say what you did, what you expected and what happened. Paste the command and the error message.
 - Do **not** paste your own data into an issue. Cut it out or replace it with an invented example.
 - For a security problem, do not open a public issue. Read [SECURITY.md](SECURITY.md).
 

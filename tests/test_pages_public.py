@@ -36,9 +36,11 @@ ROBOTS = re.compile(r'<meta name="robots" content="noindex,nofollow,noarchive,no
 # absolute address (the name is already in it, ruling 2026-11-04), and the films credit make-motion by link.
 SITE_URL = "https://abhijitbansal.github.io/steadyhand/"
 MAKE_MOTION_URL = "https://abhijitbansal.github.io/claude-skills/features/portable-artifacts.html#showcase-motion"
-# Owner ruling 2026-12-19: the showcase's Get Steadyhand action links the repository itself, by that whole address only.
+# Owner rulings 2026-12-19: the showcase's Get Steadyhand action links the repository itself, and its issue links open the
+# repository's new-issue chooser; each by that whole address only.
 REPO_URL = "https://github.com/abhijitbansal/steadyhand"
-ALLOWED_URLS = (SITE_URL, f"{SITE_URL}guide/", f"{SITE_URL}og-image.jpg", MAKE_MOTION_URL, REPO_URL)
+ISSUES_URL = f"{REPO_URL}/issues/new/choose"
+ALLOWED_URLS = (SITE_URL, f"{SITE_URL}guide/", f"{SITE_URL}og-image.jpg", MAKE_MOTION_URL, REPO_URL, ISSUES_URL)
 ALLOWED_TAG_VALUE = re.compile(r'(?:content|href)="(?:' + "|".join(re.escape(url) for url in ALLOWED_URLS) + r')"')
 ACCOUNT = SITE_URL.split("//")[1].split(".")[0]  # the account in the allowed address, never written out
 SHARE_IMAGE = PAGES / "public" / "og-image.jpg"

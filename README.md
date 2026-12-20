@@ -196,6 +196,7 @@ Every skill and command is named `jf-...`: type `/jf-` in Claude Code, or ask an
 
 ## Contributing and security
 
+- [Open an issue](https://github.com/abhijitbansal/steadyhand/issues/new/choose) to report a bug or ask for a feature. Leave your own data out of it.
 - [CONTRIBUTING.md](CONTRIBUTING.md): reporting a problem or sending a fix.
 - [SECURITY.md](SECURITY.md): how to report a vulnerability privately, and the security model.
 

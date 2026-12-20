@@ -32,8 +32,9 @@ export function startScroll() {
   requestAnimationFrame(loop);
   // In-page links glide through Lenis instead of jumping; the hash still lands for keyboard and reduced motion.
   document.addEventListener('click', (event) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const link = event.target.closest('a[href^="#"]');
-    if (!link || !lenis) return;
+    if (!link || !lenis || link.getAttribute('href') === '#') return;
     const target = link.getAttribute('href') === '#top' ? 0 : document.querySelector(link.getAttribute('href'));
     if (target == null) return;
     event.preventDefault();

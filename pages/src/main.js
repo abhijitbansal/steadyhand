@@ -4,10 +4,16 @@ import './style.css';
 import { fitText, startScroll, watchReveals } from './engine.js';
 import { mountNever, mountStage } from './stage.js';
 
-startScroll();
-mountStage(document.querySelector('#top'));
-mountNever(document.querySelector('#never'));
-watchReveals();
+// If the scroll scenes fail, drop the .js class so every section shows as plain content instead of waiting to be revealed.
+try {
+  startScroll();
+  mountStage(document.querySelector('#top'));
+  mountNever(document.querySelector('#never'));
+  watchReveals();
+} catch (error) {
+  document.documentElement.classList.remove('js');
+  console.error('Steadyhand: scroll scenes failed, showing the page without them.', error);
+}
 document.querySelectorAll('[data-fit]').forEach(fitText);
 
 // A film plays only when asked; starting one pauses the other.

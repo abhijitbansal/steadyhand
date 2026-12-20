@@ -526,7 +526,9 @@ def floors_warning(root: Path) -> str | None:
     except private_answers.PrivateAnswersError as exc:
         return f"pay floors are unusable: {exc}"
     if held is None:
-        return "no pay floors are set, so posted pay is not screened (run in your own terminal: uv run jf floors set)"
+        # a demo workspace runs with its own example file (JF_PRIVATE_ANSWERS): the hint says to keep that variable, without naming the path
+        keep = "; keep the JF_PRIVATE_ANSWERS prefix you run jf with, or the floors go into your real file" if os.environ.get("JF_PRIVATE_ANSWERS") else ""
+        return f"no pay floors are set, so posted pay is not screened (run in your own terminal: uv run jf floors set{keep})"
     return None
 
 

@@ -73,8 +73,8 @@ export async function openApplication({ jobId, url, chrome, openWindow, timeoutM
   const answer = await askExtension(chrome, jobId, timeoutMs);
   if (answer.ok) {
     const message = answer.opened
-      ? "Opened in a new tab. The Job Finder panel is open: check the scan, then press Fill."
-      : "Opened in a new tab. Click the Job Finder icon to fill.";
+      ? "Opened in a new tab. The Steadyhand panel is open: check the scan, then press Fill."
+      : "Opened in a new tab. Click the Steadyhand icon to fill.";
     return { how: "extension", message };
   }
   openWindow(url, "_blank", "noopener,noreferrer");

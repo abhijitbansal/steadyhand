@@ -49,8 +49,8 @@ describe("Apply button", () => {
     expect(html).toContain("Opening");
   });
   it("shows the extension outcome and the fallback outcome", () => {
-    const ext = render({ result: { how: "extension", message: "Opened in a new tab. Click the Job Finder icon to fill." } });
-    expect(ext).toContain("Opened in a new tab. Click the Job Finder icon to fill.");
+    const ext = render({ result: { how: "extension", message: "Opened in a new tab. Click the Steadyhand icon to fill." } });
+    expect(ext).toContain("Opened in a new tab. Click the Steadyhand icon to fill.");
     expect(ext).toContain('data-how="extension"');
     const tab = render({ result: { how: "tab", message: "Opened in a new tab without the extension (extension not detected)." } });
     expect(tab).toContain("extension not detected");

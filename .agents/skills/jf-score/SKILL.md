@@ -7,7 +7,7 @@ argument-hint: <job-id | new>
 Target: $ARGUMENTS (`new` = every job with status `found`).
 Read `profile/search-criteria.md` and `profile/fact-sheet.md`. Do not read `profile/private-comp.md` — comp is handled by `jf` from the posted range.
 
-For each job: read `job.md` and `jd.md`. If `jd.md` has no description, fetch the first URL (WebFetch; LinkedIn URLs follow CLAUDE.md guardrails) and rewrite `jd.md`.
+For each job: read `job.md` and `jd.md`. If `jd.md` has no description, fetch the first URL with WebFetch and rewrite `jd.md`. A LinkedIn URL is the exception: follow the LinkedIn rules in `AGENTS.md` (Claude in Chrome, read-only, the user's own session), never WebFetch.
 Assign subscores (0, 0.25, 0.5, 0.75, 1) from the `Score:` line of each section of `profile/search-criteria.md`:
 - function: the Functions section's Score line
 - company: the Company preference section's Score line (use `research/companies.yaml` tier when the company is listed)
@@ -20,5 +20,5 @@ Write reasons to a scratch file, one per line: 2–3 "why" lines, then `match: <
 Run `uv run jf score <job> --function … --company … --title … --location … --team … --reasons-file <file>`.
 
 After all jobs: `uv run jf validate; uv run jf index`. Report a ranked table: score, band, company, title, top reason, gates. Ask the user which to `pursue` and which to `skip`; apply with `uv run jf set-status <job> pursue|skip`.
-Calibration: until `research/learnings.md` has an entry titled "Scoring calibration complete", ask the user for agree/disagree on each score, and log disagreements and any weight changes there.
+Calibration: until `research/learnings.md` has an entry titled "Scoring calibration complete", ask the user for agree/disagree on each score, and log disagreements and any weight changes there (create `research/learnings.md` if it is missing, newest entry first).
 Commit: `git add tracker research && git commit -m "chore: score jobs <date>"` and push.

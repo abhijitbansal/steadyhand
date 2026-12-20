@@ -1,6 +1,7 @@
 ---
 name: jf-profile
 description: Update the profile after the first session. Imports a newer resume, adds a fact from a new role or result, edits or adds an archetype resume, or changes the search criteria. Use when the user's facts, resumes or search preferences change.
+summary: "Update the profile after setup: import a newer resume, add a fact, edit an archetype resume or change the search criteria."
 compatibility: "Reading a resume PDF or DOCX needs an agent that can read those files; everything else is plain file edits and jf commands."
 ---
 

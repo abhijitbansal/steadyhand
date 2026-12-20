@@ -67,11 +67,15 @@ export function mountStage(stage) {
     const capBottom = capsTop + capsHeight + (narrow ? 20 : 30);
     const room = vh - capBottom - (narrow ? 58 : 74);
     const aspect = logical.w / logical.h;
-    const w = Math.min(narrow ? vw - 28 : 1160, (room - bar) * aspect, vw * 0.92);
+    // Short screens (a phone on its side) would shrink the window to nothing: keep a readable floor and let it overlap the rail.
+    const floor = Math.min(vw * 0.6, 300);
+    const w = Math.max(floor, Math.min(narrow ? vw - 28 : 1160, (room - bar) * aspect, vw * 0.92));
     const h = w / aspect + bar;
     device.style.width = `${w}px`;
     screen.style.height = `${h - bar}px`;
-    layout = { vw, vh, w, h, bar, narrow, fit: w / logical.w, top: capBottom, logical };
+    // The window starts below the hero's buttons, however short the screen.
+    const heroBottom = hero.offsetTop + hero.offsetHeight + 16;
+    layout = { vw, vh, w, h, bar, narrow, fit: w / logical.w, top: capBottom, logical, heroBottom };
   };
   // Each trace runs from a resume line to the fact-sheet line it came from, measured in canvas units.
   const traceBox = stage.querySelector('.m-tracebox');
@@ -189,14 +193,14 @@ export function mountStage(stage) {
     // Hero lifts away as the window rises.
     const heroT = range(p, 0, 0.06);
     hero.style.opacity = `${1 - smoothstep(heroT)}`;
-    // Reduced motion keeps every state change and drops the travel: no lift, tilt, scale or slide.
+    // Reduced motion keeps every state change and the window's rise with the scroll; it drops the hero lift, tilt, scale and slides.
     const still = reducedMotion.matches;
     hero.style.transform = still ? '' : `translate3d(0, ${-heroT * vh * 0.12}px, 0)`;
     hero.style.visibility = heroT >= 1 ? 'hidden' : '';
 
-    const rise = still ? 1 : easeOutCubic(range(p, ...RISE));
+    const rise = easeOutCubic(range(p, ...RISE));
     const closeT = smoothstep(range(p, ...CLOSE));
-    const startY = narrow ? vh * 0.62 : vh * 0.6;
+    const startY = Math.max(narrow ? vh * 0.62 : vh * 0.6, layout.heroBottom);
     const y = lerp(startY, top, rise) - closeT * vh * 0.06;
     const tilt = still ? 0 : lerp(narrow ? 18 : 26, 0, rise);
     const scale = still ? 1 : lerp(narrow ? 0.94 : 0.86, 1, rise) * lerp(1, 0.8, closeT);

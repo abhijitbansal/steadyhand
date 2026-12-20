@@ -168,7 +168,7 @@ export function makeEnv(options = {}) {
       ...(planSpec[f.label] ?? {}),
     }))),
     "POST /api/ext/reveal": () => json({ ok: true }),
-    "POST /api/ext/file-path": (body) => json({ ok: true, path: `/Users/me/job-finder/tracker/jobs/${body.job}/${body.name}` }),
+    "POST /api/ext/file-path": (body) => json({ ok: true, path: `/Users/me/my-search/tracker/jobs/${body.job}/${body.name}` }),
     "POST /api/ext/bank": () => json({ ok: true, entries: BANK_ENTRIES }),
     "POST /api/ext/value": (body) => (body.key in values ? json({ value: values[body.key] }) : json({ error: "no value stored" }, 404)),
     "POST /api/ext/record": () => json({ ok: true, validate: 0, lines: ["recorded 4 fields", "index updated"] }),

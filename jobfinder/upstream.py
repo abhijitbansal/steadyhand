@@ -24,7 +24,7 @@ from pathlib import Path
 
 import yaml
 
-from . import template_manifest
+from . import repo_cmd, template_manifest
 
 EXIT_OK, EXIT_REFUSED = 0, 1
 PROTECTED = ("main", "master")
@@ -147,17 +147,28 @@ def sync(repo: Path, fetch: bool = True) -> SyncResult:
     return SyncResult(True, changed, [], [path for path in changed if _needs_review(path)], kept)
 
 
-MERGE_COMMIT_ADVICE = (
-    "when you open the pull request for this update branch, merge it with a merge commit, not squash "
-    "(gh pr merge <number> --merge, or the Merge pull request button; keep squash for your other pull requests). "
-    "A squash hides the template's commits from git, so the next update repeats this one's changes and conflicts. "
-    "If merge commits are off in your repository, turn them on under Settings, General, Pull Requests."
-)
-SQUASH_CONFLICT_HINT = (
-    "note: if you squash-merged an earlier update pull request, that is the likely cause: git no longer knows the update was applied. "
-    "Merge update pull requests with a merge commit (gh pr merge <number> --merge). To recover now, merge by hand and keep your side "
-    "where the two sides made the same change."
-)
+def _repo_flag(root: Path) -> str:
+    """`--repo github.com/owner/name` from `origin`, or a `<owner>/<repo>` placeholder. A bare `gh pr merge <number>` asks `upstream`, the
+    public template, whose pull request with that number is not yours."""
+    args = repo_cmd.origin_repo_args(root)
+    return " ".join(args) if args else "--repo <owner>/<repo>"
+
+
+def merge_commit_advice(root: Path) -> str:
+    return (
+        "when you open the pull request for this update branch, merge it with a merge commit, not squash "
+        f"(gh pr merge <number> --merge {_repo_flag(root)}, or the Merge pull request button; keep squash for your other pull requests). "
+        "A squash hides the template's commits from git, so the next update repeats this one's changes and conflicts. "
+        "If merge commits are off in your repository, turn them on under Settings, General, Pull Requests."
+    )
+
+
+def squash_conflict_hint(root: Path) -> str:
+    return (
+        "note: if you squash-merged an earlier update pull request, that is the likely cause: git no longer knows the update was applied. "
+        f"Merge update pull requests with a merge commit (gh pr merge <number> --merge {_repo_flag(root)}). To recover now, merge by hand and keep your side "
+        "where the two sides made the same change."
+    )
 
 
 def cmd_sync(root, args) -> int:
@@ -165,14 +176,14 @@ def cmd_sync(root, args) -> int:
     for problem in result.problems:
         print(f"refused: {problem}")
     if any("conflict" in problem for problem in result.problems):
-        print(SQUASH_CONFLICT_HINT)
+        print(squash_conflict_hint(Path(root)))
     if result.problems:
         return EXIT_REFUSED
     if not result.merged:
         print("nothing new upstream")
         return EXIT_OK
     print(f"merged {len(result.changed)} changed file(s) from upstream/main; run the tests, then push your branch")
-    print(MERGE_COMMIT_ADVICE)
+    print(merge_commit_advice(Path(root)))
     if result.review:
         print("review before you push:")
         for path in result.review:

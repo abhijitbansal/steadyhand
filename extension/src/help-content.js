@@ -18,7 +18,7 @@ export const HELP_SECTIONS = [
     buttons: [
       {
         name: "Status line",
-        does: "Reports the state of the connection each time the panel reads the manager. It has no button; fix a red line by starting uv run jf local or pairing again.",
+        does: "Reports the state of the connection each time the panel reads the manager. It has no button; fix a red line by starting the manager (type /jf-local in Claude Code) or pairing again.",
         never: "Never shows the token.",
       },
       {
@@ -40,7 +40,7 @@ export const HELP_SECTIONS = [
       },
       {
         name: "Token field",
-        does: "Takes the token that uv run jf local prints, for pairing by hand. The field is masked and is emptied as soon as you press Save and test.",
+        does: "Takes the token shown on the manager's Pair the extension page (press Show), or printed by uv run jf local in your own terminal, for pairing by hand. The field is masked and is emptied as soon as you press Save and test.",
         never: "Never shows a saved token again, and never sends it anywhere except to the manager on 127.0.0.1.",
       },
     ],

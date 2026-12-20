@@ -48,7 +48,7 @@ export const APPROVING = "Approving\u2026 this can take a few minutes.";
 export const TOO_LARGE_TO_OPEN = "That file is too large to open here.";
 export const RUN_ENDED = "That run has ended. Check the files below.";
 export const CANCEL_NOTE = "Cancel stops the current drafting run of this job, whoever started it.";
-export const MERGE_REMINDER = "Merge your branch (gh pr merge <N> --squash --admin), wait for the deploy, then press Check again.";
+export const MERGE_REMINDER = "Merge your branch (gh pr merge <N> --squash --repo <owner>/<repo>, or the Merge button on GitHub), wait for the deploy, then press Check again.";
 
 /** Plain words per structured error word the status carries (the panel never shows text from the run). */
 export const ERROR_TEXT = {

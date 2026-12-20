@@ -107,8 +107,8 @@ code { font: 0.86em/1.5 var(--mono); }
 .device__screen { position: relative; overflow: hidden; background: var(--paper); }
 .canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
 .stage__note { position: absolute; z-index: 5; right: var(--gutter); bottom: clamp(20px, 3svh, 34px); margin: 0; font-size: 12px; color: #6f737c; opacity: 0; max-width: 18em; text-align: right; }
-.stage__apron { position: absolute; inset: 0; z-index: 6; background: var(--amber); transform: translate3d(0, 100%, 0); }
-.stage__close { position: absolute; z-index: 7; left: 50%; top: 50%; width: min(1100px, 90vw); text-align: center; opacity: 0; font-size: clamp(40px, 7vw, 108px); line-height: 0.96; letter-spacing: -0.045em; font-weight: 740; color: var(--amber-ink); }
+.stage__apron { position: absolute; inset: 0; z-index: 6; pointer-events: none; background: var(--amber); transform: translate3d(0, 100%, 0); }
+.stage__close { position: absolute; z-index: 7; pointer-events: none; left: 50%; top: 50%; width: min(1100px, 90vw); text-align: center; opacity: 0; font-size: clamp(40px, 7vw, 108px); line-height: 0.96; letter-spacing: -0.045em; font-weight: 740; color: var(--amber-ink); }
 .stage__close em { font-style: normal; }
 
 /* ---------- The manager, drawn at 1280 x 800 (640 x 960 on phones) ---------- */

@@ -16,7 +16,7 @@ describe("buildIcs", () => {
   const text = buildIcs(input);
 
   it("writes one all-day event with the fixed PRODID, CRLF line ends and the day after as DTEND", () => {
-    expect(text.startsWith("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//job-finder//local manager//EN\r\n")).toBe(true);
+    expect(text.startsWith("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Steadyhand//local manager//EN\r\n")).toBe(true);
     expect(text.endsWith("END:VEVENT\r\nEND:VCALENDAR\r\n")).toBe(true);
     expect(text.match(/BEGIN:VEVENT/g)).toHaveLength(1);
     expect(text.replace(/\r\n/g, "")).not.toMatch(/[\r\n]/); // no bare LF or CR anywhere

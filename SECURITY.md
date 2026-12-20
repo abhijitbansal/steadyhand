@@ -15,7 +15,7 @@ Please include:
 
 - What you found and where (file, command or page).
 - The steps to reproduce it, and what an attacker gains.
-- Your Steadyhand version (`git log -1`) and your operating system.
+- Your Steadyhand version (the top version in `CHANGELOG.md`; if your copy has an `upstream` remote, also the first 7 characters of `git merge-base HEAD upstream/main`, the template commit your copy is built on; if it has none, leave that out) and your operating system. Do not paste `git log -1` of your own branch: it shows your name, your email and your last commit subject.
 
 Do not include real personal data. Use invented names and numbers in your example.
 

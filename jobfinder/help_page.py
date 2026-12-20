@@ -28,13 +28,25 @@ def open_help(port: int, *, answers: Callable[[int], bool] | None = None, opener
     return EXIT_OK
 
 
+def cmd_overview(root, args) -> int:
+    """Bare `jf help`: where to look, so a newcomer's first guess does not end in a usage error."""
+    print("Steadyhand help\n"
+          "  /jf-start              the guided first session (type it in Claude Code)\n"
+          "  /jf-help               ask what is left to set up, or how something works\n"
+          "  uv run jf skills list  every skill and command, with what it is for\n"
+          "  uv run jf --help       every jf command\n"
+          "  uv run jf help open    the local manager's Help page (the manager must be running: type /jf-local)")
+    return EXIT_OK
+
+
 def cmd_open(root, args) -> int:
     return open_help(local._check_port(args.port))  # a bad port raises ValueError, which the CLI turns into exit 2
 
 
 def add_commands(sub) -> None:
     parser = sub.add_parser("help", help="the local manager's Help page")
-    actions = parser.add_subparsers(dest="help_command", required=True)
+    parser.set_defaults(func=cmd_overview)
+    actions = parser.add_subparsers(dest="help_command")
     opening = actions.add_parser("open", help="open the Help page of the running manager in the browser")
     opening.add_argument("--port", type=int, default=local.DEFAULT_PORT, help=f"the manager's port (default {local.DEFAULT_PORT})")
     opening.set_defaults(func=cmd_open)

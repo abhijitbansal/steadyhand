@@ -8,7 +8,7 @@ body:
       value: |
         Thank you for taking the time. Two things first:
 
-        - **Never paste your own data.** No resume text, salary or pay figure, answer bank values, email content, tokens or real company names from your search. Cut it out or replace it with an invented example.
+        - **Never paste your own data.** No resume text, salary or pay figure, answer bank values, email content, tokens, case-study links (`/c/...`), job folder names, home-folder paths or real company names from your search. Cut it out or replace it with an invented example.
         - **A security problem is not an issue.** Do not describe it here. Follow `SECURITY.md` instead.
   - type: dropdown
     id: area
@@ -21,6 +21,7 @@ body:
         - The Chrome side panel
         - The case-study site
         - Setup or onboarding
+        - Using another coding agent (Codex, Cursor, Gemini ...)
         - The docs or this showcase site
         - Not sure
     validations:
@@ -50,7 +51,7 @@ body:
     id: version
     attributes:
       label: Version
-      description: The output of `git log -1 --format=%h` in your copy.
+      description: The top version in `CHANGELOG.md`. If your copy has an `upstream` remote, also the first 7 characters of `git merge-base HEAD upstream/main` (the template commit your copy is built on); if it has none, leave that out. Do not paste your own branch's commit.
   - type: input
     id: system
     attributes:

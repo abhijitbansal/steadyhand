@@ -25,7 +25,7 @@ from . import filters
 from .filters import is_target
 
 OPEN_STATUSES = frozenset({"found", "scored", "pursue", "tailored", "applied"})
-USER_AGENT = "job-finder-revalidate"
+USER_AGENT = "steadyhand-revalidate"
 TIMEOUT_SECONDS = 10
 MAX_REDIRECTS = 5
 MAX_URLS_PER_JOB = 3

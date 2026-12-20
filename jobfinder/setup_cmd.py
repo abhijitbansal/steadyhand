@@ -86,7 +86,7 @@ def _port_check(state: str, port: int) -> Check:
     if state == "free":
         return Check(name, "ok", "free")
     if state == "manager":
-        return Check(name, "ok", "the local manager is already running here: do not start a second one")
+        return Check(name, "ok", "a local manager is already running on this port (it may belong to another checkout): do not start a second one")
     return Check(name, "warn", f"another process holds 127.0.0.1:{port}", f"start with a different port: uv run jf local --port <n>")
 
 

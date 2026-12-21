@@ -300,3 +300,23 @@ def test_link_and_replay_guards_use_the_explicit_roots_config(tmp_path):
     (bare / "profile").mkdir(parents=True)
     (bare / "profile" / "fact-sheet.md").write_text(FACT_SHEET, encoding="utf-8")
     assert not any("grievance" in f for f in links._guard(bare, "make Vandelay pay"))
+
+
+def test_the_fact_sheet_is_read_for_citable_amounts_once_however_many_texts_are_checked(monkeypatch):
+    # `jf validate` checks hundreds of texts against one fact sheet; reading it again for each made validate take seconds.
+    lines = []
+    real = guard._money_amounts
+    monkeypatch.setattr(guard, "_money_amounts", lambda text: lines.append(text) or real(text))
+    fact_sheet = "- Saved $3M+ once.\n- A line only this test has."
+    for _ in range(5):
+        assert check_outbound("Saved $3M+.", fact_sheet) == []
+    assert lines.count("- Saved $3M+ once.") == 1
+
+
+def test_a_cached_fact_sheet_never_answers_for_another_sheet_or_config():
+    plain, strict = guard.GuardConfig(), guard.GuardConfig(comp_terms_extra=("windfall",))
+    sheet = "- A windfall of $4M+."
+    assert check_outbound("Got $4M+.", sheet, config=plain) == []
+    assert check_outbound("Got $4M+.", sheet, config=strict) != []
+    assert check_outbound("Got $4M+.", "- Nothing citable.", config=plain) != []
+    assert isinstance(guard._allowed_values(sheet, plain), frozenset)  # shared between callers, so it must not be mutable

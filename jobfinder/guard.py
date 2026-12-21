@@ -73,6 +73,7 @@ def _money_amounts(text: str) -> list[tuple[str, str, Decimal]]:
     return amounts
 
 
+@lru_cache(maxsize=1024)
 def _term_pattern(term: str, *, regex: bool = False) -> re.Pattern:
     body = term if regex else r"\s+".join(re.escape(token) for token in term.lower().split())
     return re.compile(f"{_EDGE_BEFORE}(?:{body}){_EDGE_AFTER}")
@@ -96,15 +97,17 @@ def _term_hits(line: str, terms, reason: str, *, regex: bool = False, config: Gu
     return hits
 
 
-def _allowed_values(fact_sheet: str, config: GuardConfig) -> set[Decimal]:
-    """USD values from fact-sheet lines that carry no comp term (comp figures are never citable)."""
+@lru_cache(maxsize=8)
+def _allowed_values(fact_sheet: str, config: GuardConfig) -> frozenset[Decimal]:
+    """USD values from fact-sheet lines that carry no comp term (comp figures are never citable). Cached on the sheet's whole text and
+    the config, because `jf validate` checks every outbound text of every job against the same sheet; frozen, because callers share it."""
     values: set[Decimal] = set()
     for line in fact_sheet.splitlines():
         # No exemption here: exempt_phrases apply to the text being checked, never to what the fact sheet may cite.
         if _term_hits(line, config.comp_terms, "comp term"):
             continue
         values |= {value for _, currency, value in _money_amounts(line) if currency == "USD"}
-    return values
+    return frozenset(values)
 
 
 def _confidential_hits(text: str, terms) -> list[tuple[int, str]]:

@@ -264,8 +264,19 @@ describe("Pursuing section", () => {
 
   it("the owner sees Drafting documents for a job with a run; the shared tier never does, even when drafting is passed", () => {
     const drafting = new Set(["p"]);
-    expect(section(render(pursuingJobs, "owner", undefined, undefined, undefined, undefined, { drafting }))).toContain(">Drafting documents<");
-    expect(render(pursuingJobs, "shared", undefined, undefined, undefined, undefined, { drafting })).not.toContain("Drafting documents");
+    expect(section(render(pursuingJobs, "owner", undefined, undefined, undefined, undefined, { documents: { drafting } }))).toContain(">Drafting documents<");
+    expect(render(pursuingJobs, "shared", undefined, undefined, undefined, undefined, { documents: { drafting } })).not.toContain("Drafting documents");
+  });
+
+  it("the owner sees which drafts wait for a review, ranked above the jobs that need documents; the shared tier learns nothing of drafts", () => {
+    const jobs = [...pursuingJobs, job("d", { status: "pursue", company: "Draftedco", score: 1, applied_on: null, next_action_due: null })];
+    const documents = { drafted: new Set(["d"]) };
+    const owner = section(render(jobs, "owner", undefined, undefined, undefined, undefined, { documents }));
+    expect(owner).toContain(">Draft ready, review and approve<");
+    expect(owner.indexOf("Draftedco")).toBeLessThan(owner.indexOf("Pursueco"));
+    const shared = section(render(jobs, "shared", undefined, undefined, undefined, undefined, { documents }));
+    expect(shared).not.toContain("Draft ready");
+    expect(shared.indexOf("Draftedco")).toBeGreaterThan(shared.indexOf("Pursueco"));
   });
 
   it("the shared tier renders no case link on a Pursuing card even when cardLinks is passed; the owner tier does", () => {

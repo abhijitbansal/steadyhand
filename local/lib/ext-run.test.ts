@@ -293,6 +293,29 @@ describe("with several tailor runs active, the extension still sees one", () => 
     expect(await jobsRun()).toMatchObject({ job: NEWER });
   });
 
+  it("a link run beside a draft is not the panel's business: it hides neither the draft while it works nor how it ended, and does not read as busy", async () => {
+    await setUp();
+    setJfRunner(async (args) => {
+      if (args[0] !== "candidates") return { code: 0, stdout: args[0] === "local-data" ? localDataJobs([OLDER, NEWER].map((id) => ({ id }))) : "", stderr: "" };
+      const run = "2026-10-26-find-00000001";
+      mkdirSync(path.join(r.cfg.root, "tracker", "candidates", run), { recursive: true });
+      return { code: 0, stdout: `${run}\n`, stderr: "" };
+    });
+    writeFileSync(path.join(r.cfg.repo, ".claude", "commands", "jf-find-jobs-headless.md"), "# stub\n");
+    const link = () => startRun(r.cfg, "find-jobs", undefined, "manager", { mode: "link", job: NEWER });
+    expect(await link()).toMatchObject({ ok: true });
+    expect(await runStatus()).toMatchObject({ state: "idle" });
+    expect(await jobsRun()).toMatchObject({ state: "idle" });
+    cancelRun({ run_id: getRunStatus().run_id as string });
+    await settled();
+    expect((await startRun(r.cfg, "tailor", OLDER)).ok).toBe(true); // the manager's draft, so the panel sees it only as the newest run
+    expect(await link()).toMatchObject({ ok: true });
+    expect(await runStatus()).toMatchObject({ kind: "tailor", job: OLDER, state: "running" });
+    cancelRun({ job: OLDER });
+    await vi.waitFor(() => expect(getRunStatus(OLDER).state).toBe("cancelled"));
+    expect(await runStatus()).toMatchObject({ kind: "tailor", job: OLDER, state: "cancelled" });
+  });
+
   it("answers the newest run when the extension started none", async () => {
     await setUp();
     expect((await startRun(r.cfg, "tailor", OLDER)).ok).toBe(true);

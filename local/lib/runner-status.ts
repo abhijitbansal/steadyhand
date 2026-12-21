@@ -37,9 +37,13 @@ export function getRunStatus(job?: string): RunStatus {
 
 /**
  * The one run the browser extension sees (its routes take no job): the newest active or queued run that the extension started, else the
- * runner's own answer (the newest active run, else the newest finished). The extension is unchanged and still gets one run.
+ * newest active run, else the newest finished. A link run (one job's application link) is left out: the panel starts none, and it goes beside a
+ * draft, so it must neither hide a draft or how it ended nor read as a busy runner.
  */
-export const extensionRunStatus = (): RunStatus => publicStatus(activeStatuses().find((status) => status.via === "extension") ?? getRunStatus());
+export function extensionRunStatus(): RunStatus {
+  const active = activeStatuses().filter((status) => status.link_job === undefined);
+  return publicStatus(active.find((status) => status.via === "extension") ?? active[0] ?? finishedStatuses().find((status) => status.link_job === undefined) ?? IDLE);
+}
 
 /** Every run the manager shows: the active ones first (newest first), then the finished ones (newest first), each as the browser may see it. */
 export const listRuns = (): RunStatus[] => [...activeStatuses(), ...finishedStatuses()].map(publicStatus);

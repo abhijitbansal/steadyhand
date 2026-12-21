@@ -854,7 +854,7 @@ Primary button by state:
 
 | Control | What it does | When it refuses |
 |---|---|---|
-| **Generate resume and cover letter** / **Generate again** | Two-step: **Yes, generate** / **Not now**. Starts a billed tailor run. | Only for `pursue`. Joins the queue when 3 tailor runs or another kind of run are active. Counts against `JF_EXT_RUNS_PER_DAY`. |
+| **Generate resume and cover letter** / **Generate again** | Two-step: **Yes, generate** / **Not now**. Starts a billed tailor run. | Only for `pursue`. Joins the queue when 3 tailor runs, 4 runs in all, or a run of another kind (other than a link search for a different job) are active. Counts against `JF_EXT_RUNS_PER_DAY`. |
 | **Cancel** | Stops the current drafting run of that job, whoever started it. | none |
 | **Open** | Shows a draft or final file as plain text. | "That file is too large to open here." |
 | **Approve documents** | Two-step: **Yes, approve** / **Not now**. Runs the free finalize. Waits up to 330 seconds. | Only shown when all six drafts exist (four with the site off: `case.yaml` and `link-intro.txt` are not needed). Busy while another run is active. |

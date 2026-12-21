@@ -18,7 +18,8 @@ Case-study links and the site are in `docs/reference/site-and-links.md`; headles
   placeholder check and the dossier build of another job whose own tailor run the manager lists as active (a `tailored` job
   with an active link too, because Generate can redraft it; its link, intro and PDF checks still run, and its own run still
   judges it). `jf index` writes `tracker/INDEX.md` under a lock through a temp file and a rename, and the manager runs `jf index`
-  itself once when the last run ends.
+  itself once when the last run ends. A tailor run's `jf validate` also leaves out the scratch files of a find run that the live
+  manager lists as active, because link runs go beside tailor runs.
 - `jf validate` also reports:
   - a draft that still holds `{{TARGET_ROLE}}` (an error for a tailored job, which shipped; a warning naming the job for a
     pursue job; `jf tailor-finalize <job>` refuses only for its own job's drafts);

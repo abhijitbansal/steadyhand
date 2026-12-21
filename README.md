@@ -11,10 +11,10 @@
 ![Node 24](https://img.shields.io/badge/node-24-5FA04E.svg)
 ![Built for Claude Code](https://img.shields.io/badge/built%20for-Claude%20Code-D97757.svg)
 ![Platform: macOS | Linux](https://img.shields.io/badge/platform-macOS%20%7C%20Linux-lightgrey.svg)
-![Version 0.1.0](https://img.shields.io/badge/version-0.1.0-informational.svg)
+![Version 0.2.0](https://img.shields.io/badge/version-0.2.0-informational.svg)
 ![Status: beta](https://img.shields.io/badge/status-beta-orange.svg)
 
-[Quick start](#quick-start) · [How it works](#how-it-works) · [Your own page](#optional-your-own-case-study-page) · [Guardrails](#guardrails-what-it-never-does) · [Docs](#docs) · [Showcase site](https://abhijitbansal.github.io/steadyhand/)
+[Quick start](#quick-start) · [What's new](CHANGELOG.md) · [How it works](#how-it-works) · [Your own page](#optional-your-own-case-study-page) · [Guardrails](#guardrails-what-it-never-does) · [Docs](#docs) · [Showcase site](https://abhijitbansal.github.io/steadyhand/)
 
 </div>
 
@@ -37,6 +37,17 @@ Your search lives in plain files in **your own private copy** of this repository
 > [!WARNING]
 > **Make a private copy. Never fork.** A GitHub fork of a public repository cannot be private, and your copy will hold your
 > resume, your search and your applications. Clone it and push it to a new private repository instead (below).
+
+## What's new in 0.2.0
+
+- **Generate reads a missing posting itself.** A job found through an alert has a link and no text. When the link is a
+  Greenhouse, Lever or Ashby posting, Generate fetches it first (`jf fetch-posting`, free, no Claude).
+- **The dashboard shows which drafts wait for you.** A new **Draft ready** stage sits between Docs ready and Needs documents.
+- **Finding an application link no longer blocks the rest.** Link searches run beside your drafts, up to four runs in all.
+- **`jf validate` is much faster** on a tracker with many tailored jobs.
+
+Everything that changed, version by version: [CHANGELOG.md](CHANGELOG.md). `uv run jf --version` prints the version you have,
+and `/jf-update` brings your copy up to date.
 
 ## Why Steadyhand
 

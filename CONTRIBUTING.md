@@ -50,7 +50,18 @@ The same checks run on every pull request (the `test`, `site`, `local` and `exte
 4. Keep the change small and on one topic. One pull request, one idea.
 5. Start from a fresh branch: `uv run jf session start --prefix feat --topic <topic>`.
 6. Commit messages read `<type>: <what changed>`. Types: `feat`, `fix`, `refactor`, `docs`, `test`, `chore`.
-7. Open the pull request. Say what changed and how you tested it.
+7. If a user would notice the change, add a line to `CHANGELOG.md`, under `## Unreleased` at the top (add that heading when it is missing). Say what changed for the user, not what the code does.
+8. Open the pull request. Say what changed and how you tested it.
+
+## Making a release
+
+The version lives in `pyproject.toml`. `tests/test_version.py` fails until every other place agrees.
+
+1. Pick the number: while Steadyhand is at `0.x`, a new feature or a changed behaviour raises the middle number, and a fix alone raises the last one.
+2. Set it in `pyproject.toml` and `extension/manifest.json`. Then run `uv lock` and `npm --prefix extension version <number> --no-git-tag-version`, which write the lock files.
+3. In `CHANGELOG.md`, turn `## Unreleased` into `## <number> (beta), <yyyy-mm-dd>: <a few words>`.
+4. In `README.md`, change the version badge and rewrite **What's new in <number>**: at most five lines, the ones a user would care about.
+5. After the pull request is merged, the maintainer tags it `v<number>-beta` and publishes the GitHub release with that changelog entry.
 
 ## Rules that are not negotiable
 

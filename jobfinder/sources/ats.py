@@ -20,7 +20,7 @@ ENDPOINTS = {
     "lever": "https://api.lever.co/v0/postings/{token}?mode=json",
     "ashby": "https://api.ashbyhq.com/posting-api/job-board/{token}?includeCompensation=true",
 }
-USER_AGENT = "steadyhand/0.1 (personal job search)"
+USER_AGENT = "steadyhand (personal job search)"
 RETRY_BACKOFF_SECONDS = 2.0
 _WORKPLACE = {"remote": "remote", "hybrid": "hybrid", "onsite": "onsite", "on-site": "onsite", "on site": "onsite"}
 _ATS_NAMES = {"greenhouse", "lever", "ashby"}

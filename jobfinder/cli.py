@@ -13,7 +13,7 @@ from pathlib import Path
 import yaml
 
 from . import answers, apply_record, bank, candidates, candidates_cli, case, comp, companies_cmd, criteria, dossier, draft_preview, email_seeds, employer_cmd, export, extension_cmd, fetch_posting, fillplan, floors_cmd, formplan, forms, gitops, guard, help_page, history, ignored, index, init_workspace, leak, links, linktokens, local, localdata, model, onboard, owner, private_answers, render, replay, repo_cmd, revalidate, score, session, setup_cmd, site_status, skills_index, state, store, tailor_finalize, tailor_guard, template_export, upstream, validate
-from . import filters
+from . import filters, version
 from .filters import is_target
 from .sources import ats, gmail
 
@@ -780,9 +780,18 @@ def _add_link_commands(sub) -> None:
     lsub.add_parser("pdfs", help="print <pdf_key>\\t<path> per active link for the R2 upload").set_defaults(func=cmd_link_pdfs)
 
 
+class _ShowVersion(argparse.Action):
+    """Reads the version only when asked: a headless run's `jf` calls open no file they do not need."""
+
+    def __call__(self, parser, *_args, **_kwargs):
+        print(f"Steadyhand {version.current()}")
+        parser.exit()
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="jf", description="Steadyhand: the job search tracker and its tooling. New here? Type /jf-start in Claude Code, or run `jf help`.")
     parser.add_argument("--root", default=os.environ.get("JF_ROOT", "."))
+    parser.add_argument("--version", action=_ShowVersion, nargs=0, help="print the Steadyhand version and exit")
     sub = parser.add_subparsers(dest="command", required=True)
     _add_job_commands(sub)
     _add_record_commands(sub)

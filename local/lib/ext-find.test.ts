@@ -235,7 +235,7 @@ describe("run-cancel stops a search the panel offers Cancel for, and never a man
     r.configure({ stdout: resultJson(), sleepMs: 8000 });
     const started = await startRun(r.cfg, "find-jobs", null, "manager", options);
     expect(started.ok, JSON.stringify(started)).toBe(true);
-    expect(await cancel(RUN)).toBe("running");
+    expect(await cancel(RUN)).toBe(seen.state);
     const status = (await (await handleExtRunStatus(post("/api/ext/run-status", {}), r.cfg)).json()) as { status: { state: string; mode: string | null } };
     expect(status.status).toMatchObject(seen);
     expect(getRunStatus().state).toBe("running");

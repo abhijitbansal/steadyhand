@@ -706,6 +706,7 @@ All `jf` commands are local and free. After any tracker change: `uv run jf valid
 | `jf set-status <job> <status> [--note N] [--via V] [--field k=v]` | Move a job along the allowed transitions. `--via` is manager, panel, check-email, cli or find-jobs. See `--help` for the rest. | `uv run jf set-status acme-vp applied --field apply_method=ats` |
 | `jf score <job> --function F --company C --title T --location L --team M [--reasons-file F]` | Record subscores; `jf` computes score, band and pay check. | called by `/jf-score` |
 | `jf match "<text>"` | Find jobs matching free text. Exit 1 when none. | `uv run jf match "acme vp"` |
+| `jf fetch-posting <job> [--url U]` | Fill a job's empty `jd.md` from its Greenhouse, Lever or Ashby link. Free, no Claude, never replaces text that is there. Exit 1 when it could not. The manager does this by itself when you press **Generate** on such a job. | `uv run jf fetch-posting acme-vp` |
 | `jf revalidate [--job J] [--json] [--no-fetch]` | For each open job: does its posting still answer, and does it still fit your title and location filters? Reports only, changes nothing, exit 1 on a finding. The manager's **Validate and recheck jobs** runs it with `jf validate`. | `uv run jf revalidate` |
 | `jf contacts <company>` | List contact files at a company. | `uv run jf contacts Acme` |
 | `jf add-contact --name N --kind K [--company C] [--email E] [--job JOB] [--new-only]` | Add or merge a contact. `--new-only` exits 1 on an existing one. See `--help` for the rest. | `uv run jf add-contact --name Jane Doe --kind recruiter --company Acme` |
@@ -1035,6 +1036,7 @@ Other limits:
 | Panel says "jf local is not running: start it with `uv run jf local`" | Start the manager. Check the server address matches. |
 | Extension behaves like old code after a `git pull` | Reload it on `chrome://extensions`. The files load as they are; there is no build. |
 | Panel run button says Claude is busy, or the manager gives 409 | Another headless run is active. Wait or press **Cancel**. Check Doctor if nothing seems to be running ("check `ps -p <pid>` first" appears after a hard kill). |
+| Generate says the job has no posting text | Jobs found through a LinkedIn alert arrive with a link and no text. When one of the job's links is a Greenhouse, Lever or Ashby posting, Generate reads it first. Otherwise paste the posting into the job's `jd.md` (or run `/jf-find-jobs linkedin`) and press Generate again. |
 | Generate or Check email unavailable | The `claude` CLI is not on PATH, or a command or settings file is missing. The Doctor page names what is missing. |
 | Check email refuses: "no company website" | Add the posting link on the company's own site, or a contact, then retry. Jobs at your current employer have no run at all. |
 | Approve documents fails | Chrome missing (set `JF_CHROME`), or the guard found a problem in a draft. Fix the draft and retry. A second run changes nothing if it already succeeded. |
@@ -1047,6 +1049,7 @@ Other limits:
 | Record application refused | The job is not tailored (list shown) or already recorded. On the manager's job page the form is absent for a `pursue` job: approve its documents first. |
 | Draft answer or Check my edit answers 429 | The day's panel count is used up (`JF_EXT_ANSWERS_PER_DAY` for drafts, `JF_EXT_ANSWER_CHECKS_PER_DAY` for checks). Use the manager's **Answer a question** box, or wait for the next day. |
 | An edited answer seems unchecked | Text that really differs from Claude's is your own: the claims checks are skipped, the other checks still run. Undo the edit to bring every check back. |
+| `uv run pytest` fails in `test_site_overlay.py` naming one of your companies | The company's name is an ordinary word that the shipped pages also use. Add the name, in lower case and on its own line, to `profile/gate-common-words.txt` in your copy. |
 | The manager looks like old code after a `git pull` | Nothing to do: `uv run jf local` rebuilds a stale build by itself. `--rebuild` forces one. |
 | Application link did not save | "The application link was not saved while Claude is working": set it on the job page later. |
 | Commit page refuses | You are on `main`, `master` or a detached HEAD. Restart `jf local` without `--no-branch`, or branch first. It also refuses while a headless run is active. |

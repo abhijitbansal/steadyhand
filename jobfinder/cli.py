@@ -12,7 +12,7 @@ from pathlib import Path
 
 import yaml
 
-from . import answers, apply_record, bank, candidates, candidates_cli, case, comp, companies_cmd, criteria, dossier, draft_preview, email_seeds, employer_cmd, export, extension_cmd, fillplan, floors_cmd, formplan, forms, gitops, guard, help_page, history, ignored, index, init_workspace, leak, links, linktokens, local, localdata, model, onboard, owner, private_answers, render, replay, repo_cmd, revalidate, score, session, setup_cmd, site_status, skills_index, state, store, tailor_finalize, tailor_guard, template_export, upstream, validate
+from . import answers, apply_record, bank, candidates, candidates_cli, case, comp, companies_cmd, criteria, dossier, draft_preview, email_seeds, employer_cmd, export, extension_cmd, fetch_posting, fillplan, floors_cmd, formplan, forms, gitops, guard, help_page, history, ignored, index, init_workspace, leak, links, linktokens, local, localdata, model, onboard, owner, private_answers, render, replay, repo_cmd, revalidate, score, session, setup_cmd, site_status, skills_index, state, store, tailor_finalize, tailor_guard, template_export, upstream, validate
 from . import filters
 from .filters import is_target
 from .sources import ats, gmail
@@ -789,7 +789,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_tool_commands(sub)
     _add_link_commands(sub)
     _add_ignore_commands(sub)
-    for module in (answers, apply_record, bank, candidates_cli, companies_cmd, criteria, draft_preview, employer_cmd, extension_cmd, fillplan, floors_cmd, formplan, forms, gitops, help_page, init_workspace, local, onboard, owner, repo_cmd, session, setup_cmd, site_status, skills_index, tailor_finalize, tailor_guard, template_export, upstream):
+    for module in (answers, apply_record, bank, candidates_cli, companies_cmd, criteria, draft_preview, employer_cmd, extension_cmd, fetch_posting, fillplan, floors_cmd, formplan, forms, gitops, help_page, init_workspace, local, onboard, owner, repo_cmd, session, setup_cmd, site_status, skills_index, tailor_finalize, tailor_guard, template_export, upstream):
         module.add_commands(sub)
     return parser
 

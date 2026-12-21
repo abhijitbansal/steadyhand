@@ -58,6 +58,17 @@ Case-study links and the site are in `docs/reference/site-and-links.md`; headles
   dated after the first live entry) in front of every job that has none. It checks every rebuilt job before writing any, so one
   bad job means nothing is written, and a second run changes nothing.
 
+## Fetching a posting
+
+- `uv run jf fetch-posting <job> [--url U]`: fills an empty `jd.md` from the job's own Greenhouse, Lever or Ashby link (its
+  `apply_url`, then its `urls`; `--url` names one address instead). It is deterministic, with no agent and nothing billed. Every
+  request goes to one of three fixed API hosts with a board name and a job id that passed a strict pattern, so a link that came
+  from the web never decides where a request goes; no redirect is followed. A careers page that carries only a Greenhouse id
+  (`gh_jid`) names no board: the board comes from the job's `source_ids` or `research/companies.yaml`, else it is guessed, and a
+  guess counts only when the answer names the same company or sits on the same site. It never replaces posting text that is
+  there. Exit 0 written, 1 not fetched (the reason on stderr), 2 error. `jf local-data` says per job whether it is worth trying
+  (`jd_fetchable`, no network), and the manager runs it before Generate for such a job.
+
 ## Export, previews and revalidate
 
 - `uv run jf export --out site/data`: the only path for tracker bundles to reach the site (`jf export-replay` and `jf link sql`

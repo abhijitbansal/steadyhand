@@ -3,7 +3,7 @@ import { longDay, overdueCount, weekdayDate, type AppliedCard } from "@/lib/appl
 import type { Bar } from "@/lib/dashboard";
 import { explain as sharedExplain, type Explainer } from "@/lib/explainers";
 import type { DismissedRow } from "@/lib/history";
-import { groupJobs } from "@/lib/mc-groups";
+import { groupJobs, type DocumentStates } from "@/lib/mc-groups";
 import type { SharedBundle, SharedJob, Tier } from "@/lib/types";
 import { AppliedCards } from "./AppliedCards";
 import { BarList } from "./BarList";
@@ -53,8 +53,8 @@ export interface MissionControlViewProps {
   dismissedControl?: (row: DismissedRow) => ReactNode;
   /** job id -> source words (`sourcesFor`): shown as "how it was found" on cards and rows. Owner tier only: dropped for the shared tier. */
   sources?: Record<string, string[]>;
-  /** job ids with a documents run active or queued: those Pursuing cards show "Drafting documents". The local manager passes it; the hosted page cannot know. Owner tier only. */
-  drafting?: ReadonlySet<string>;
+  /** Which jobs have a complete draft to review and which are being drafted: the Pursuing cards say so and are ordered by it. The local manager passes it; the hosted page cannot know. Owner tier only. */
+  documents?: DocumentStates;
   /** The text for each section's info drawer. The hosted page uses the shared texts; the local manager passes its own, which describe its extra buttons. */
   explain?: (id: string) => Explainer;
 }
@@ -72,7 +72,8 @@ export function summaryLine(needs: number, active: number, pursuing: number, pip
 export function MissionControlView(p: MissionControlViewProps) {
   const { jobs } = p.shared;
   const isOwner = p.tier === "owner";
-  const g = groupJobs(jobs, p.today);
+  const documents = isOwner ? p.documents : undefined;
+  const g = groupJobs(jobs, p.today, documents);
   const info = p.explain ?? sharedExplain;
   const jobHref = isOwner ? p.jobHref : undefined;
   const renderRow = isOwner ? p.renderRow : undefined;
@@ -102,7 +103,7 @@ export function MissionControlView(p: MissionControlViewProps) {
       <NeedsAction cards={g.needsAction} jobHref={jobHref} control={isOwner ? p.needsActionControl : undefined} info={info("needs-action")} />
       <InProgress cards={g.inProgress} jobHref={jobHref} links={isOwner ? p.cardLinks : undefined} linkOrigin={p.cardLinkOrigin} statusLabel={statusLabel} via={via} info={info("in-progress")} />
       <AppliedCards cards={g.applied} jobHref={jobHref} links={isOwner ? p.cardLinks : undefined} linkOrigin={p.cardLinkOrigin} statusLabel={statusLabel} via={via} info={info("applied")} />
-      <Pursuing cards={g.pursuing} drafting={isOwner ? p.drafting : undefined} jobHref={jobHref} links={isOwner ? p.cardLinks : undefined} linkOrigin={p.cardLinkOrigin} via={via} info={info("pursuing")} />
+      <Pursuing cards={g.pursuing} documents={documents} jobHref={jobHref} links={isOwner ? p.cardLinks : undefined} linkOrigin={p.cardLinkOrigin} via={via} info={info("pursuing")} />
       {isOwner && p.linksSlot}
       <Pipeline jobs={g.pipeline} skipped={g.skipped} jobHref={jobHref} statusLabel={statusLabel} via={via} info={info("pipeline")} />
       {isOwner && p.dismissed !== undefined && <DismissedList rows={p.dismissed} jobHref={jobHref} control={p.dismissedControl} info={info("dismissed")} />}

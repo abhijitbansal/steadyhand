@@ -136,7 +136,7 @@ export function createDocsActions(app) {
   }
 
   /**
-   * How a run ended, in words the applicant can use. Only structured fields reach here (state, outcome, error word). It speaks
+   * How a run ended, in words the applicant can use. Only structured fields reach here (state, outcome, error word, and the manager's own sentence for a run that never started). It speaks
    * only for the job the panel is showing: another job's run ending must not touch this job's pending confirmation.
    */
   function settle(run) {
@@ -145,7 +145,7 @@ export function createDocsActions(app) {
     d.error = "";
     d.notice = "";
     if (run.state === "cancelled") d.notice = "Cancelled. Nothing was published.";
-    else if (run.state === "failed") d.error = (run.error && ERROR_TEXT[run.error]) || "The run did not finish.";
+    else if (run.state === "failed") d.error = (run.error === "could-not-start" && typeof run.refusal === "string" && run.refusal.slice(0, MAX_MESSAGE)) || (run.error && ERROR_TEXT[run.error]) || "The run did not finish.";
     else if (run.outcome === "ok") d.notice = "Drafted. Open each file below, read it, then approve.";
     else d.notice = "Claude finished but did not report a result; check the files.";
   }
@@ -154,7 +154,7 @@ export function createDocsActions(app) {
     if (stopPoll === null) return;
     let status;
     try {
-      status = (await app.client.runStatus()).status;
+      status = (await app.client.runStatus(polledJob)).status;
     } catch {
       return; // a missed answer: the next poll asks again
     }

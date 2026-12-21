@@ -346,3 +346,11 @@ describe("linkRunNote", () => {
     expect(linkRunNote([older, run({ state: "cancelled" })], JOB, false, AFTER)).toBeNull();
   });
 });
+
+describe("a queued draft refused at its turn", () => {
+  it("reads as the refusal a direct start would have shown", () => {
+    const failed: RunStatus = { ...IDLE_RUN, kind: "tailor", state: "failed", error: "could-not-start" };
+    expect(outcomeText({ ...failed, refusal: "This job has no posting text." })).toBe("This job has no posting text.");
+    expect(outcomeText(failed)).toBe("Claude could not be started.");
+  });
+});

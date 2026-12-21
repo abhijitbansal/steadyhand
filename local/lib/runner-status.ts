@@ -36,10 +36,15 @@ export function getRunStatus(job?: string): RunStatus {
 }
 
 /**
- * The one run the browser extension sees (its routes take no job): the newest active or queued run that the extension started, else the
- * runner's own answer (the newest active run, else the newest finished). The extension is unchanged and still gets one run.
+ * The one run the browser extension sees. With a job, that job's own newest run; else the newest active or queued run that the extension started, else the
+ * newest active run, else the newest finished. A link run (one job's application link) is left out: the panel starts none, and it goes beside a
+ * draft, so it must neither hide a draft or how it ended nor read as a busy runner.
  */
-export const extensionRunStatus = (): RunStatus => publicStatus(activeStatuses().find((status) => status.via === "extension") ?? getRunStatus());
+export function extensionRunStatus(job?: string): RunStatus {
+  if (job !== undefined) return getRunStatus(job); // the job the panel is waiting for: another run that started meanwhile must not hide how this one ended
+  const active = activeStatuses().filter((status) => status.link_job === undefined);
+  return publicStatus(active.find((status) => status.via === "extension") ?? active[0] ?? finishedStatuses().find((status) => status.link_job === undefined) ?? IDLE);
+}
 
 /** Every run the manager shows: the active ones first (newest first), then the finished ones (newest first), each as the browser may see it. */
 export const listRuns = (): RunStatus[] => [...activeStatuses(), ...finishedStatuses()].map(publicStatus);
@@ -52,8 +57,8 @@ export function dismissRun(runId: string): boolean {
   return true;
 }
 
-const describeRun = (run: Pick<ActiveRun, "kind" | "job">): string => (run.kind === "find-jobs" ? "a job search" : run.kind === "doctor" ? "the Doctor check" : run.job);
-export const workingOn = (run: Pick<ActiveRun, "kind" | "job">): string => `Claude is working on ${describeRun(run)}; wait or cancel.`;
+const describeRun = (run: Pick<ActiveRun, "kind" | "job" | "linkJob">): string => (run.linkJob !== undefined ? `the application link of ${run.linkJob}` : run.kind === "find-jobs" ? "a job search" : run.kind === "doctor" ? "the Doctor check" : run.job);
+export const workingOn = (run: Pick<ActiveRun, "kind" | "job" | "linkJob">): string => `Claude is working on ${describeRun(run)}; wait or cancel.`;
 
 /** The run that holds the others back, a doctor run last: the one whose name the 409 carries. */
 function blockingRun(): ActiveRun | undefined {

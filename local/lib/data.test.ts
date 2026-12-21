@@ -17,7 +17,7 @@ function job(id: string, over: Partial<LocalJob> = {}): LocalJob {
   return {
     id, company: "Acme", title: "VP", status: "applied", score: 80, score_band: "pursue", found: "2026-10-01", applied_on: "2026-10-05",
     next_action: "follow up", next_action_due: "2026-10-20", location: "Remote", remote: "remote-us", apply_method: "ats", apply_url: "https://x.example/apply",
-    apply_url_source: "posting", apply_url_suggested: null, links_withheld: false, jd_empty: false, ats: "ashby", comp_posted: "$1 to $2", sources: ["ats"], urls: ["https://x.example"], contacts: ["sam"], score_reasons: ["match: a"],
+    apply_url_source: "posting", apply_url_suggested: null, links_withheld: false, jd_empty: false, jd_fetchable: false, ats: "ashby", comp_posted: "$1 to $2", sources: ["ats"], urls: ["https://x.example"], contacts: ["sam"], score_reasons: ["match: a"],
     messages: [{ file: "m.md", date: "2026-10-05", direction: "out", channel: "email", counterpart: "Sam", subject: "Hi", body: "private body" }],
     materials: ["resume.pdf"], record_missing: ["x"], record_missing_no_cover: [], fields: [{ label: "Name", type: "text", value: "Jordan", source: "bank", read_back: true, canonical_key: "full-name" }],
     link_token: "SECRETlinkTOKENabcdefghij",
@@ -142,6 +142,12 @@ describe("getData", () => {
     stub(ok(JSON.stringify(bundle([older as unknown as LocalJob]))));
     const data = await getData();
     expect(data.jobs[0].jd_empty).toBe(false);
+  });
+
+  it("jd_fetchable reads as false unless jf sent true, so an older jf is never asked to fetch a posting", async () => {
+    const { jd_fetchable: _omitted, ...older } = job("2026-10-01-acme-vp", { jd_empty: true });
+    stub(ok(JSON.stringify(bundle([older as unknown as LocalJob, job("2026-10-02-beta-vp", { jd_empty: true, jd_fetchable: true })]))));
+    expect((await getData()).jobs.map((row) => row.jd_fetchable)).toEqual([false, true]);
   });
 
   it("a job row that sends jd_empty keeps it", async () => {

@@ -251,6 +251,36 @@ describe("Generate from the panel", () => {
     expect(primaries(env)).toEqual(["approve-docs"]);
   });
 
+  it("while the manager gets the job ready, before there is a run, the panel says so", async () => {
+    let answer;
+    const { env } = setup(ODE, { extra: { "POST /api/ext/run": () => new Promise((resolve) => { answer = () => resolve(json({ ok: true, status: RUNNING }, 202)); }) } });
+    await env.mount();
+    click(env.q("button[data-action=generate-docs]"));
+    click(env.q("button[data-action=confirm-generate]"));
+    await vi.waitFor(() => expect(env.q("[data-role=generate-progress]")?.textContent).toContain("Getting the job ready"));
+    await vi.waitFor(() => expect(answer).toBeTypeOf("function"));
+    answer();
+    await vi.waitFor(() => expect(env.q("[data-role=run-progress]")).not.toBeNull());
+    expect(env.q("[data-role=generate-progress]")).toBeNull();
+  });
+
+  it("a queued run that never started shows the manager's own reason, not that Claude could not be started", async () => {
+    const reason = "This job has no posting text, and it could not be read from the job board.";
+    const { env } = setup(ODE, {
+      extra: {
+        "POST /api/ext/run": () => json({ ok: true, status: RUNNING }, 202),
+        "POST /api/ext/run-status": () => json({ ok: true, status: { ...RUNNING, state: "failed", error: "could-not-start", refusal: reason } }),
+      },
+    });
+    await env.mount();
+    click(env.q("button[data-action=generate-docs]"));
+    click(env.q("button[data-action=confirm-generate]"));
+    await vi.waitFor(() => expect(env.q("[data-role=run-progress]")).not.toBeNull());
+    await env.polls.find((p) => p.ms === 3000).fn();
+    await vi.waitFor(() => expect(env.q("[data-role=docs-error]")?.textContent).toContain(reason));
+    expect(env.callsTo("/api/ext/run-status")[0].body).toEqual({ job: ID }); // this job's own run, whatever else has started since
+  });
+
   it("Cancel posts the job to /api/ext/run-cancel", async () => {
     const { env } = setup(ODE, {
       extra: {

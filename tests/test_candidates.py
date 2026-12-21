@@ -801,6 +801,26 @@ def test_validate_flags_a_leftover_scratch_file_except_during_its_own_run(tmp_pa
     assert len(validate.validate_tree(tmp_path)) == 4
 
 
+def test_inside_a_tailor_run_a_live_link_runs_files_are_no_leftovers_but_a_dead_ones_are(tmp_path, monkeypatch, run_id):
+    runs = tmp_path / "manager-config" / "jf-local" / "runs"
+    runs.mkdir(parents=True)
+    monkeypatch.setenv("JF_CONFIG_DIR", str(tmp_path / "manager-config"))
+    monkeypatch.setenv(validate.RUN_KIND_ENV, "tailor")
+    monkeypatch.setenv(validate.RUN_JOB_ENV, "2026-10-26-some-job")
+
+    def leftovers(*, start=validate.process_start(os.getpid()), kind="find-jobs", job=run_id):
+        body = {"server_pid": os.getpid(), "server_start": start, "runs": [{"run_id": "0" * 16, "kind": kind, "job": job}]}
+        (runs / "active.pid").write_text(json.dumps(body), encoding="utf-8")
+        return [e for e in validate.validate_tree(tmp_path) if "scratch" in e]
+
+    assert leftovers() == []
+    assert leftovers(start="Thu Jan  1 00:00:00 1970")  # the pid is another process's now: the manager that wrote this is gone
+    assert leftovers(kind="tailor")
+    assert leftovers(job="2026-10-26-find-00000000")
+    monkeypatch.delenv(validate.RUN_KIND_ENV)
+    assert leftovers()  # the person's own `jf validate` still names them: they must not be committed
+
+
 def damage(root, run, change):
     path = root / "tracker" / "candidates" / run / "candidates.json"
     doc = json.loads(path.read_text(encoding="utf-8"))

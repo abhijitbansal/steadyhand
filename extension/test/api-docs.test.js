@@ -23,12 +23,13 @@ describe("Generate, Cancel and Approve documents", () => {
     const api = createClient(BASE, TOKEN, f);
     await api.runStart("j-1");
     await api.runStatus();
+    await api.runStatus("j-1");
     await api.runCancel("j-1");
     await api.approve("j-1");
     expect(f.calls.map((c) => [c.init.method, c.url.replace(BASE, "")])).toEqual([
-      ["POST", "/api/ext/run"], ["POST", "/api/ext/run-status"], ["POST", "/api/ext/run-cancel"], ["POST", "/api/ext/approve"],
+      ["POST", "/api/ext/run"], ["POST", "/api/ext/run-status"], ["POST", "/api/ext/run-status"], ["POST", "/api/ext/run-cancel"], ["POST", "/api/ext/approve"],
     ]);
-    expect(f.calls.map((c) => JSON.parse(c.init.body))).toEqual([{ job: "j-1", confirm: true }, {}, { job: "j-1" }, { job: "j-1", confirm: true }]);
+    expect(f.calls.map((c) => JSON.parse(c.init.body))).toEqual([{ job: "j-1", confirm: true }, {}, { job: "j-1" }, { job: "j-1" }, { job: "j-1", confirm: true }]);
     for (const { init } of f.calls) expect(new Headers(init.headers).get("x-jf-pair-token")).toBe(TOKEN);
   });
 

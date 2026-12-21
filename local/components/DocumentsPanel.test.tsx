@@ -16,6 +16,20 @@ const base: DocumentsViewProps = {
 };
 const render = (over: Partial<DocumentsViewProps> = {}) => renderToStaticMarkup(<DocumentsView {...base} {...over} />);
 
+describe("a job with no posting text", () => {
+  it("says before the press that the posting is fetched first, or that it has to be pasted; a job that has its text says neither", () => {
+    expect(render({ posting: "fetch" })).toMatch(/data-testid="docs-posting-note"[^>]*>This job has no posting text yet: Generate reads it from the job board first\./);
+    expect(render({ posting: "missing" })).toMatch(/data-testid="docs-posting-note"[^>]*>This job has no posting text yet\. Paste the posting into its jd\.md \(or run \/jf-find-jobs linkedin\) before you press Generate\./);
+    expect(render()).not.toContain("docs-posting-note");
+  });
+
+  it("a queued draft that was refused at its turn shows the reason, not only that Claude could not be started", () => {
+    const html = render({ run: { ...IDLE, state: "failed", kind: "tailor", job: "2026-10-21-acme-vp", error: "could-not-start", refusal: "This job has no posting text." } });
+    expect(html).toContain("This job has no posting text.");
+    expect(html).not.toContain("Claude could not be started.");
+  });
+});
+
 describe("Documents section", () => {
   it("a finished draft opens as a resume PDF, a cover letter PDF and a case page, each in a new tab", () => {
     const html = render({ draftReady: true, draftFiles: ALL_FILES });

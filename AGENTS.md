@@ -62,6 +62,7 @@ This file is the short, binding part. Long detail lives in `docs/reference/`; re
 - Setup and onboarding: `uv run jf setup check`, `jf setup install`, `jf onboard status`, `jf init --starter`, `jf repo visibility` (`/jf-start` writes no profile data into a public repository), `jf session start`, `jf skills list`, `jf help open`, `jf extension status`. Template updates: `uv run jf upstream sync` merges the `upstream` remote's main into the session branch and never pushes (`jf-update` wraps it).
 - `uv run jf git status|commit|push` is the only way the manager commits and pushes: explicit allowlisted paths, a comp-figure scan of what it stages, never on `main`, `master` or a detached HEAD, never force.
 - Tests: `uv run pytest -q`; `(cd extension && npm test)`; `(cd local && npm run typecheck && npm test && npm run build)`.
+- Version: `pyproject.toml` holds it (`uv run jf --version`); a change to the tool that a user would notice adds a line to `CHANGELOG.md` in the same pull request (`CONTRIBUTING.md` § Making a release; `tests/test_version.py` keeps the README, the changelog and the extension in step).
 - Log new learnings (newest first) in `research/learnings.md`.
 
 ## Application record (mandatory when the user confirms a submission)

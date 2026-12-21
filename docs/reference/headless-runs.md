@@ -31,6 +31,7 @@ Changes to the following need code-owner review: `local/lib/runner-config.ts` an
 `local/lib/runner-config-*.ts`; `local/lib/runner.ts` and the modules it was split into (`local/lib/runner-core.ts`,
 `runner-lanes.ts`, `runner-state.ts`, `runner-start-rules.ts`, `runner-run-io.ts`, `runner-availability.ts`,
 `runner-pidfile.ts` and `runner-status.ts`); `local/lib/runner-pursuing.ts` (the move of a `scored` job to `pursue`);
+`local/lib/runner-posting.ts` (reads a missing posting before that move);
 `local/lib/runner-find-start.ts` (starts, hands over the links of, and closes a find run); `jobfinder/tailor_guard.py` and
 `jobfinder/highlights.py` (the draft guard and the Highlights rules a headless tailor run is judged by);
 `local/lib/run-steps.ts` (the fixed table of step labels: the one path from a run's stream to a page);
@@ -71,11 +72,9 @@ note `auto: documents started` (door `manager`, or `panel` for the extension):
 - A start refused before the move leaves the job `scored`; once moved it stays `pursue` even when the start then fails or is
   cancelled.
 - A request that must wait for a run of another kind (Check email, a find run) is queued with the job still `scored` and moved
-  when its entry starts. A request that waits only for other tailor runs is moved at once, while up to three of them go, so a
+  when its entry starts. A request that waits only for tailor runs, or for link runs about other jobs, is moved at once, so a
   scored job queued behind another kind of run stays in Pipeline, with no Drafting chip, until its entry starts.
-- Residual: the queue-path move runs without the tracker write gate, so in a narrow window (all three tailor runs ending
-  during the move) a Check email or find run may start beside it, and Check email's before and after diff would then report
-  `scored` to `pursue` as its own change.
+- The move holds the tracker write gate, on the queue path too, so no Check email or find run starts beside it.
 - `found` is never moved, because `found` to `pursue` is not an allowed transition.
 
 ## `/jf-check-email-job`
@@ -309,7 +308,13 @@ value or comp figure.
 
 ## Limits shared by the runner
 
-- Up to three tailor runs go at once. A Generate request that cannot start now waits in an in-memory queue of up to 20 (first
+- Up to three tailor runs go at once, each on its own job (`TAILOR_PARALLEL`). A `link` run (**Find application link**, one job)
+  goes beside them and beside other link runs, up to four runs in all (`RUN_PARALLEL`). One job never has two of these at once.
+  A link press that finds the runner full, or its job busy, is refused (it is never queued); a Generate for a job a link run is
+  looking at waits, and does not hold up the entries behind it. Check email, every other find mode and the Doctor run alone.
+  Inside a tailor run `jf validate` leaves out the files of a find run that the live manager lists as active; anywhere else it
+  still names them.
+- A Generate request that cannot start now waits in an in-memory queue of up to 20 (first
   in, first out; a tracker write in flight holds its head back), and the manager keeps up to 30 finished runs until Dismiss.
 - The manager's `active.pid` marker is believed only for the process that wrote it (its recorded start time must match; a
   reused pid or a marker with no start time hides nothing).

@@ -77,7 +77,7 @@ def test_bundle_has_all_top_level_keys(ws):
     job_keys = {
         "id", "company", "title", "status", "score", "score_band", "found", "applied_on", "next_action", "next_action_due",
         "location", "remote", "apply_method", "apply_url", "apply_url_source", "apply_url_suggested", "ats", "comp_posted", "sources", "urls", "contacts",
-        "score_reasons", "messages", "materials", "record_missing", "record_missing_no_cover", "fields", "link_token", "timeline", "history", "links_withheld", "jd_empty",
+        "score_reasons", "messages", "materials", "record_missing", "record_missing_no_cover", "fields", "link_token", "timeline", "history", "links_withheld", "jd_empty", "jd_fetchable",
     }
     assert all(set(job) == job_keys for job in bundle["jobs"])
     json.dumps(bundle)  # every value is JSON-serialisable

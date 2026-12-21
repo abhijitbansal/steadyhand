@@ -190,8 +190,10 @@ export const KINDS: Readonly<Record<RunKind, KindSpec>> = {
 /** Kinds whose `JF_RUN_BUDGET_USD` and `JF_RUN_MAX_TURNS` override can only lower the cap: they run from the panel (up to a daily count) or by themselves. */
 const LOWER_ONLY_KINDS: readonly RunKind[] = ["doctor", "answer", "form-plan"];
 
-/** How many tailor runs (each on its own job) the manager runs at once; every other kind runs alone. */
+/** How many tailor runs (each on its own job) the manager runs at once. */
 export const TAILOR_PARALLEL = 3;
+/** How many runs that share the runner go at once: tailor runs and link runs (one job's application link) together. Every other kind runs alone. */
+export const RUN_PARALLEL = 4;
 
 export const RUN_TIMEOUT_MS = 20 * 60_000;
 /** The Doctor's check is one search and one line back: a stuck one must not hold the run slot (and the daily check) for twenty minutes. */

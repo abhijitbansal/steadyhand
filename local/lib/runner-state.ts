@@ -53,6 +53,8 @@ export interface RunStatus {
   target: string | null;
   /** The job a single-job link run looks an application page up for (its `job` is the find run's id). Absent for every other run. */
   link_job?: string;
+  /** A queued entry that could not start when its turn came: the sentence a direct start would have been refused with. One of the manager's own sentences, never a run's text. */
+  refusal?: string;
   /** A queued entry's place in the queue, from 1 (the queue arrives with Task 6). */
   queue_position?: number;
   /** An answer run's status, which only `startRun` hands back (to the answer service): the answer number it drafts. No list, poll or panel ever carries one. */
@@ -87,7 +89,7 @@ export interface ActiveRun {
   entryId: string;
   /** "<Company> · <Title>" of the job the run is about (tailor, check-email, link); null otherwise. */
   target: string | null;
-  /** The job of a single-job link run, for the status the panel reads; absent otherwise. */
+  /** The job of a single-job link run, from the moment it claims its place (the start rules compare it, the panel shows it); absent otherwise. */
   linkJob?: string;
   /** The scoring run an automatic search started: what that search found, which the scoring run's own summary would replace. */
   handoff: RunStatus["search"];
@@ -227,8 +229,10 @@ export interface RunnerState {
   indexChain: Promise<void>;
   /** A tailor run has ended since the last `jf index` of the runner's own: it runs when no run is active. */
   reindexDue: boolean;
-  /** `jf index` runs the runner started that have not finished: each also counts in `pendingWrites`, and `beginWrite` refuses while any is running. */
-  reindexing: number;
+  /** Tracker writes of the runner's own that have not finished (its `jf index` after the last run; a job made ready before it is queued): each also counts in `pendingWrites`, and `beginWrite` refuses while any is running. */
+  ownWrites: number;
+  /** Jobs being made ready before they are queued (posting text, the move): a second request for one of them is refused, not queued beside the first. */
+  readying: Set<string>;
   /** `timeoutMs` null: each kind's own limit (`timeoutFor`); a test sets one number for every kind. */
   timings: { timeoutMs: number | null; graceMs: number };
   branchProbe: BranchProbe | null;
@@ -250,12 +254,16 @@ export interface RunnerState {
 }
 
 export const state = sharedState<RunnerState>("runner", () => ({
-  autoScore: true, autoLinks: true, runs: new Map(), statuses: new Map(), finished: [], pidFile: null, queue: [], draining: false, retryTimer: null, pendingChains: new Set(), indexChain: Promise.resolve(), reindexDue: false, reindexing: 0, timings: { timeoutMs: null, graceMs: KILL_GRACE_MS }, branchProbe: null, claudeBin: undefined, hooked: false, pendingWrites: 0, startCleaned: false, availCache: new Map(), clock: null,
+  autoScore: true, autoLinks: true, runs: new Map(), statuses: new Map(), finished: [], pidFile: null, queue: [], draining: false, retryTimer: null, pendingChains: new Set(), indexChain: Promise.resolve(), reindexDue: false, ownWrites: 0, readying: new Set(), timings: { timeoutMs: null, graceMs: KILL_GRACE_MS }, branchProbe: null, claudeBin: undefined, hooked: false, pendingWrites: 0, startCleaned: false, availCache: new Map(), clock: null,
   lanes: { answer: newLane(), "form-plan": newLane() },
 }));
 
 /** Every run that has a child (or is starting one): the main runs and the side lanes'. The pid file, the log trimming and shutdown look at all of them; nothing else does. */
 export const allRuns = (): ActiveRun[] => [...state.runs.values(), ...LANE_KINDS.flatMap((kind) => [...state.lanes[kind].runs.values()])];
+/** A tailor run, or a link run (one job's application link): the kinds that go side by side. A link run writes only its own candidates folder and its own job's suggested link. */
+export const sharesRunner = (run: Pick<ActiveRun, "kind" | "linkJob">): boolean => run.kind === "tailor" || run.linkJob !== undefined;
+/** The tracked job a run is about: a link run's own `job` is its find run's id. */
+export const trackedJob = (run: Pick<ActiveRun, "job" | "linkJob">): string => run.linkJob ?? run.job;
 /** The map a run lives in. */
 export const runsOf = (kind: RunKind): Map<string, ActiveRun> => (isLaneKind(kind) ? state.lanes[kind].runs : state.runs);
 /** The number (answer or plan) a lane run is for. */

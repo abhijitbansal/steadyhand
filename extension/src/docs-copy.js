@@ -44,6 +44,7 @@ export const approveConfirmFor = (company, siteOn) => (siteOn === false ? approv
 export const LINK_LIVE_LATER = "The case-study link goes live only after you merge your branch and it deploys. Then press Check again.";
 export const APPROVED_NOTICE = `Approved. ${LINK_LIVE_LATER}`;
 export const APPROVED_NOTICE_SITE_OFF = "Approved. The resume and cover letter PDFs are rendered.";
+export const GETTING_READY = "Getting the job ready\u2026 this can take a minute when its posting has to be read first.";
 export const APPROVING = "Approving\u2026 this can take a few minutes.";
 export const TOO_LARGE_TO_OPEN = "That file is too large to open here.";
 export const RUN_ENDED = "That run has ended. Check the files below.";

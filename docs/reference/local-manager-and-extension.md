@@ -256,7 +256,9 @@ applicant typed as `source: user`, `read_back: false` rows with `save_link: fals
 
 - **Pursuing section** (`site/components/mc/Pursuing.tsx`, so the local dashboard and the hosted `/mc` both show it): cards for
   `pursue` and `tailored` jobs with no `applied_on` (one that has `applied_on` set shows as an Applied card, not here), under
-  the chips **All**, **Needs documents** (`pursue`) and **Docs ready** (`tailored`). Pipeline holds `found` and `scored` only.
+  the chips **All**, **Needs documents** (`pursue`) and **Docs ready** (`tailored`). The local dashboard adds **Draft ready** (a
+  `pursue` job whose draft files are all there and that is not being drafted again), ordered between the two; the hosted page
+  cannot know that, so it shows no such chip. Overdue and due reminders come before every stage. Pipeline holds `found` and `scored` only.
   Only the local dashboard can say **Drafting documents** (the ids of jobs with a tailor run running or queued arrive as a
   prop); the hosted page shows status, score, dates and next action alone, and the export is unchanged. The interactive
   `/jf-tailor` moves a `scored` job the same way (`uv run jf set-status <job> pursue --note "auto: documents started"`, door

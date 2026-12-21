@@ -9,7 +9,7 @@ import { resetDataCache } from "./data";
 import { DRAFT_COMPLETE } from "./documents-copy";
 import { EXT_RUN_LEDGER, dayKey } from "./ext-ledger";
 import { handleJobs } from "./ext";
-import { handleExtApprove, handleExtRun, handleExtRunCancel, handleExtRunStatus } from "./ext-run";
+import { extStatus, handleExtApprove, handleExtRun, handleExtRunCancel, handleExtRunStatus } from "./ext-run";
 import { setJfRunner } from "./jf";
 import { BASE, EXT_ORIGIN, ctx, drafted, fakeJf, headers, post, useExtRunRig } from "./ext-run-support";
 import { cancelRun, getRunStatus, runLogDir, startRun } from "./runner";
@@ -293,6 +293,29 @@ describe("with several tailor runs active, the extension still sees one", () => 
     expect(await jobsRun()).toMatchObject({ job: NEWER });
   });
 
+  it("a link run beside a draft is not the panel's business: it hides neither the draft while it works nor how it ended, and does not read as busy", async () => {
+    await setUp();
+    setJfRunner(async (args) => {
+      if (args[0] !== "candidates") return { code: 0, stdout: args[0] === "local-data" ? localDataJobs([OLDER, NEWER].map((id) => ({ id }))) : "", stderr: "" };
+      const run = "2026-10-26-find-00000001";
+      mkdirSync(path.join(r.cfg.root, "tracker", "candidates", run), { recursive: true });
+      return { code: 0, stdout: `${run}\n`, stderr: "" };
+    });
+    writeFileSync(path.join(r.cfg.repo, ".claude", "commands", "jf-find-jobs-headless.md"), "# stub\n");
+    const link = () => startRun(r.cfg, "find-jobs", undefined, "manager", { mode: "link", job: NEWER });
+    expect(await link()).toMatchObject({ ok: true });
+    expect(await runStatus()).toMatchObject({ state: "idle" });
+    expect(await jobsRun()).toMatchObject({ state: "idle" });
+    cancelRun({ run_id: getRunStatus().run_id as string });
+    await settled();
+    expect((await startRun(r.cfg, "tailor", OLDER)).ok).toBe(true); // the manager's draft, so the panel sees it only as the newest run
+    expect(await link()).toMatchObject({ ok: true });
+    expect(await runStatus()).toMatchObject({ kind: "tailor", job: OLDER, state: "running" });
+    cancelRun({ job: OLDER });
+    await vi.waitFor(() => expect(getRunStatus(OLDER).state).toBe("cancelled"));
+    expect(await runStatus()).toMatchObject({ kind: "tailor", job: OLDER, state: "cancelled" });
+  });
+
   it("answers the newest run when the extension started none", async () => {
     await setUp();
     expect((await startRun(r.cfg, "tailor", OLDER)).ok).toBe(true);
@@ -323,6 +346,28 @@ describe("with several tailor runs active, the extension still sees one", () => 
 });
 
 describe("POST /api/ext/run-status", () => {
+  it("asked about one job, answers for that job although another run has started since", async () => {
+    const other = "2026-10-23-initech-vp";
+    fakeJf(localDataJobs([JOB, other].map((id) => ({ id }))));
+    resetDataCache();
+    await handleExtRun(post("/api/ext/run", { job: JOB, confirm: true }), r.cfg);
+    await settled();
+    r.configure({ stdout: resultJson(), sleepMs: 30_000 });
+    await handleExtRun(post("/api/ext/run", { job: other, confirm: true }), r.cfg);
+    const ask = async (body: object) => ((await (await handleExtRunStatus(post("/api/ext/run-status", body), r.cfg)).json()) as { status: Record<string, unknown> }).status;
+    expect(await ask({})).toMatchObject({ job: other, state: "running" });
+    expect(await ask({ job: JOB })).toMatchObject({ job: JOB, state: "done" });
+    expect((await handleExtRunStatus(post("/api/ext/run-status", { job: "../x" }), r.cfg)).status).toBe(400);
+    cancelRun({ job: other });
+    await settled();
+  });
+
+  it("says why a queued run never started, when there is a reason", () => {
+    const status = { ...getRunStatus(), state: "failed" as const, kind: "tailor" as const, error: "could-not-start" as const };
+    expect(extStatus({ ...status, refusal: "This job has no posting text." })).toMatchObject({ error: "could-not-start", refusal: "This job has no posting text." });
+    expect(extStatus(status)).not.toHaveProperty("refusal");
+  });
+
   it("returns only the structured status, never tail text, a path, a token, the repository path or a figure from the run's output", async () => {
     r.configure({ stdout: resultJson({ result: `Salary 250000 for token abcdefghijklmnopqrstuvwxyz0123456789 in ${r.cfg.repo}\nTAILOR_RESULT: ok` }) });
     await handleExtRun(post("/api/ext/run", { job: JOB, confirm: true }), r.cfg);

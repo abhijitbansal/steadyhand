@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Block } from "@/components/mc/Block";
 import type { Explainer } from "@/lib/explainers";
-import type { BatchJob } from "@local/lib/batch-jobs";
+import type { BatchJob, PostingState } from "@local/lib/batch-jobs";
 import { BATCH_FAILED, BATCH_MAX, batchConfirmText } from "@local/lib/documents-copy";
 import { failureLines, postJson } from "@local/lib/find-client";
 import { noteRunStarted } from "@local/lib/run-status-client";
@@ -22,12 +22,26 @@ export interface BatchResult {
 
 /** How a row names its status: a scored job's first draft moves it to Pursuing; a tailored job is redrafted. Any other status reads as itself. */
 const BATCH_STATUS_WORDS: Readonly<Record<string, string>> = { scored: "scored (first draft)", tailored: "tailored (redraft)" };
+/** What a row says of a job with no posting text; one that has to be pasted cannot be ticked, so the count and the cost in the confirm hold only jobs that can run. */
+const POSTING_WORDS: Readonly<Record<PostingState, string>> = { fetch: "the posting is fetched first", missing: "no posting text: paste it into the job's jd.md first" };
 const ANSWER_WORDS: Readonly<Record<string, string>> = { running: "started", queued: "queued" };
 const jobLabel = (jobs: readonly BatchJob[], id: string): string => {
   const job = jobs.find((candidate) => candidate.id === id);
   return job === undefined ? id : `${job.company} (${job.title})`;
 };
 const answerText = (result: BatchResult): string => ANSWER_WORDS[result.state] ?? (result.error !== undefined && result.error !== "" ? result.error : "refused");
+
+const isAccepted = (result: BatchResult): boolean => ANSWER_WORDS[result.state] !== undefined;
+
+/** One line per job of the last request; nothing when the list is empty. */
+function ResultList({ jobs, results, role, testId }: { jobs: readonly BatchJob[]; results: readonly BatchResult[]; role: "alert" | "status"; testId: string }) {
+  if (results.length === 0) return null;
+  return (
+    <ul className="lm-batch-results" role={role} data-testid={testId}>
+      {results.map((result) => <li key={result.job}>{`${jobLabel(jobs, result.job)}: ${answerText(result)}`}</li>)}
+    </ul>
+  );
+}
 
 export interface TailorBatchViewProps {
   jobs: BatchJob[];
@@ -56,8 +70,9 @@ export function TailorBatchView(props: TailorBatchViewProps) {
           return (
             <li key={job.id}>
               <label className="lm-batch-row">
-                <input type="checkbox" checked={checked} disabled={atCap && !checked} onChange={() => props.onToggle(job.id)} data-testid="batch-check" />
+                <input type="checkbox" checked={checked} disabled={(atCap && !checked) || job.posting === "missing"} onChange={() => props.onToggle(job.id)} data-testid="batch-check" />
                 <span className="lm-batch-name"><strong>{job.company}</strong> <span className="muted">{job.title}</span></span>
+                {job.posting && <span className="lm-batch-status muted" data-testid="batch-posting">{POSTING_WORDS[job.posting]}</span>}
                 <span className="lm-batch-status muted" data-testid="batch-status">{BATCH_STATUS_WORDS[job.status] ?? job.status}</span>
                 <span className="lm-batch-score muted">{job.score === null ? "not scored" : `score ${job.score}`}</span>
               </label>
@@ -73,11 +88,8 @@ export function TailorBatchView(props: TailorBatchViewProps) {
         {!available.available && <p className="muted lm-hint" data-testid="batch-unavailable">{available.reason}{available.hint ? ` ${available.hint}` : ""}</p>}
       </div>
       {props.error && <p role="alert" data-testid="batch-error">{props.error}</p>}
-      {props.results && (
-        <ul className="lm-batch-results" role="status" data-testid="batch-results">
-          {props.results.map((result) => <li key={result.job}>{`${jobLabel(jobs, result.job)}: ${answerText(result)}`}</li>)}
-        </ul>
-      )}
+      {props.results && <ResultList jobs={jobs} results={props.results.filter((result) => !isAccepted(result))} role="alert" testId="batch-refused" />}
+      {props.results && <ResultList jobs={jobs} results={props.results.filter(isAccepted)} role="status" testId="batch-results" />}
     </Block>
   );
 }

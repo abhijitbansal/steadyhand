@@ -229,15 +229,15 @@ describe("run-cancel stops a search the panel offers Cancel for, and never a man
   });
 
   it.each([
-    ["score", { mode: "score", target: TARGET }],
-    ["link", { mode: "link", job: JOB }],
-  ])("leaves a %s run started in the manager running, and the status says so", async (mode, options) => {
+    ["score", { mode: "score", target: TARGET }, { state: "running", mode: "score" }],
+    ["link", { mode: "link", job: JOB }, { state: "idle", mode: null }], // it goes beside a draft, so the panel is not told: it would read as a busy runner
+  ])("leaves a %s run started in the manager running, and the status says what the panel has to wait for", async (_mode, options, seen) => {
     r.configure({ stdout: resultJson(), sleepMs: 8000 });
     const started = await startRun(r.cfg, "find-jobs", null, "manager", options);
     expect(started.ok, JSON.stringify(started)).toBe(true);
-    expect(await cancel(RUN)).toBe("running");
-    const status = (await (await handleExtRunStatus(post("/api/ext/run-status", {}), r.cfg)).json()) as { status: { state: string; mode: string } };
-    expect(status.status).toMatchObject({ state: "running", mode });
+    expect(await cancel(RUN)).toBe(seen.state);
+    const status = (await (await handleExtRunStatus(post("/api/ext/run-status", {}), r.cfg)).json()) as { status: { state: string; mode: string | null } };
+    expect(status.status).toMatchObject(seen);
     expect(getRunStatus().state).toBe("running");
     cancelRun(); // only the manager's own Cancel stops it
     await settled();

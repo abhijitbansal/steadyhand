@@ -10,7 +10,7 @@ import { DocumentsPanel } from "@local/components/DocumentsPanel";
 import { JobComments } from "@local/components/JobComments";
 import { JobHistory } from "@local/components/JobHistory";
 import { RecordApplication } from "@local/components/RecordApplication";
-import { BATCH_STATUSES } from "@local/lib/batch-jobs";
+import { BATCH_STATUSES, postingState } from "@local/lib/batch-jobs";
 import { localConfig, sessionBranch } from "@local/lib/config";
 import { documentsSiteView } from "@local/lib/documents-wiring";
 import { lastPanelApprove } from "@local/lib/ext-ledger";
@@ -57,6 +57,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
       status={job.status}
       initialRun={getRunStatus()}
       availability={await availability("tailor", localConfig(), job.id)}
+      posting={postingState(job)}
       draftReady={site.draftReady}
       draftFiles={site.draftFiles}
       finalResume={finalResume(job.materials, fileStem)}

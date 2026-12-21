@@ -154,6 +154,17 @@ def _jd_is_empty(path: Path) -> bool:
     return match is not None and not text[match.end():].strip()
 
 
+def fill_posting_text(job_dir: Path, url: str, text: str, today: date) -> None:
+    """Write `text` as the job's `jd.md` in the shape a found posting has, under the tracker's own company and title, and stamp `updated`.
+    The caller has checked that no posting text is there."""
+    doc = read_job(job_dir)
+    posting = Posting(company=str(doc.meta.get("company")), title=str(doc.meta.get("title")), url=url, source="", source_id="", description=text)
+    body = _jd_text(posting, today)
+    body.encode("utf-8")  # before any write: text that cannot be written changes nothing, and neither does a job that does not validate
+    _save_job(job_dir, {**doc.meta, "updated": today}, doc.body)
+    frontmatter.write_whole(job_dir / "jd.md", body)  # half a posting would count as one, and never be fetched again
+
+
 jd_is_empty = _jd_is_empty  # public name for `jf local-data`: the one definition of "no posting text"
 
 

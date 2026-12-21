@@ -4,8 +4,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useAction } from "@local/components/ActionForms";
 import { RevealButton } from "@local/components/RevealButton";
-import { BATCH_STATUSES } from "@local/lib/batch-jobs";
-import { DRAFT_FILE_LABELS, ERROR_TEXT, MERGE_REMINDER, MOVES_TO_PURSUING_NOTE, REDRAFT_NOTE, approveConfirmFor, approveNoteFor, draftFileLabelsFor, elapsedText, generateConfirmFor, howToApproveFor } from "@local/lib/documents-copy";
+import { BATCH_STATUSES, type PostingState } from "@local/lib/batch-jobs";
+import { DRAFT_FILE_LABELS, ERROR_TEXT, MERGE_REMINDER, MOVES_TO_PURSUING_NOTE, POSTING_NOTES, REDRAFT_NOTE, approveConfirmFor, approveNoteFor, draftFileLabelsFor, elapsedText, generateConfirmFor, howToApproveFor } from "@local/lib/documents-copy";
 import { casePreviewHref, draftPdfHref } from "@local/lib/draft-links";
 import type { LinkLive } from "@local/lib/link-live";
 import type { Outcome } from "@local/lib/outcome";
@@ -24,6 +24,8 @@ export interface DocumentsViewProps {
   status: string;
   run: RunStatus;
   availability: Availability;
+  /** Set when the job has no posting text (`postingState`). */
+  posting?: PostingState;
   /** Every draft file is in the job folder. */
   draftReady: boolean;
   /** The draft files that exist in the job folder (names from `materials`; never job.md or fields.yaml). */
@@ -78,7 +80,7 @@ function RunLine({ run, jobId, elapsedSeconds, siteOn }: { run: RunStatus; jobId
   if (run.state === "running") return <RunProgress run={run} elapsedSeconds={elapsedSeconds} via={via} siteOn={siteOn} />;
   if (run.state === "queued") return <p role="status" data-testid="docs-queued">Waiting in the queue (position {run.queue_position ?? 1}).{via}</p>;
   if (run.state === "cancelled") return <p role="status">Cancelled. Nothing was published.</p>;
-  if (run.state === "failed") return <p role="alert">{(run.error && ERROR_TEXT[run.error]) || "The run did not finish."}{dollars(run.cost_usd)}</p>;
+  if (run.state === "failed") return <p role="alert">{run.refusal || (run.error && ERROR_TEXT[run.error]) || "The run did not finish."}{dollars(run.cost_usd)}</p>;
   if (run.state === "done") {
     const note = run.outcome === "ok" ? "Drafted." : "Claude finished but did not report a result; check the files.";
     return (
@@ -206,6 +208,7 @@ export function DocumentsView(props: DocumentsViewProps) {
           <button type="button" className={props.draftReady || redraft ? undefined : "lm-primary"} data-testid="docs-generate" disabled={!availability.available || props.actionBusy || busyElsewhere} onClick={props.onGenerate}>
             {redraft ? "Generate again" : "Generate resume and cover letter"}
           </button>
+          {props.posting && <p className="muted lm-hint" data-testid="docs-posting-note">{POSTING_NOTES[props.posting]}</p>}
           {scored && <p className="muted lm-hint" data-testid="docs-moves-note">{MOVES_TO_PURSUING_NOTE}</p>}
           {redraft && <p className="muted lm-hint" data-testid="docs-replace-note">{REDRAFT_NOTE}</p>}
           {!redraft && props.draftReady && <p className="muted lm-hint" data-testid="docs-replace-note">A draft is already in the job folder; generating again replaces it.</p>}
@@ -250,6 +253,8 @@ export interface DocumentsPanelProps {
   status: string;
   initialRun: RunStatus;
   availability: Availability;
+  /** Set when the job has no posting text (`postingState`). */
+  posting?: PostingState;
   draftReady: boolean;
   draftFiles: readonly string[];
   hasLink: boolean;
@@ -334,7 +339,7 @@ export function DocumentsPanel(props: DocumentsPanelProps) {
 
   return (
     <DocumentsView
-      csrf={props.csrf} jobId={props.jobId} company={props.company} status={props.status} run={run} availability={props.availability} draftReady={props.draftReady} draftFiles={props.draftFiles}
+      csrf={props.csrf} jobId={props.jobId} company={props.company} status={props.status} run={run} availability={props.availability} posting={props.posting} draftReady={props.draftReady} draftFiles={props.draftFiles}
       hasLink={props.hasLink} linkLive={linkLive} branch={props.branch} siteOn={props.siteOn} approvedViaPanel={props.approvedViaPanel} finalResume={props.finalResume} finalCover={props.finalCover} actionBusy={busy || approve.pending}
       actionOutcome={approve.outcome ?? outcome} elapsedSeconds={elapsed}
       onGenerate={() => void generate()} onCancel={() => void cancel()} onApprove={approveDocs} onCheckAgain={() => void checkAgain()}

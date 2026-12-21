@@ -1,4 +1,5 @@
 /** Fixed texts for the Documents section (owner rulings 2026-10-25). Shared so a test pins the exact wording. */
+import type { PostingState } from "./batch-jobs";
 
 export const GENERATE_CONFIRM = "Runs Claude on this job to draft the resume and cover letter. Uses your Claude usage. Takes a few minutes. Nothing is sent or published.";
 
@@ -25,6 +26,12 @@ export const APPROVE_AGAIN_NOTE_SITE_OFF = "Approving again renders the final PD
 
 /** Said beside Generate and in its confirm for a scored job: the runner moves it to pursue when the run starts (owner ruling 2026-12-01). */
 export const MOVES_TO_PURSUING_NOTE = "This job moves to Pursuing when Generate starts.";
+
+/** Said beside Generate for a job with no posting text (`postingState`): before the press, so the refusal is no surprise. */
+export const POSTING_NOTES: Readonly<Record<PostingState, string>> = {
+  fetch: "This job has no posting text yet: Generate reads it from the job board first.",
+  missing: "This job has no posting text yet. Paste the posting into its jd.md (or run /jf-find-jobs linkedin) before you press Generate.",
+};
 
 export const generateConfirmFor = (status: string): string => {
   if (status === "tailored") return GENERATE_AGAIN_CONFIRM;

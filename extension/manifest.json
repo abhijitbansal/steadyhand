@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Steadyhand Apply Panel",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Side panel for the local Steadyhand manager: shows the matched job, copies answers, fills exact matches on click and records the application.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA4LNPwul5Dekd8k89RpFur3NoylJS4B//xO/47xV875pUfs0zsELXH49EBihkbLtw9rCtkLAKBoYGMhses/7in+zyb1+/YXu+aWcITsLP182GfqzFkpvXV1RFva4bocjJOgdBedCyR03RUjuy8xUCFn502h+ESP7Q2QpDM4519TgL4eDLkCJwCnl5kZ+9ED9VEY4W5MF0HYdlKvb48lBMpqiVl7oBokSWHK5IUXBMe+RuTYCzw6bqSXpCpAyDLliB1AAXkfqolKZDfSo4UIUsPr1PWscFZuoe4uV99Tz//X7O3u0CAZk0FwcNLFlms9pyAvp36uQGsvvjCHByfJKVOwIDAQAB",
   "minimum_chrome_version": "123",

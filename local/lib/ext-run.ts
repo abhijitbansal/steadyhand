@@ -35,6 +35,7 @@ export const confirmRequired = (): Done => json({ ok: false, error: "This needs 
 /** The only fields of a run the extension may see. */
 export const extStatus = (s: RunStatus) => ({
   state: extRunState(s.state), kind: s.kind, job: s.job, mode: activeFindMode(s), started_at: s.started_at, cost_usd: s.cost_usd, outcome: s.outcome, error: s.error, via: s.via,
+  ...(s.refusal === undefined ? {} : { refusal: s.refusal }), // why a queued entry did not start: the sentence a direct start would have answered
 });
 
 export const methodGuard = (req: Request): Response | null =>
@@ -78,13 +79,13 @@ export const handleExtRun = (req: Request, cfg: LocalConfig): Promise<Response> 
     return startCapped(cfg, (hooks) => startRun(cfg, "tailor", job, "extension", {}, hooks));
   });
 
-/** POST /api/ext/run-status {}: the shared status, structured fields only. */
+/** POST /api/ext/run-status {} or {job}: the shared status, or that job's own newest run (the one the panel waits for); structured fields only. */
 export const handleExtRunStatus = (req: Request, cfg: LocalConfig): Promise<Response> =>
   serve(req, cfg, async () => {
     const wrong = methodGuard(req);
     if (wrong) return wrong;
-    actionBody(await readJsonBody(req), []);
-    return json({ ok: true, status: extStatus(extensionRunStatus()) });
+    const body = actionBody(await readJsonBody(req), ["job"]);
+    return json({ ok: true, status: extStatus(extensionRunStatus(body.job === undefined ? undefined : jobRef(body.job))) });
   });
 
 /** The find runs the panel offers Cancel for: the searches it can start. A scoring or link run belongs to the manager's own page. */

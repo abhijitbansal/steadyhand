@@ -189,6 +189,7 @@ export function outcomeText(run: RunStatus): string {
       if (run.kind === "tailor") return "Cancelled. Nothing was published.";
       return run.kind === "find-jobs" ? "Cancelled. Anything already stored stays in the list." : "Cancelled.";
     case "failed": {
+      if (run.refusal) return run.refusal;
       const words = run.kind === "doctor" ? DOCTOR_ERROR_TEXT : ERROR_TEXT;
       return (run.error !== null && words[run.error]) || GENERIC_FAILURE;
     }

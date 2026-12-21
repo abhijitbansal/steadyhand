@@ -5,7 +5,7 @@
 // server's origin gate would then answer 403. A body-less POST needs no content type.
 //
 // Every request carries the pairing token in `x-jf-pair-token`, never follows a redirect, sends no cookies, is cached
-// nowhere and aborts after 15 seconds. A non-2xx answer becomes an ApiError { status, body, kind }; a failure with no
+// nowhere and aborts after 15 seconds (Generate and Approve wait longer). A non-2xx answer becomes an ApiError { status, body, kind }; a failure with no
 // answer (server down, redirect, abort) is an ApiError with status 0 and kind "network" or "timeout". Nothing here logs.
 
 export const DEFAULT_SERVER = "http://127.0.0.1:4827";
@@ -16,6 +16,9 @@ const TOKEN_HEADER = "x-jf-pair-token";
 // Approve documents renders a PDF in Chrome on the manager. The server allows 180 s for the render plus 60 s each for validate and
 // index, and a little for the queue: the panel waits longer than all of that (safety.test.js compares it with the server's limits).
 export const APPROVE_TIMEOUT_MS = 330_000;
+// Generate answers once the run has started or is queued. Before that the manager may read the posting from the job board and move the job, and
+// each of those is a write, a validate and an index of up to 60 s (safety.test.js compares it with the server's limit).
+export const GENERATE_TIMEOUT_MS = 390_000;
 // The manager refuses a bigger file than this for the panel's Open button; the panel holds the same line.
 export const MAX_VIEW_BYTES = 2 * 1024 * 1024;
 // A draft or a note is text: whatever type the server sent, the tab shows it as plain text, so nothing in it can run.
@@ -163,8 +166,9 @@ export function createClient(base, token, fetchImpl = (...args) => fetch(...args
      * Generate, Cancel and Approve documents (owner override 2026-10-25). The server refuses a run or an approval without
      * `confirm: true`; the panel sends it only after its own two-step confirmation (docs-actions.js).
      */
-    runStart: (job) => post("/api/ext/run", { job, confirm: true }),
-    runStatus: () => post("/api/ext/run-status", {}),
+    runStart: (job) => json("/api/ext/run", { method: "POST", body: { job, confirm: true }, timeoutMs: GENERATE_TIMEOUT_MS }),
+    /** With a job: how that job's own newest run stands, whatever else has started since. */
+    runStatus: (job) => post("/api/ext/run-status", job ? { job } : {}),
     runCancel: (job) => post("/api/ext/run-cancel", { job }),
     approve: (job) => json("/api/ext/approve", { method: "POST", body: { job, confirm: true }, timeoutMs: APPROVE_TIMEOUT_MS }),
     /**

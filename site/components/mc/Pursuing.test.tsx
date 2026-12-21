@@ -26,8 +26,15 @@ describe("pursuingReason", () => {
     const [t1, p1] = cards;
     expect(pursuingReason(p1)).toBe("Needs documents");
     expect(pursuingReason(t1)).toBe("Docs ready, apply next");
-    expect(pursuingReason(p1, new Set(["p1"]))).toBe("Drafting documents");
-    expect(pursuingReason(p1, new Set(["other"]))).toBe("Needs documents");
+    expect(pursuingReason(p1, { drafting: new Set(["p1"]) })).toBe("Drafting documents");
+    expect(pursuingReason(p1, { drafting: new Set(["other"]) })).toBe("Needs documents");
+  });
+
+  it("says Draft ready for a pursue job whose draft is complete, unless it is being drafted again; a tailored job stays Docs ready", () => {
+    const [t1, p1] = cards;
+    expect(pursuingReason(p1, { drafted: new Set(["p1"]) })).toBe("Draft ready, review and approve");
+    expect(pursuingReason(p1, { drafted: new Set(["p1"]), drafting: new Set(["p1"]) })).toBe("Drafting documents");
+    expect(pursuingReason(t1, { drafted: new Set(["t1"]) })).toBe("Docs ready, apply next");
   });
 });
 
@@ -39,7 +46,7 @@ describe("the server and client split", () => {
   it("Pursuing is not a client component, and only the filter is; the filter takes data props only", () => {
     expect(read("Pursuing.tsx")).not.toMatch(/^\s*["']use client["']/);
     expect(read("PursuingFilter.tsx")).toMatch(/^\s*["']use client["']/);
-    expect(read("Pursuing.tsx")).toMatch(/<PursuingFilter items=\{items\} \/>/);
+    expect(read("Pursuing.tsx")).toMatch(/<PursuingFilter items=\{items\} showDrafts=\{[^}]*\} \/>/);
   });
 });
 
@@ -59,6 +66,15 @@ describe("Pursuing", () => {
     expect(html).toContain(">Docs ready, apply next<");
   });
 
+  it("with the drafts known there is a Draft ready chip; without them (the hosted page) there is none, because it could only say zero", () => {
+    const html = render({ documents: { drafted: new Set(["p1"]) } });
+    expect(html).toMatch(/>Needs documents <span class="count">1<\/span>/);
+    expect(html).toMatch(/>Draft ready <span class="count">1<\/span>/);
+    expect(html).toMatch(/>Docs ready <span class="count">1<\/span>/);
+    expect(render()).not.toContain("Draft ready");
+    expect(render({ documents: { drafting: new Set(["p1"]) } })).not.toContain("Draft ready");
+  });
+
   it("an empty list shows the empty line and zero counts without throwing", () => {
     const html = render({ cards: [] });
     expect(html).toContain("Nothing is being pursued yet.");
@@ -67,13 +83,13 @@ describe("Pursuing", () => {
   });
 
   it("a card in drafting shows Drafting documents; without the prop it does not", () => {
-    expect(render({ drafting: new Set(["p1"]) })).toContain(">Drafting documents<");
+    expect(render({ documents: { drafting: new Set(["p1"]) } })).toContain(">Drafting documents<");
     expect(render()).not.toContain("Drafting documents");
   });
 
   it("an overdue reminder keeps winning the chip, and the card says it is also in Needs action now", () => {
     const late = toCard(job("late", { next_action_due: "2026-10-15" }), TODAY);
-    const html = render({ cards: [late], drafting: new Set(["late"]) });
+    const html = render({ cards: [late], documents: { drafting: new Set(["late"]) } });
     expect(html).toContain(">overdue 6d<");
     expect(html).not.toContain(">Drafting documents<");
     expect(html).toContain("Also listed in Needs action now");

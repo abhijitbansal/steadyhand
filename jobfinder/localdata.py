@@ -18,7 +18,7 @@ from pathlib import Path
 
 import yaml
 
-from . import apply_record, archetypes, bank, export, frontmatter, guard, history, linktokens, model, owner, private_answers, search_scope, stages, store, tailor_guard, validate
+from . import apply_record, archetypes, bank, export, fetch_posting, frontmatter, guard, history, linktokens, model, owner, private_answers, search_scope, stages, store, tailor_guard, validate
 from .frontmatter import SKIPPABLE
 
 WITHHELD = "[withheld]"
@@ -250,8 +250,9 @@ def _history(meta: dict) -> list[dict]:
     return [{**row, "index": i, "can_undo": history.can_undo(meta, i)} for i, row in export.history_rows(meta.get("history"))]
 
 
-def _job(job_dir: Path, meta: dict, config: guard.GuardConfig | None, comp_keys: frozenset[str], link_token: str | None) -> dict:
+def _job(job_dir: Path, meta: dict, config: guard.GuardConfig | None, comp_keys: frozenset[str], link_token: str | None, companies: list) -> dict:
     fields_doc = _fields_doc(job_dir)
+    jd_empty = store.jd_is_empty(job_dir / "jd.md")
     messages = _messages(job_dir)
     return {
         **_clean_next_action({key: _jsonable(meta.get(key)) for key in JOB_PLAIN_KEYS}),
@@ -268,7 +269,9 @@ def _job(job_dir: Path, meta: dict, config: guard.GuardConfig | None, comp_keys:
         "timeline": _timeline(job_dir, meta, fields_doc, messages),
         "history": _history(meta),
         # A boolean only (the posting text never travels): the runner refuses a tailor run for a job with no posting text.
-        "jd_empty": store.jd_is_empty(job_dir / "jd.md"),
+        "jd_empty": jd_empty,
+        # Whether `jf fetch-posting` has a board link to try for it (worked out from the job's links alone, no request made).
+        "jd_fetchable": jd_empty and fetch_posting.is_fetchable(meta, companies),
     }
 
 
@@ -364,6 +367,7 @@ def build(root: Path, generated_at: str, the_bank: bank.Bank | None = None) -> d
     comp_keys = frozenset(e.key for e in entries.entries if e.comp)
     site = linktokens.site_url(root)
     tokens = linktokens.active_company_tokens(root) if site is not None else {}  # site off: a left-over link is no link; the manager gates on site_on
+    companies = fetch_posting.load_companies(root)
     candidate_runs, candidates_unreadable = _candidates(root)
     ignore_list, ignored_unreadable = _ignored(root)
     bundle = {
@@ -381,7 +385,7 @@ def build(root: Path, generated_at: str, the_bank: bank.Bank | None = None) -> d
         "site_on": site is not None,
         # Whose workspace this is: the manager builds the upload gate's file names from the stem (local/lib/upload-gate.ts).
         "owner": _owner(root),
-        "jobs": [_job(path, doc.meta, config, comp_keys, tokens.get(doc.meta.get("id"))) for path, doc in store.load_jobs(root)],
+        "jobs": [_job(path, doc.meta, config, comp_keys, tokens.get(doc.meta.get("id")), companies) for path, doc in store.load_jobs(root)],
         "contacts": _contacts(root),
         "bank": bank_rows(entries),
         "candidates": candidate_runs,

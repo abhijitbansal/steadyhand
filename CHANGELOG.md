@@ -2,6 +2,28 @@
 
 All notable changes to Steadyhand are listed here, newest first. `/jf-update` merges new versions into your private copy; read this file first to see what changed. Your own data (`profile/`, `tracker/`, `research/`) is never touched by an update.
 
+## 0.2.0 (beta), 2026-12-21: missing postings, drafts to review, parallel link searches
+
+### Added
+
+- **`jf fetch-posting <job>`** fills an empty `jd.md` from the job's own Greenhouse, Lever or Ashby link. It is free, uses no Claude and never replaces text that is there. **Generate** runs it by itself for a job with no posting text. This is a new network call: `docs/privacy.md` says what it sends.
+- **Draft ready.** The local dashboard's Pursuing section shows which drafts are complete and wait for your review, ordered between Docs ready and Needs documents.
+- **`jf --version`**, a "What's new" section in the README, and a test that keeps the version the same everywhere.
+
+### Changed
+
+- **Find application link** runs beside your drafts and beside other link searches, up to four runs in all and one per job. Before, one link search held up every other run.
+- **The batch picker** marks jobs that have no posting text before you press. One the run can fetch says so; one it cannot is left out, with the reason. A refused job is now announced as an alert.
+- **A queued draft that cannot start** says why, not only that Claude could not be started.
+- **The extension panel** says when the manager is still getting a job ready, waits long enough for a posting to be read, and gives the reason when a waiting draft could not start.
+- **`jf validate` is faster**: it reads the fact sheet once. On a made-up tracker of 150 jobs it went from 12.9 to 1.0 seconds.
+
+### Fixed
+
+- A Check email run could start while a queued job was being moved to Pursuing, and then report that move as its own finding.
+- A test of the run guard could time out on a busy machine.
+- The user guide now says what to do when `pytest` in your copy flags a company whose name is an ordinary word (`profile/gate-common-words.txt`).
+
 ## 0.1.0 (beta), 2026-12-20: first public release
 
 Steadyhand is a local-first job search you run with Claude Code. You decide at every gate; it does the paperwork.

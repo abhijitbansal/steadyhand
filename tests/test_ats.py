@@ -1,4 +1,5 @@
 import json
+import time
 from pathlib import Path
 
 import pytest
@@ -139,6 +140,13 @@ def test_ashby_remote_respects_location(location, expected):
     data = {"jobs": [{"id": "r", "title": "VP Engineering", "location": location, "isRemote": True,
                       "workplaceType": "Remote", "jobUrl": "https://x"}]}
     assert ats.parse_ashby(Company("A", "a", 1, "ashby", "a"), data)[0].remote == expected
+
+
+@pytest.mark.parametrize("junk", [" " * 1_000_000, "<" * 1_000_000, "<" + " " * 1_000_000, "<li" * 300_000, "\n \t" * 300_000])
+def test_html_to_text_stays_quick_on_hostile_text(junk):
+    started = time.perf_counter()
+    ats.html_to_text(f"a{junk}b")
+    assert time.perf_counter() - started < 5  # quadratic patterns took 30 s for 180,000 spaces
 
 
 def test_html_to_text_block_tags_become_newlines():

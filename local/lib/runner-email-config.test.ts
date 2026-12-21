@@ -345,7 +345,7 @@ describe("the Bash rules, the command file and the Python hook agree", () => {
       ENUMS.statuses.filter((target) => !emailStatusTargets(next).includes(target)).map((target) => ({ status, target, command: `uv run jf set-status ${JOB} ${target}`, env: emailEnv(emailStatusTargets(next)) })));
     const verdicts = hookVerdicts(cases);
     cases.forEach((c, i) => expect(verdicts[i], `${c.status} -> ${c.target}`).not.toBeNull());
-  });
+  }, 30_000); // as above: the hook asks git on every call
 
   it("every shell line of the command file is one the rules allow and the hook accepts (the command is walked, placeholders filled)", () => {
     const spans = [...command.matchAll(/`(uv run jf [^`]+)`/g)].map((m) => m[1]);

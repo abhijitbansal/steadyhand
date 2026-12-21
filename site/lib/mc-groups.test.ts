@@ -98,6 +98,20 @@ describe("groupJobs", () => {
     expect(g.pipeline).toEqual([]);
   });
 
+  it("a pursue job with a finished draft comes between Docs ready and Needs documents; one that is being drafted again does not", () => {
+    const jobs = [
+      job("needs-high", { status: "pursue", score: 99 }), job("drafted", { status: "pursue", score: 50 }), job("redrafting", { status: "pursue", score: 40 }), job("ready", { status: "tailored", score: 10 }),
+    ].map((j) => ({ ...j, applied_on: null, next_action_due: null }));
+    const order = (documents?: Parameters<typeof groupJobs>[2]) => groupJobs(jobs, TODAY, documents).pursuing.map((c) => c.id);
+    expect(order({ drafted: new Set(["drafted", "redrafting"]), drafting: new Set(["redrafting"]) })).toEqual(["ready", "drafted", "needs-high", "redrafting"]);
+    expect(order()).toEqual(["ready", "needs-high", "drafted", "redrafting"]);
+  });
+
+  it("an overdue reminder still comes before every stage", () => {
+    const jobs = [job("late", { status: "pursue", score: 1, applied_on: null, next_action_due: "2026-10-15" }), job("drafted", { status: "pursue", score: 90, applied_on: null, next_action_due: null })];
+    expect(groupJobs(jobs, TODAY, { drafted: new Set(["drafted"]) }).pursuing.map((c) => c.id)).toEqual(["late", "drafted"]);
+  });
+
   it("a pursuing job with an overdue reminder is in Needs action and in Pursuing", () => {
     const g = groupJobs([job("p", { status: "pursue", next_action_due: "2026-10-15" })], TODAY);
     expect(g.needsAction.map((c) => c.id)).toEqual(["p"]);

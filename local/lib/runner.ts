@@ -12,7 +12,7 @@
  */
 import { localConfig } from "./config";
 import { KILL_GRACE_MS } from "./runner-config";
-import { drainLane, drainQueue, REINDEXING } from "./runner-core";
+import { drainLane, drainQueue, TRACKER_BUSY } from "./runner-core";
 import { clearPlanFolder, dropLaneQueues, formPlanInFlight, laneDropped, rememberLane, runningEntry, waitingEntry } from "./runner-lanes";
 import { EARLIER_RUN, earlierRun, runCleanups, signalGroup, terminate } from "./runner-pidfile";
 import { removeFile } from "./runner-process";
@@ -53,7 +53,8 @@ export function resetRunnerForTests(): void {
   state.indexChain = Promise.resolve();
   state.pendingChains = new Set();
   state.reindexDue = false;
-  state.reindexing = 0;
+  state.ownWrites = 0;
+  state.readying = new Set();
   state.runs = new Map();
   state.statuses = new Map();
   state.finished = [];
@@ -85,7 +86,7 @@ export type WriteGate = { ok: true; end: () => void } | { ok: false; message: st
 export function beginWrite(): WriteGate {
   // A doctor run writes nothing under the tracker (one Gmail search, one result file in the runs folder), so it does not hold a write back. Every other kind does.
   const working = [...state.runs.values()].find((run) => run.kind !== "doctor");
-  const busy = (working ? workingOn(working) : null) ?? (state.reindexing > 0 ? REINDEXING : null) ?? earlierRunMessage();
+  const busy = (working ? workingOn(working) : null) ?? (state.ownWrites > 0 ? TRACKER_BUSY : null) ?? earlierRunMessage();
   if (busy) return { ok: false, message: busy };
   state.pendingWrites += 1;
   let ended = false;

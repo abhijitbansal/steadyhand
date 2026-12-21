@@ -251,6 +251,22 @@ describe("Generate from the panel", () => {
     expect(primaries(env)).toEqual(["approve-docs"]);
   });
 
+  it("a queued run that never started shows the manager's own reason, not that Claude could not be started", async () => {
+    const reason = "This job has no posting text, and it could not be read from the job board.";
+    const { env } = setup(ODE, {
+      extra: {
+        "POST /api/ext/run": () => json({ ok: true, status: RUNNING }, 202),
+        "POST /api/ext/run-status": () => json({ ok: true, status: { ...RUNNING, state: "failed", error: "could-not-start", refusal: reason } }),
+      },
+    });
+    await env.mount();
+    click(env.q("button[data-action=generate-docs]"));
+    click(env.q("button[data-action=confirm-generate]"));
+    await vi.waitFor(() => expect(env.q("[data-role=run-progress]")).not.toBeNull());
+    await env.polls.find((p) => p.ms === 3000).fn();
+    await vi.waitFor(() => expect(env.q("[data-role=docs-error]")?.textContent).toContain(reason));
+  });
+
   it("Cancel posts the job to /api/ext/run-cancel", async () => {
     const { env } = setup(ODE, {
       extra: {

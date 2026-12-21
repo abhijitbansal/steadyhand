@@ -24,11 +24,11 @@ const refusal = (line: string | undefined): string => {
 export async function ensurePosting(job: string, found: PostingFlags, via: RunVia): Promise<string | null> {
   if (!needsPosting(found)) return null;
   try {
-    const done = await runJfWrite(["fetch-posting", job], via === "extension" ? "panel" : "manager");
-    if (done.ok || done.indexFailed) return null; // the text landed; a failed index is rerun by the manager when the last run ends
+    const done = await runJfWrite(["fetch-posting", job], via === "extension" ? "panel" : "manager").catch(() => null); // null: `jf` was stopped or did not run
+    if (done?.ok || done?.indexFailed) return null; // the text landed; a failed index is rerun by the manager when the last run ends
     resetDataCache();
     const now = (await getData()).jobs.find((j) => j.id === job);
-    return now !== undefined && !now.jd_empty ? null : refusal(done.lines[0]);
+    return now !== undefined && !now.jd_empty ? null : refusal(done?.lines[0]);
   } catch {
     return refusal(undefined);
   }

@@ -100,7 +100,7 @@ function endRun(run: ActiveRun, status: RunStatus): void {
   reindexWhenIdle();
 }
 
-export const REINDEXING = "The tracker index is being updated; try again in a moment.";
+export const TRACKER_BUSY = "The tracker is being updated; try again in a moment.";
 
 /**
  * Parallel tailor runs each end with `jf index`, and one of them may write the index before another's `job.md` is final, so once no run is
@@ -409,8 +409,13 @@ async function enqueueTailor(cfg: LocalConfig, job: string, via: RunVia, hooks: 
   if (!again.wait) return { ok: false, code: 409, error: again.message };
   if (state.queue.length >= MAX_QUEUE) return full();
   if ((found.status === "scored" || needsPosting(found)) && onlySharedRuns(job)) {
+    const { readying } = state;
     const finished = beginOwnWrite();
-    const problem = await readyJob(job, found, via).finally(finished);
+    readying.add(job);
+    const problem = await readyJob(job, found, via).finally(() => {
+      readying.delete(job);
+      finished();
+    });
     if (problem !== null) return { ok: false, code: 422, error: problem };
     again = startRefusal("tailor", job); // the write took time: a slot may have freed, or a second request for the job may have got in
     if (again === null) return startRunAs(cfg, "tailor", job, via, {}, undefined, hooks);

@@ -11,6 +11,7 @@ from __future__ import annotations
 import re
 import sys
 import time
+import unicodedata
 import urllib.request
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
@@ -32,8 +33,11 @@ API = {
 }
 GREENHOUSE_HOSTS = frozenset({"boards.greenhouse.io", "job-boards.greenhouse.io"})
 TIMEOUT_SECONDS = 10
-DEADLINE_SECONDS = 20  # no further board is asked after this; the manager waits for the whole command
+ANSWER_SECONDS = 10  # for one whole answer: TIMEOUT_SECONDS is per read, so a board that sends a byte now and then would never trip it
+DEADLINE_SECONDS = 15  # no further board is asked after this; the manager stops the whole command after 60
 MAX_BYTES = 32 * 1024 * 1024  # a large Ashby board is a few megabytes
+CHUNK_BYTES = 64 * 1024
+MAX_TEXT_CHARS = 20_000  # what a found posting may hold (candidates_schema.MAX_DESCRIPTION; a test keeps them equal)
 MAX_GUESSES = 3
 COMPANIES = Path("research") / "companies.yaml"
 
@@ -41,6 +45,7 @@ _GREENHOUSE_ID = re.compile(r"[0-9]{1,20}")
 _UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 _BOARD = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ._-]{0,99}")
 _LEGAL_SUFFIX = re.compile(r"\b(inc|llc|ltd|corp|co)\b\.?", re.IGNORECASE)
+_LATIN_ACCENT = re.compile("[\u0300-\u036f]")
 _SHAPE_ERRORS = (KeyError, TypeError, AttributeError, ValueError)
 
 ALREADY = "the job already has posting text"
@@ -83,7 +88,7 @@ def get_json(url: str):
 
 
 class _Capped:
-    """A response that refuses to hand over more than MAX_BYTES."""
+    """A response that refuses to hand over more than MAX_BYTES, or to take longer than ANSWER_SECONDS over it."""
 
     def __init__(self, response):
         self._response = response
@@ -96,14 +101,25 @@ class _Capped:
         return False
 
     def read(self) -> bytes:
-        body = self._response.read(MAX_BYTES + 1)
-        if len(body) > MAX_BYTES:
-            raise ValueError("the answer is too large")
-        return body
+        started, chunks, size = _now(), [], 0
+        while chunk := self._response.read1(CHUNK_BYTES):  # read1 returns what one read brings; read would wait for the whole chunk
+            chunks.append(chunk)
+            size += len(chunk)
+            if size > MAX_BYTES:
+                raise ValueError("the answer is too large")
+            if _now() - started > ANSWER_SECONDS:
+                raise ValueError("the answer took too long")
+        return b"".join(chunks)
 
 
 def _company_key(name) -> str:
-    return slugify(_LEGAL_SUFFIX.sub("", str(name or "")), max_len=60)
+    """A company name for comparing, in any script: no legal suffix, case, Latin accent or punctuation. Empty when nothing is left, and an empty key matches nothing."""
+    bare = unicodedata.normalize("NFKD", _LEGAL_SUFFIX.sub("", str(name or "")).casefold())
+    return re.sub(r"[\W_]+", "-", _LATIN_ACCENT.sub("", bare)).strip("-")
+
+
+def _same_company(one, other) -> bool:
+    return _company_key(one) != "" and _company_key(one) == _company_key(other)
 
 
 def _host(url) -> str:
@@ -143,7 +159,7 @@ def _known_boards(meta: dict, companies: list[ats.Company], job_id: str) -> list
     """Greenhouse boards on record for this job: the one its own source id names, then the watch list's for the same company."""
     named = [str(s).split(":") for s in meta.get("source_ids") or []]
     boards = [parts[1] for parts in named if len(parts) == 3 and parts[0] == "greenhouse" and parts[2] == job_id]
-    boards += [c.token for c in companies if c.ats == "greenhouse" and c.token and _company_key(c.name) == _company_key(meta.get("company"))]
+    boards += [c.token for c in companies if c.ats == "greenhouse" and c.token and _same_company(c.name, meta.get("company"))]
     return [b for b in dict.fromkeys(boards) if _BOARD.fullmatch(b)]
 
 
@@ -188,6 +204,12 @@ def is_fetchable(meta: dict, companies: list[ats.Company]) -> bool:
     return bool(refs_for(meta, companies))
 
 
+def _clean(text: str) -> str:
+    """Text from the web as a tailor run may read it: characters that cannot be seen (bidi overrides, zero width, NUL, escapes, lone surrogates) dropped, and cut at MAX_TEXT_CHARS."""
+    lines = text.replace("\r\n", "\n").replace("\r", "\n")
+    return "".join(ch for ch in lines if ch in "\n\t" or unicodedata.category(ch) not in ("Cc", "Cf", "Cs"))[:MAX_TEXT_CHARS].strip()
+
+
 def _lever_text(job: dict) -> str:
     """Lever keeps the duties and requirements in `lists` and the closing text in `additionalPlain`, outside `descriptionPlain`."""
     parts = [str(job.get("descriptionPlain") or "")]
@@ -204,7 +226,7 @@ def _text_of(ref: Ref, answer, meta: dict) -> str:
         job = next((j for j in answer["jobs"] if str(j.get("id")).lower() == ref.id), None)
     if not isinstance(job, dict) or str(job.get("id")).lower() != ref.id:
         raise ValueError(NOT_THIS_JOB)
-    if ref.guessed and _company_key(job.get("company_name")) != _company_key(meta.get("company")) and _host(job.get("absolute_url")) != _host(ref.url):
+    if ref.guessed and not _same_company(job.get("company_name"), meta.get("company")) and _host(job.get("absolute_url")) != _host(ref.url):
         raise ValueError(NOT_THIS_JOB)
     if ref.vendor == "greenhouse":
         return ats.html_to_text(str(job.get("content") or ""))
@@ -223,7 +245,7 @@ def _first_answer(refs: list[Ref], meta: dict, fetch: Callable) -> Iterator[tupl
             yield ref, "", NOT_FOUND
             continue
         try:
-            text = _text_of(ref, answer, meta)
+            text = _clean(_text_of(ref, answer, meta))
         except _SHAPE_ERRORS:
             yield ref, "", NOT_THIS_JOB
             continue

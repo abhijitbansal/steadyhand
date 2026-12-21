@@ -9,7 +9,7 @@ import { resetDataCache } from "./data";
 import { DRAFT_COMPLETE } from "./documents-copy";
 import { EXT_RUN_LEDGER, dayKey } from "./ext-ledger";
 import { handleJobs } from "./ext";
-import { handleExtApprove, handleExtRun, handleExtRunCancel, handleExtRunStatus } from "./ext-run";
+import { extStatus, handleExtApprove, handleExtRun, handleExtRunCancel, handleExtRunStatus } from "./ext-run";
 import { setJfRunner } from "./jf";
 import { BASE, EXT_ORIGIN, ctx, drafted, fakeJf, headers, post, useExtRunRig } from "./ext-run-support";
 import { cancelRun, getRunStatus, runLogDir, startRun } from "./runner";
@@ -323,6 +323,12 @@ describe("with several tailor runs active, the extension still sees one", () => 
 });
 
 describe("POST /api/ext/run-status", () => {
+  it("says why a queued run never started, when there is a reason", () => {
+    const status = { ...getRunStatus(), state: "failed" as const, kind: "tailor" as const, error: "could-not-start" as const };
+    expect(extStatus({ ...status, refusal: "This job has no posting text." })).toMatchObject({ error: "could-not-start", refusal: "This job has no posting text." });
+    expect(extStatus(status)).not.toHaveProperty("refusal");
+  });
+
   it("returns only the structured status, never tail text, a path, a token, the repository path or a figure from the run's output", async () => {
     r.configure({ stdout: resultJson({ result: `Salary 250000 for token abcdefghijklmnopqrstuvwxyz0123456789 in ${r.cfg.repo}\nTAILOR_RESULT: ok` }) });
     await handleExtRun(post("/api/ext/run", { job: JOB, confirm: true }), r.cfg);

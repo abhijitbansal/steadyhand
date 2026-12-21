@@ -159,8 +159,8 @@ def fill_posting_text(job_dir: Path, url: str, text: str, today: date) -> None:
     The caller has checked that no posting text is there."""
     doc = read_job(job_dir)
     posting = Posting(company=str(doc.meta.get("company")), title=str(doc.meta.get("title")), url=url, source="", source_id="", description=text)
+    (job_dir / "jd.md").write_bytes(_jd_text(posting, today).encode("utf-8"))  # first, and encoded before the file is opened: text that cannot be written changes nothing
     _save_job(job_dir, {**doc.meta, "updated": today}, doc.body)
-    (job_dir / "jd.md").write_text(_jd_text(posting, today), encoding="utf-8")
 
 
 jd_is_empty = _jd_is_empty  # public name for `jf local-data`: the one definition of "no posting text"

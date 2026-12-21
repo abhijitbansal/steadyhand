@@ -86,6 +86,7 @@ export function startRefusal(kind: RunKind, job: string, ahead = false, linkJob?
   const same = runs.find((run) => trackedJob(run) === job);
   if (same) return { message: workingOn(same), wait: same.kind !== "tailor" }; // a link run about the job ends by itself; a second draft of it is refused
   if (!ahead && state.queue.some((entry) => entry.job === job)) return { message: `${job} is already waiting in the queue.`, wait: false };
+  if (!ahead && state.readying.has(job)) return { message: `${job} is already being made ready.`, wait: false };
   if (isFull(runs, "tailor")) return { message: FULL(runs.length), wait: true };
   if (!ahead && state.queue.length > 0) return { message: QUEUE_AHEAD, wait: true };
   // The runner's own write (its `jf index`, or readying a job before it is queued) passes by itself, so a request that meets it waits; a manager write is the owner's, so that stays a refusal.

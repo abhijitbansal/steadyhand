@@ -466,4 +466,16 @@ describe("the runner's own write before a job is queued holds the tracker", () =
     expect(await pending).toMatchObject({ ok: true });
     await waitFor(() => existsSync(pidFileOf(jobId(5))));
   });
+
+  it("a second Generate for the job that is being made ready is refused, and the first keeps its place in the queue", async () => {
+    await threeDrafts();
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    beforeMove = () => held;
+    const first = startRun(r.cfg, "tailor", jobId(4), "manager");
+    await waitFor(() => moves().length === 1);
+    expect(await startRun(r.cfg, "tailor", jobId(4), "manager")).toMatchObject({ ok: false, code: 409, error: `${jobId(4)} is already being made ready.` });
+    release();
+    expect(await first).toMatchObject({ ok: true, status: { state: "queued", job: jobId(4) } });
+  });
 });

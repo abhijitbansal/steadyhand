@@ -231,6 +231,8 @@ export interface RunnerState {
   reindexDue: boolean;
   /** Tracker writes of the runner's own that have not finished (its `jf index` after the last run; a job made ready before it is queued): each also counts in `pendingWrites`, and `beginWrite` refuses while any is running. */
   ownWrites: number;
+  /** Jobs being made ready before they are queued (posting text, the move): a second request for one of them is refused, not queued beside the first. */
+  readying: Set<string>;
   /** `timeoutMs` null: each kind's own limit (`timeoutFor`); a test sets one number for every kind. */
   timings: { timeoutMs: number | null; graceMs: number };
   branchProbe: BranchProbe | null;
@@ -252,7 +254,7 @@ export interface RunnerState {
 }
 
 export const state = sharedState<RunnerState>("runner", () => ({
-  autoScore: true, autoLinks: true, runs: new Map(), statuses: new Map(), finished: [], pidFile: null, queue: [], draining: false, retryTimer: null, pendingChains: new Set(), indexChain: Promise.resolve(), reindexDue: false, ownWrites: 0, timings: { timeoutMs: null, graceMs: KILL_GRACE_MS }, branchProbe: null, claudeBin: undefined, hooked: false, pendingWrites: 0, startCleaned: false, availCache: new Map(), clock: null,
+  autoScore: true, autoLinks: true, runs: new Map(), statuses: new Map(), finished: [], pidFile: null, queue: [], draining: false, retryTimer: null, pendingChains: new Set(), indexChain: Promise.resolve(), reindexDue: false, ownWrites: 0, readying: new Set(), timings: { timeoutMs: null, graceMs: KILL_GRACE_MS }, branchProbe: null, claudeBin: undefined, hooked: false, pendingWrites: 0, startCleaned: false, availCache: new Map(), clock: null,
   lanes: { answer: newLane(), "form-plan": newLane() },
 }));
 

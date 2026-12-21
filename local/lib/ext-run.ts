@@ -35,6 +35,7 @@ export const confirmRequired = (): Done => json({ ok: false, error: "This needs 
 /** The only fields of a run the extension may see. */
 export const extStatus = (s: RunStatus) => ({
   state: extRunState(s.state), kind: s.kind, job: s.job, mode: activeFindMode(s), started_at: s.started_at, cost_usd: s.cost_usd, outcome: s.outcome, error: s.error, via: s.via,
+  ...(s.refusal === undefined ? {} : { refusal: s.refusal }), // why a queued entry did not start: the sentence a direct start would have answered
 });
 
 export const methodGuard = (req: Request): Response | null =>

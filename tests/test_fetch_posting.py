@@ -1,12 +1,16 @@
 """`jf fetch-posting`: fill a job's empty jd.md from its own link, through three fixed public APIs. No agent, no browser, never an overwrite."""
+import contextlib
 import io
 import re
+import threading
+import time
 from datetime import date
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 import yaml
 
-from jobfinder import cli, fetch_posting, init_workspace, localdata, store
+from jobfinder import candidates_schema, cli, fetch_posting, init_workspace, localdata, store
 from jobfinder.sources import ats
 
 TODAY = date(2026, 12, 1)
@@ -175,9 +179,81 @@ def test_an_answer_that_is_too_large_is_refused(monkeypatch):
         fetch_posting.get_json("https://boards-api.greenhouse.io/v1/boards/x/jobs/1")
 
 
-def test_a_redirect_is_not_followed():
-    handler = next(h for h in fetch_posting._open.__self__.handlers if type(h).__name__ == "_NoRedirect")
-    assert handler.redirect_request(None, None, 302, "", {}, "http://127.0.0.1/") is None
+@pytest.fixture
+def board():
+    """A job board on this machine: `/moved` redirects to `/target`, `/slow` sends its answer a byte at a time. Records the paths asked for."""
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            server.asked.append(self.path)
+            self.send_response(302 if self.path == "/moved" else 200)
+            if self.path == "/moved":
+                self.send_header("Location", "/target")
+            self.end_headers()
+            if self.path == "/slow":
+                with contextlib.suppress(OSError):
+                    for _ in range(200):
+                        self.wfile.write(b" ")
+                        time.sleep(0.02)
+            self.wfile.write(b"{}")
+
+        def log_message(self, *_args):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    server.asked = []
+    server.url = f"http://127.0.0.1:{server.server_address[1]}"
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield server
+    server.shutdown()
+    server.server_close()
+
+
+def test_a_redirect_is_not_followed(board):
+    assert fetch_posting.get_json(f"{board.url}/target") == {}
+    with pytest.raises(ats.FetchError, match="302"):
+        fetch_posting.get_json(f"{board.url}/moved")
+    assert board.asked == ["/target", "/moved"]
+
+
+def test_a_board_that_drips_its_answer_is_cut_off(board, monkeypatch):
+    # The socket timeout is per read, so a byte now and then would hold the manager's tracker for as long as the board likes.
+    monkeypatch.setattr(fetch_posting, "ANSWER_SECONDS", 0.2)
+    with pytest.raises(ats.FetchError, match="too long"):
+        fetch_posting.get_json(f"{board.url}/slow")
+
+
+@pytest.mark.parametrize("answer", [{"company_name": None}, {"company_name": "別の会社"}, {"company_name": "Inc."}])
+def test_a_company_name_without_latin_letters_is_still_compared(ws, answer):
+    job_dir = add(ws, company="楽天", apply_url="https://careers.other.com/x?gh_jid=123")
+    away = greenhouse(absolute_url="https://elsewhere.example/1", **answer)
+    result = fetch_posting.fetch_posting(ws, job_dir.name, TODAY, fetch=web({GH.format("other", 123): away}))
+    assert (result.written, result.reason) == (False, fetch_posting.NOT_THIS_JOB)
+    assert fetch_posting.fetch_posting(ws, job_dir.name, TODAY, fetch=web({GH.format("other", 123): {**away, "company_name": "楽天 Inc."}})).written
+
+
+def test_the_watch_list_names_a_board_only_for_the_same_company():
+    listed = [ats.Company(name="株式会社メルカリ", slug="x", tier=1, ats="greenhouse", token="mercari")]
+    refs = fetch_posting.refs_for({"company": "楽天", "apply_url": "https://careers.other.com/x?gh_jid=123"}, listed)
+    assert refs and all(ref.guessed and ref.board != "mercari" for ref in refs)
+
+
+def test_the_fetched_text_loses_what_cannot_be_seen_and_is_cut_at_the_posting_limit(ws):
+    job_dir = add(ws, apply_url="https://boards.greenhouse.io/exampleco/jobs/123")
+    hidden = "Lead\u202e the\x00 \x1b[31mgroup\ud800\u200b.\n" + "a" * 30_000
+    assert fetch_posting.fetch_posting(ws, job_dir.name, TODAY, fetch=web({GH.format("exampleco", 123): greenhouse(content=hidden)})).written
+    text = (job_dir / "jd.md").read_text(encoding="utf-8")
+    assert "Lead the [31mgroup." in text
+    assert 19_000 < text.count("a") < 20_100
+    assert fetch_posting.MAX_TEXT_CHARS == candidates_schema.MAX_DESCRIPTION
+
+
+def test_a_write_that_fails_changes_nothing_else_of_the_job(ws, monkeypatch):
+    job_dir = add(ws, apply_url="https://boards.greenhouse.io/exampleco/jobs/123")
+    before = (job_dir / "job.md").read_bytes()
+    monkeypatch.setattr(store, "_jd_text", lambda *_: "\ud800")
+    with pytest.raises(UnicodeEncodeError):
+        fetch_posting.fetch_posting(ws, job_dir.name, date(2026, 12, 5), fetch=web({GH.format("exampleco", 123): greenhouse()}))
+    assert (job_dir / "job.md").read_bytes() == before
 
 
 def test_the_command_says_what_it_did_and_its_exit_code(ws, monkeypatch, capsys):

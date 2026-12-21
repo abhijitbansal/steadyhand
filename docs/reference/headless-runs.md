@@ -31,6 +31,7 @@ Changes to the following need code-owner review: `local/lib/runner-config.ts` an
 `local/lib/runner-config-*.ts`; `local/lib/runner.ts` and the modules it was split into (`local/lib/runner-core.ts`,
 `runner-lanes.ts`, `runner-state.ts`, `runner-start-rules.ts`, `runner-run-io.ts`, `runner-availability.ts`,
 `runner-pidfile.ts` and `runner-status.ts`); `local/lib/runner-pursuing.ts` (the move of a `scored` job to `pursue`);
+`local/lib/runner-posting.ts` (reads a missing posting before that move);
 `local/lib/runner-find-start.ts` (starts, hands over the links of, and closes a find run); `jobfinder/tailor_guard.py` and
 `jobfinder/highlights.py` (the draft guard and the Highlights rules a headless tailor run is judged by);
 `local/lib/run-steps.ts` (the fixed table of step labels: the one path from a run's stream to a page);

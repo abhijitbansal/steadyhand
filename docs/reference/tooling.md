@@ -66,8 +66,9 @@ Case-study links and the site are in `docs/reference/site-and-links.md`; headles
   request goes to one of three fixed API hosts with a board name and a job id that passed a strict pattern, so a link that came
   from the web never decides where a request goes; no redirect is followed. A careers page that carries only a Greenhouse id
   (`gh_jid`) names no board: the board comes from the job's `source_ids` or `research/companies.yaml`, else it is guessed, and a
-  guess counts only when the answer names the same company or sits on the same site. It never replaces posting text that is
-  there. Exit 0 written, 1 not fetched (the reason on stderr), 2 error. `jf local-data` says per job whether it is worth trying
+  guess counts only when the answer names the same company or sits on the same site. Characters that cannot be seen are dropped
+  and the text is cut at 20,000 characters, as for a found posting. The European boards (`job-boards.eu.greenhouse.io`,
+  `jobs.eu.lever.co`) are not read. It never replaces posting text that is there. Exit 0 written, 1 not fetched (the reason on stderr), 2 error. `jf local-data` says per job whether it is worth trying
   (`jd_fetchable`, no network), and the manager runs it before Generate for such a job.
 
 ## Export, previews and revalidate

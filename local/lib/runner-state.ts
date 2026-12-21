@@ -53,6 +53,8 @@ export interface RunStatus {
   target: string | null;
   /** The job a single-job link run looks an application page up for (its `job` is the find run's id). Absent for every other run. */
   link_job?: string;
+  /** A queued entry that could not start when its turn came: the sentence a direct start would have been refused with. One of the manager's own sentences, never a run's text. */
+  refusal?: string;
   /** A queued entry's place in the queue, from 1 (the queue arrives with Task 6). */
   queue_position?: number;
   /** An answer run's status, which only `startRun` hands back (to the answer service): the answer number it drafts. No list, poll or panel ever carries one. */
@@ -227,8 +229,8 @@ export interface RunnerState {
   indexChain: Promise<void>;
   /** A tailor run has ended since the last `jf index` of the runner's own: it runs when no run is active. */
   reindexDue: boolean;
-  /** `jf index` runs the runner started that have not finished: each also counts in `pendingWrites`, and `beginWrite` refuses while any is running. */
-  reindexing: number;
+  /** Tracker writes of the runner's own that have not finished (its `jf index` after the last run; a job made ready before it is queued): each also counts in `pendingWrites`, and `beginWrite` refuses while any is running. */
+  ownWrites: number;
   /** `timeoutMs` null: each kind's own limit (`timeoutFor`); a test sets one number for every kind. */
   timings: { timeoutMs: number | null; graceMs: number };
   branchProbe: BranchProbe | null;
@@ -250,7 +252,7 @@ export interface RunnerState {
 }
 
 export const state = sharedState<RunnerState>("runner", () => ({
-  autoScore: true, autoLinks: true, runs: new Map(), statuses: new Map(), finished: [], pidFile: null, queue: [], draining: false, retryTimer: null, pendingChains: new Set(), indexChain: Promise.resolve(), reindexDue: false, reindexing: 0, timings: { timeoutMs: null, graceMs: KILL_GRACE_MS }, branchProbe: null, claudeBin: undefined, hooked: false, pendingWrites: 0, startCleaned: false, availCache: new Map(), clock: null,
+  autoScore: true, autoLinks: true, runs: new Map(), statuses: new Map(), finished: [], pidFile: null, queue: [], draining: false, retryTimer: null, pendingChains: new Set(), indexChain: Promise.resolve(), reindexDue: false, ownWrites: 0, timings: { timeoutMs: null, graceMs: KILL_GRACE_MS }, branchProbe: null, claudeBin: undefined, hooked: false, pendingWrites: 0, startCleaned: false, availCache: new Map(), clock: null,
   lanes: { answer: newLane(), "form-plan": newLane() },
 }));
 

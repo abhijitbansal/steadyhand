@@ -4,7 +4,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { resetDataCache } from "./data";
 import { setJfRunner, type JfVia } from "./jf";
-import { busyMessage, cancelRun, getRunStatus, listRuns, resetRunnerForTests, setRunnerTestHooks, startRun } from "./runner";
+import { beginWrite, busyMessage, cancelRun, getRunStatus, listRuns, resetRunnerForTests, setRunnerTestHooks, startRun } from "./runner";
 import { JOB, resultJson, rig, settled, streamOf, waitFor, type Rig } from "./runner-test-support";
 import { UI_TOKEN } from "./test-support";
 
@@ -22,11 +22,16 @@ let calls: Call[];
 let statuses: Map<string, string>;
 let appliedOn: Map<string, string>;
 let noPosting: Set<string>;
+/** Jobs whose link `jf fetch-posting` could read (`jd_fetchable`), and what that command answers. */
+let fetchable: Set<string>;
+let fetchAnswer: (job: string) => { code: number; stdout: string; stderr: string } | Promise<{ code: number; stdout: string; stderr: string }>;
+let beforeMove: (() => Promise<void>) | null;
 let failMove: boolean;
 let omitJdEmpty: boolean;
 let afterMove: (() => void) | null;
 let savedEnv: Record<string, string | undefined>;
 
+const fetches = (): Call[] => calls.filter((call) => call.args[0] === "fetch-posting");
 const moves = (): Call[] => calls.filter((call) => call.args[0] === "set-status");
 /** Cancel everything that runs or waits and wait for the fake children to exit, so no child outlives its test. */
 async function stopAll(): Promise<void> {
@@ -41,7 +46,7 @@ const pidFileOf = (job: string) => path.join(r.dir, "jobs", `${job}.pid`);
 function localDataNow(): string {
   return JSON.stringify({
     generated_at: "2026-10-25T00:00:00+00:00", enums: { statuses: [], channels: [], apply_methods: [] }, site_url: null,
-    jobs: [...statuses].map(([id, status]) => ({ id, status, company: "Acme", title: "VP", link_token: null, applied_on: appliedOn.get(id) ?? null, ...(omitJdEmpty ? {} : { jd_empty: noPosting.has(id) }) })),
+    jobs: [...statuses].map(([id, status]) => ({ id, status, company: "Acme", title: "VP", link_token: null, applied_on: appliedOn.get(id) ?? null, ...(omitJdEmpty ? {} : { jd_empty: noPosting.has(id), jd_fetchable: noPosting.has(id) && fetchable.has(id) }) })),
     contacts: [], bank: [], candidates: [], ignored: [],
   });
 }
@@ -55,6 +60,12 @@ beforeEach(() => {
   statuses = new Map([[JOB, "scored"]]);
   appliedOn = new Map();
   noPosting = new Set();
+  fetchable = new Set();
+  fetchAnswer = (job) => {
+    noPosting.delete(job);
+    return { code: 0, stdout: "posting text written from greenhouse\n", stderr: "" };
+  };
+  beforeMove = null;
   failMove = false;
   omitJdEmpty = false;
   afterMove = null;
@@ -62,7 +73,9 @@ beforeEach(() => {
     calls.push({ args: [...args], via: opts?.via });
     if (args[0] === "local-data") return { code: 0, stdout: localDataNow(), stderr: "" };
     if (args[0] === "email-seeds") return { code: 0, stdout: SEEDS_JSON, stderr: "" };
+    if (args[0] === "fetch-posting") return fetchAnswer(args[1]);
     if (args[0] === "set-status") {
+      await beforeMove?.();
       // like the real `jf`: only a scored job can be moved to pursue here, so a second move of the same job is refused
       if (failMove || statuses.get(args[1]) !== "scored") return { code: 1, stdout: "", stderr: "error: invalid transition\n" };
       statuses.set(args[1], args[2]);
@@ -320,5 +333,137 @@ describe("a start refused before the move leaves the job scored; once moved it s
     expect(listRuns().filter((run) => run.state === "running")).toEqual([]);
     expect(await startRun(r.cfg, "tailor", JOB, "manager")).toMatchObject({ ok: true });
     expect(moves()).toHaveLength(1);
+  });
+});
+
+describe("a job with no posting text whose link the job board can answer for", () => {
+  const COULD_NOT_FETCH = "This job has no posting text, and it could not be read from the job board (the job board did not return this posting; it may be closed). Paste the posting into its jd.md, then press Generate.";
+  const gone = () => ({ code: 1, stdout: "", stderr: "not fetched: the job board did not return this posting; it may be closed\n" });
+
+  it.each([["manager", "manager"], ["extension", "panel"]] as const)("fetches the posting, then moves the job, then starts (%s)", async (via, door) => {
+    noPosting.add(JOB);
+    fetchable.add(JOB);
+    expect(await startRun(r.cfg, "tailor", JOB, via)).toMatchObject({ ok: true, status: { state: "running", job: JOB } });
+    expect(fetches()).toEqual([{ args: ["fetch-posting", JOB], via: door }]);
+    const order = calls.map((call) => call.args[0]);
+    expect(order.indexOf("fetch-posting")).toBeLessThan(order.indexOf("set-status"));
+    expect(statuses.get(JOB)).toBe("pursue");
+  });
+
+  it("a posting that cannot be fetched refuses with the reason, starts nothing and leaves the job scored", async () => {
+    noPosting.add(JOB);
+    fetchable.add(JOB);
+    fetchAnswer = gone;
+    expect(await startRun(r.cfg, "tailor", JOB, "manager")).toEqual({ ok: false, code: 422, error: COULD_NOT_FETCH });
+    expect(moves()).toEqual([]);
+    expect(statuses.get(JOB)).toBe("scored");
+    expect(r.started()).toBe(false);
+    expect(busyMessage()).toBeNull();
+  });
+
+  it("a start refused for another reason asks no job board", async () => {
+    noPosting.add(JOB);
+    fetchable.add(JOB);
+    setRunnerTestHooks({ branch: async () => "main" });
+    expect(await startRun(r.cfg, "tailor", JOB, "manager")).toMatchObject({ ok: false, code: 422 });
+    expect(fetches()).toEqual([]);
+  });
+
+  it("a job that has posting text asks no job board", async () => {
+    fetchable.add(JOB);
+    expect(await startRun(r.cfg, "tailor", JOB, "manager")).toMatchObject({ ok: true });
+    expect(fetches()).toEqual([]);
+  });
+
+  it("a Cancel while the posting is fetched ends the start cancelled, with the job still scored", async () => {
+    noPosting.add(JOB);
+    fetchable.add(JOB);
+    fetchAnswer = (job) => {
+      cancelRun();
+      noPosting.delete(job);
+      return { code: 0, stdout: "", stderr: "" };
+    };
+    expect(await startRun(r.cfg, "tailor", JOB, "manager")).toMatchObject({ ok: false, code: 409 });
+    expect(moves()).toEqual([]);
+    expect(r.started()).toBe(false);
+  });
+
+  it("behind three running drafts it is fetched before it is queued, and a failed fetch queues nothing", async () => {
+    await threeDrafts();
+    statuses.set(jobId(5), "scored");
+    for (const n of [4, 5]) {
+      noPosting.add(jobId(n));
+      fetchable.add(jobId(n));
+    }
+    resetDataCache(); // the drafts above read the tracker before these jobs lost their text
+    expect(await startRun(r.cfg, "tailor", jobId(4), "manager")).toMatchObject({ ok: true, status: { state: "queued" } });
+    expect(fetches().map((call) => call.args[1])).toEqual([jobId(4)]);
+    fetchAnswer = gone;
+    expect(await startRun(r.cfg, "tailor", jobId(5), "manager")).toEqual({ ok: false, code: 422, error: COULD_NOT_FETCH });
+    expect(listRuns().filter((run) => run.state === "queued").map((run) => run.job)).toEqual([jobId(4)]);
+    expect(statuses.get(jobId(5))).toBe("scored");
+  });
+
+  it("a queued entry whose posting cannot be fetched at its turn fails with that reason, not only that Claude could not be started", async () => {
+    writeFileSync(path.join(r.cfg.repo, ".claude", "commands", "jf-doctor.md"), "# stub\n");
+    expect(await startRun(r.cfg, "doctor", null)).toMatchObject({ ok: true });
+    noPosting.add(JOB);
+    fetchable.add(JOB);
+    fetchAnswer = gone;
+    expect(await startRun(r.cfg, "tailor", JOB, "manager")).toMatchObject({ ok: true, status: { state: "queued" } });
+    expect(fetches()).toEqual([]); // a run of another kind is active: no tracker write beside it
+    cancelRun({ run_id: listRuns().find((run) => run.kind === "doctor")?.run_id as string });
+    await waitFor(() => getRunStatus(JOB).state === "failed");
+    expect(getRunStatus(JOB)).toMatchObject({ state: "failed", error: "could-not-start", refusal: COULD_NOT_FETCH });
+  });
+});
+
+/** Three pursued jobs with a running draft each, and a scored fourth that has to wait. */
+async function threeDrafts(): Promise<void> {
+  for (const n of [1, 2, 3]) statuses.set(jobId(n), "pursue");
+  statuses.set(jobId(4), "scored");
+  for (const n of [1, 2, 3]) expect(await startRun(r.cfg, "tailor", jobId(n)), jobId(n)).toMatchObject({ ok: true });
+  await waitFor(() => [1, 2, 3].every((n) => existsSync(pidFileOf(jobId(n)))));
+}
+
+describe("the runner's own write before a job is queued holds the tracker", () => {
+  it("while the move is made and the last draft ends meanwhile, no other run and no other write starts; both may afterwards", async () => {
+    writeFileSync(path.join(r.cfg.repo, ".claude", "commands", "jf-check-email-job.md"), "# stub\n");
+    await threeDrafts();
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    beforeMove = () => held;
+    const pending = startRun(r.cfg, "tailor", jobId(4), "manager");
+    await waitFor(() => moves().length === 1);
+    for (const run of listRuns()) cancelRun({ run_id: run.run_id as string });
+    await waitFor(() => busyMessage() === null);
+    expect(await startRun(r.cfg, "check-email", JOB, "manager")).toMatchObject({ ok: false, code: 409 });
+    expect(beginWrite()).toMatchObject({ ok: false });
+    release();
+    expect(await pending).toMatchObject({ ok: true });
+    await waitFor(() => existsSync(pidFileOf(jobId(4))));
+    cancelRun({ job: jobId(4) });
+    await waitFor(() => busyMessage() === null);
+    await waitFor(() => {
+      const gate = beginWrite();
+      if (gate.ok) gate.end();
+      return gate.ok;
+    });
+  });
+
+  it("another Generate that arrives during the move waits in the queue; it is not refused", async () => {
+    await threeDrafts();
+    statuses.set(jobId(5), "pursue");
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    beforeMove = () => held;
+    const pending = startRun(r.cfg, "tailor", jobId(4), "manager");
+    await waitFor(() => moves().length === 1);
+    cancelRun({ job: jobId(1) }); // a slot is free, so only the write stands in the way
+    await waitFor(() => listRuns().filter((run) => run.state === "running").length === 2);
+    expect(await startRun(r.cfg, "tailor", jobId(5), "manager")).toMatchObject({ ok: true, status: { state: "queued" } });
+    release();
+    expect(await pending).toMatchObject({ ok: true });
+    await waitFor(() => existsSync(pidFileOf(jobId(5))));
   });
 });

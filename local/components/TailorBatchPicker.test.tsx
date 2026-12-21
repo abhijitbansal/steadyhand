@@ -62,6 +62,12 @@ describe("tailorBatchJobs", () => {
     expect(out.map((j) => j.status)).toEqual(["scored", "tailored", "pursue", "pursue", "pursue"]);
   });
 
+  it("says which jobs have no posting text: one the run fetches first, one that has to be pasted; a job that has its text says nothing", () => {
+    const row = { ...job("a", "scored", 70), jd_empty: true };
+    const [fetch, missing, ready, older] = tailorBatchJobs([{ ...row, jd_fetchable: true }, { ...row, id: "b", jd_fetchable: false }, job("c", "scored", 70), { ...row, id: "d", jd_empty: undefined }]);
+    expect([fetch.posting, missing.posting, ready.posting, older.posting]).toEqual(["fetch", "missing", undefined, undefined]);
+  });
+
   it("offers exactly the statuses the manager's tailor run accepts", () => {
     expect([...BATCH_STATUSES]).toEqual([...(KINDS.tailor.statuses ?? [])]);
   });
@@ -94,6 +100,24 @@ describe("TailorBatchView", () => {
 
   it("the block's hint says it takes scored, pursuing and tailored jobs", () => {
     expect(render()).toContain("scored, pursuing or already tailored");
+  });
+
+  it("a job with no posting text to read cannot be ticked and says what to do; one the run can fetch says so and can", () => {
+    const html = render({ jobs: [{ ...A, posting: "missing" }, { ...B, posting: "fetch" }] });
+    const [missing, fetch] = html.match(/<label[^>]*>[^]*?<\/label>/g) ?? [];
+    expect(missing).toMatch(/type="checkbox"[^>]*disabled/);
+    expect(missing).toContain("no posting text: paste it into the job&#x27;s jd.md first");
+    expect(fetch).not.toContain("disabled");
+    expect(fetch).toContain("the posting is fetched first");
+  });
+
+  it("a refused job is announced as an alert, apart from the ones that started", () => {
+    const html = render({ results: [{ job: A.id, state: "running" }, { job: C.id, state: "refused", error: "This job has no posting text." }] });
+    expect(html).toMatch(/<ul[^>]*role="status"[^>]*><li>Acme \(VP Engineering\): started<\/li><\/ul>/);
+    expect(html).toMatch(/<ul[^>]*role="alert"[^>]*><li>Cobalt \(CTO\): This job has no posting text\.<\/li><\/ul>/);
+    const allRefused = render({ results: [{ job: C.id, state: "refused" }] });
+    expect(allRefused).not.toContain('role="status"');
+    expect(render({ results: [{ job: A.id, state: "queued" }] })).not.toContain('role="alert"');
   });
 
   it("the button counts the selection and is disabled at zero", () => {

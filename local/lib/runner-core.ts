@@ -6,6 +6,7 @@ import { JOB_REF } from "./actions";
 import { type LocalConfig } from "./config";
 import { getData } from "./data";
 import { runJf } from "./jf";
+import type { LocalJob } from "./types";
 import { appendSteps, createStepper, isResultEvent, type RunStep } from "./run-steps";
 import { createLineReader } from "./run-stream";
 import { availability, resolveClaude } from "./runner-availability";
@@ -16,6 +17,7 @@ import { cleanFindScratch, countLinkable, countUnscored, parseFindResult, summar
 import { closeFindRun, findRequest, handOverLinks, prepareFind, type StartOptions } from "./runner-find-start";
 import { answerRequest, checkAfterRun, COULD_NOT_START, documentsBeingDrafted, DRAFTING, failWaiting, formPlanRequest, laneDropped, placesUsed, rememberLane, seatsTaken, startFailure, stillAllowed } from "./runner-lanes";
 import { PID_FILE, recordChild, reservePidFile, runCleanups, signalGroup, terminate, unlistRun } from "./runner-pidfile";
+import { ensurePosting, needsPosting } from "./runner-posting";
 import { ensurePursuing } from "./runner-pursuing";
 import { draftFiles, linkJobOf, openLog, parseResultEvent, RESULT_LINE, resultMarker, runEnv, saveDoctorResult, STDERR_TAIL_BYTES, tailOf, withoutDenialInputs } from "./runner-run-io";
 import { cancelledStatus, chainOrigin, emailSeeds, entryDropped, failEntry, onlyTailorRuns, queueBlock, startRefusal, tailorRefusal, takePanelSlot } from "./runner-start-rules";
@@ -109,14 +111,27 @@ export const REINDEXING = "The tracker index is being updated; try again in a mo
 function reindexWhenIdle(): void {
   if (!state.reindexDue || state.runs.size > 0) return;
   state.reindexDue = false;
-  state.reindexing += 1;
-  state.pendingWrites += 1;
-  const finished = (): void => {
-    state.reindexing = Math.max(0, state.reindexing - 1);
-    state.pendingWrites = Math.max(0, state.pendingWrites - 1);
-    if (state.pendingWrites === 0) drainQueue(); // a queue head the index held back may start now
-  };
+  const finished = beginOwnWrite();
   state.indexChain = state.indexChain.then(() => runJf(["index"]).then(() => undefined, () => undefined)).then(finished, finished);
+}
+
+/** A tracker write of the runner's own starts: until the function it returns is called, no run, queue entry or other write starts. */
+function beginOwnWrite(): () => void {
+  const held = state.statuses; // the maps are replaced when the runner is reset (tests): a write that ends after that is not the new state's
+  state.ownWrites += 1;
+  state.pendingWrites += 1;
+  return () => {
+    if (state.statuses !== held) return;
+    state.ownWrites -= 1;
+    state.pendingWrites -= 1;
+    if (state.pendingWrites === 0) drainQueue(); // a queue head the write held back may start now
+  };
+}
+
+/** Make a tailor job ready to start: its posting text first (a job without one stays where it is), then the move to pursue. Null, or the refusal sentence. */
+async function readyJob(job: string, found: { status: string; jd_empty?: boolean; jd_fetchable?: boolean }, via: RunVia, cancelled: () => boolean = () => false): Promise<string | null> {
+  const problem = await ensurePosting(job, found, via);
+  return problem !== null || cancelled() ? problem : ensurePursuing(job, found.status, via);
 }
 
 /** The child has closed. A find run's folder is closed first (jf runs, so this waits), still holding the runner; then the status is set. */
@@ -363,22 +378,22 @@ export const startRun = (cfg: LocalConfig, kindRaw: unknown, jobRaw: unknown, vi
 
 /**
  * Queue a tailor request that cannot start now. It is checked as a start is (the job exists, is in scored, pursue or tailored and is not applied), then looked at again once that
- * answer is in, because a slot may have freed meanwhile (it then starts at once) and the same job may have been queued by a second request. A scored job is moved to pursue
- * once the request is certain to wait for other tailor runs, so it shows in Pursuing while it waits; the queue is then looked at once more, because the move took time. When the
- * wait is for a run of another kind (or a write), the job stays scored and is moved when the entry starts.
+ * answer is in, because a slot may have freed meanwhile (it then starts at once) and the same job may have been queued by a second request. A job with no posting text has it
+ * fetched, and a scored job is moved to pursue, once the request is certain to wait for other tailor runs, so it shows in Pursuing while it waits; both are the runner's own
+ * writes and hold the tracker (`beginOwnWrite`), and the queue is then looked at once more, because they took time. When the wait is for a run of another kind (or a write), both
+ * wait for the entry's own start.
  */
 async function enqueueTailor(cfg: LocalConfig, job: string, via: RunVia, hooks: StartHooks): Promise<StartResult> {
   const full = (): StartResult => ({ ok: false, code: 409, error: `The queue is full (${MAX_QUEUE} jobs).` });
   if (state.queue.length >= MAX_QUEUE) return full();
   let target: string;
-  let foundStatus: string;
+  let found: LocalJob | undefined;
   try {
-    const found = (await getData()).jobs.find((j) => j.id === job);
+    found = (await getData()).jobs.find((j) => j.id === job);
     if (!found) return { ok: false, code: 404, error: "job not found" };
     const refusal = tailorRefusal(found, via);
     if (refusal !== null) return { ok: false, code: 422, error: refusal };
     target = `${found.company} · ${found.title}`;
-    foundStatus = found.status;
   } catch {
     return { ok: false, code: 422, error: "Claude could not be started." };
   }
@@ -393,10 +408,11 @@ async function enqueueTailor(cfg: LocalConfig, job: string, via: RunVia, hooks: 
   if (again === null) return startRunAs(cfg, "tailor", job, via, {}, undefined, hooks); // a slot freed while the job was being checked
   if (!again.wait) return { ok: false, code: 409, error: again.message };
   if (state.queue.length >= MAX_QUEUE) return full();
-  if (foundStatus === "scored" && onlyTailorRuns()) {
-    const moveProblem = await ensurePursuing(job, foundStatus, via);
-    if (moveProblem !== null) return { ok: false, code: 422, error: moveProblem };
-    again = startRefusal("tailor", job); // the move took time: a slot may have freed, or a second request for the job may have got in
+  if ((found.status === "scored" || needsPosting(found)) && onlyTailorRuns()) {
+    const finished = beginOwnWrite();
+    const problem = await readyJob(job, found, via).finally(finished);
+    if (problem !== null) return { ok: false, code: 422, error: problem };
+    again = startRefusal("tailor", job); // the write took time: a slot may have freed, or a second request for the job may have got in
     if (again === null) return startRunAs(cfg, "tailor", job, via, {}, undefined, hooks);
     if (!again.wait) return { ok: false, code: 409, error: again.message };
     if (state.queue.length >= MAX_QUEUE) return full();
@@ -433,7 +449,7 @@ async function startQueued(entry: QueueEntry): Promise<boolean> {
     state.statuses.set(entry.runId, queuedStatus(entry, 1));
     return true;
   }
-  failEntry(entry);
+  failEntry(entry, result.error);
   return false;
 }
 
@@ -502,14 +518,14 @@ async function startRunAs(cfg: LocalConfig, kindRaw: unknown, jobRaw: unknown, v
   try {
     // The job the run is about: its own for tailor and check-email, the one a link run looks an application page up for.
     const tracked = needsJob ? job : request?.job;
-    let foundStatus: string | null = null;
+    let tailored: LocalJob | null = null;
     if (tracked !== undefined) {
       const data = await getData();
       const found = data.jobs.find((j) => j.id === tracked);
       if (run.cancelled) return cancelledBeforeStart(run);
       if (!found) return refuse(run, 404, "job not found");
       run.target = `${found.company} · ${found.title}`;
-      foundStatus = found.status;
+      if (kind === "tailor") tailored = found;
       if (request?.mode === "link") run.linkJob = tracked;
       run.allowedNext = data.enums.transitions?.[found.status] ?? [];
       run.profile = { archetypes: data.owner?.archetypes ?? [], masterResumeDir: data.owner?.master_resume_dir ?? DEFAULT_TAILOR_PROFILE.masterResumeDir, siteOn: data.site_on !== false };
@@ -522,10 +538,10 @@ async function startRunAs(cfg: LocalConfig, kindRaw: unknown, jobRaw: unknown, v
     const avail = await availability(kind, cfg, tracked, options);
     if (run.cancelled) return cancelledBeforeStart(run);
     if (!avail.available) return refuse(run, 422, [avail.reason, avail.hint].filter(Boolean).join(" "));
-    if (kind === "tailor" && foundStatus === "scored") {
-      const moveProblem = await ensurePursuing(job, foundStatus, via); // last step before launch: a start refused before this leaves the job scored; once moved it stays pursue
+    if (tailored !== null && (tailored.status === "scored" || needsPosting(tailored))) {
+      const problem = await readyJob(job, tailored, via, () => run.cancelled); // last step before launch: a start refused before the move leaves the job scored; once moved it stays pursue
       if (run.cancelled) return cancelledBeforeStart(run);
-      if (moveProblem !== null) return refuse(run, 422, moveProblem);
+      if (problem !== null) return refuse(run, 422, problem);
       forgetAvailability();
     }
     if (kind === "check-email") {

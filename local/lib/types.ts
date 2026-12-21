@@ -95,6 +95,8 @@ export interface LocalJob {
   links_withheld: boolean;
   /** True when the job's `jd.md` holds no posting text (`store.jd_is_empty`): a tailor run is refused for it. A boolean only, never the text. */
   jd_empty: boolean;
+  /** True when that text is missing and one of the job's links is one `jf fetch-posting` can read: a tailor run fetches it first instead of being refused. */
+  jd_fetchable: boolean;
   /** Status changes, dismissals, snoozes and follow-ups, oldest first; `note` and `action` come redacted and masked. */
   history: LocalHistoryEntry[];
 }
@@ -235,5 +237,5 @@ export const LOCAL_JOB_KEYS: readonly string[] = [
   "id", "company", "title", "status", "score", "score_band", "found", "applied_on", "next_action", "next_action_due",
   "location", "remote", "apply_method", "apply_url", "apply_url_source", "apply_url_suggested", "ats", "comp_posted", "sources", "urls", "contacts", "score_reasons",
   "messages", "materials", "record_missing", "record_missing_no_cover", "fields", "link_token", "timeline",
-  "history", "links_withheld", "jd_empty",
+  "history", "links_withheld", "jd_empty", "jd_fetchable",
 ];

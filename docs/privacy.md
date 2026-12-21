@@ -29,6 +29,7 @@ Most `jf` commands run only on your machine and send nothing. These use the netw
 | Command | What it contacts | What it sends |
 |---|---|---|
 | `jf fetch-ats`, `jf companies check` | The public job-board pages of the companies you listed (Greenhouse, Lever, Ashby) | A normal web request for each board. The company's board sees your address and the company name you chose. No resume, no profile data. |
+| `jf fetch-posting`, and the manager's **Generate** for a job that has no posting text | The public job-board APIs of Greenhouse, Lever and Ashby, and nothing else (never LinkedIn, never the address in the link itself) | The board name and the job id from the job's own link. When a link carries a Greenhouse id but no board name, up to three guesses made from the company's name or website. No resume, no profile data. |
 | `jf revalidate` | The posting addresses of your open jobs (never LinkedIn, never a local or private address) | A normal web request for each posting. |
 | `jf session start`, `jf upstream sync`, `jf extension status`, `jf git push` | GitHub, through `git` | Git's own traffic. A push sends your commits to your private repository. |
 | `jf repo visibility` and the setup checks | GitHub, through the `gh` command | A repository lookup. |

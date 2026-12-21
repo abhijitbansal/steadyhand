@@ -4,6 +4,7 @@ import { NO_SEEDS_MESSAGE } from "./documents-copy";
 import { runJf } from "./jf";
 import { EXTENSION_TAILOR_STATUSES, KINDS, type RunKind, TAILOR_PARALLEL } from "./runner-config";
 import { type EmailSeeds, parseEmailSeeds } from "./runner-email";
+import { needsPosting } from "./runner-posting";
 import { linkJobOf } from "./runner-run-io";
 import { type ActiveRun, IDLE, type QueueEntry, recordFinished, type RunStatus, type RunVia, state } from "./runner-state";
 import { busyMessage, queuedStatus, workingOn } from "./runner-status";
@@ -85,8 +86,8 @@ export function startRefusal(kind: RunKind, job: string, ahead = false): Refusal
   if (!ahead && state.queue.some((entry) => entry.job === job)) return { message: `${job} is already waiting in the queue.`, wait: false };
   if (runs.length >= TAILOR_PARALLEL) return { message: `Claude is already working on ${TAILOR_PARALLEL} jobs; wait or cancel one.`, wait: true };
   if (!ahead && state.queue.length > 0) return { message: QUEUE_AHEAD, wait: true };
-  // The runner's own `jf index` passes by itself, so a request that meets it waits; a manager write is the owner's, so that stays a refusal.
-  return state.pendingWrites > 0 ? { message: WRITE_PENDING, wait: state.pendingWrites === state.reindexing } : null;
+  // The runner's own write (its `jf index`, or readying a job before it is queued) passes by itself, so a request that meets it waits; a manager write is the owner's, so that stays a refusal.
+  return state.pendingWrites > 0 ? { message: WRITE_PENDING, wait: state.pendingWrites === state.ownWrites } : null;
 }
 
 const CHAIN_PENDING = "A search is about to start its next step; wait a moment.";
@@ -101,13 +102,14 @@ function chainPending(): boolean {
  * 2026-11-27), the extension's own door `pursue` and `scored` (owner ruling 2026-12-01), and a job with `applied_on` set never: its folder
  * must keep what the employer received. A job whose `jd.md` holds no posting text is refused too (`jd_empty`, which `jf local-data` works out from
  * `store.jd_is_empty`: the runner reads no tracker file itself), before any spend and before the move; an older `jf` that sends no flag refuses nothing.
+ * One whose link a job board can answer for is not refused here: `ensurePosting` fetches the text first, and refuses when it cannot.
  * A `scored` job is moved to `pursue` by `ensurePursuing` once the run is otherwise ready to start.
  */
-export function tailorRefusal(found: { status: string; applied_on?: string | null; jd_empty?: boolean }, via: RunVia): string | null {
+export function tailorRefusal(found: { status: string; applied_on?: string | null; jd_empty?: boolean; jd_fetchable?: boolean }, via: RunVia): string | null {
   const allowed = via === "extension" ? EXTENSION_TAILOR_STATUSES : KINDS.tailor.statuses ?? [];
   if (!allowed.includes(found.status)) return `${KINDS.tailor.label} needs the job in ${allowed.join(" or ")}; it is ${found.status}.`;
   if (found.applied_on) return `${KINDS.tailor.label} does not run for a job that is already applied.`;
-  if (found.jd_empty === true) return NO_POSTING_TEXT;
+  if (found.jd_empty === true && !needsPosting(found)) return NO_POSTING_TEXT;
   return null;
 }
 
@@ -132,9 +134,9 @@ export function queueBlock(): "run" | "write" | null {
   return state.pendingWrites > 0 ? "write" : null;
 }
 
-/** A queued entry that will not start: it becomes a finished run that failed, and what its caller reserved goes back. */
-export function failEntry(entry: QueueEntry): void {
-  state.statuses.set(entry.runId, { ...queuedStatus(entry, 0), state: "failed", error: "could-not-start", queue_position: undefined });
+/** A queued entry that will not start: it becomes a finished run that failed (with the refusal a direct start would have answered, when there is one), and what its caller reserved goes back. */
+export function failEntry(entry: QueueEntry, refusal?: string): void {
+  state.statuses.set(entry.runId, { ...queuedStatus(entry, 0), state: "failed", error: "could-not-start", queue_position: undefined, ...(refusal === undefined ? {} : { refusal }) });
   recordFinished(entry.runId);
   entryDropped(entry);
 }

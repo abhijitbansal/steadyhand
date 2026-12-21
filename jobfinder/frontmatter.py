@@ -92,6 +92,11 @@ def leftover_temps(folder: Path, target: str | None = None) -> list[Path]:
 
 
 def write(path: Path, doc: Doc) -> None:
+    """Write a frontmatter file, whole or not at all."""
+    write_whole(path, dump(doc))
+
+
+def write_whole(path: Path, text: str) -> None:
     """Replace the file whole or not at all. Parallel tailor runs each run `jf update`, while another run's `jf validate` or `jf index` reads
     every job.md, so a truncate-then-write would show a reader half a file. The text goes to a temp file in the same folder and is renamed
     over the old one. The temp name is a dot file ending `.tmp` (git-ignored under tracker/, so a kill between the two steps leaves
@@ -103,7 +108,7 @@ def write(path: Path, doc: Doc) -> None:
     temp = path.with_name(f".{path.name}.{os.getpid()}.{secrets.token_hex(4)}.tmp")
     try:
         with open(temp, "x", encoding="utf-8") as handle:  # the umask decides the mode, as write_text did for a new file
-            handle.write(dump(doc))
+            handle.write(text)
         try:
             shutil.copymode(path, temp)  # an existing file keeps its mode
         except FileNotFoundError:

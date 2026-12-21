@@ -79,12 +79,13 @@ def load_companies(path: Path) -> list[Company]:
 
 
 def html_to_text(raw: str) -> str:
+    """Plain text of a posting. Every pattern is linear: the text comes from the web, and a long run of spaces or of `<` must not hold the caller."""
     text = html.unescape(raw or "")
-    text = re.sub(r"<\s*/?\s*li\b[^>]*>", "\n", text, flags=re.I)
-    text = re.sub(r"<\s*(br|/p|/div|/tr|/h\d)\b[^>]*>", "\n", text, flags=re.I)
-    text = re.sub(r"<[^>]+>", "", text)
+    text = re.sub(r"<\s*(?:/\s*)?li\b[^<>]*>", "\n", text, flags=re.I)
+    text = re.sub(r"<\s*(br|/p|/div|/tr|/h\d)\b[^<>]*>", "\n", text, flags=re.I)
+    text = re.sub(r"<[^<>]+>", "", text)
     text = html.unescape(text)
-    text = re.sub(r"[ \t]*\n[ \t]*", "\n", text)
+    text = "\n".join(line.strip(" \t") for line in text.split("\n"))
     return re.sub(r"\n{3,}", "\n\n", text).strip()
 
 

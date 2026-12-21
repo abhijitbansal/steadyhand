@@ -41,6 +41,7 @@ from pathlib import Path
 import yaml
 
 from . import case, comp_scan, guard, localdata, store
+from .normalize import is_invisible
 from .tailor_guard import JOB_REF
 
 EXIT_OK, EXIT_FINDINGS = 0, 1
@@ -132,24 +133,10 @@ def _all_files(job_dir: Path, n: int) -> tuple[Path, ...]:
     return (_draft_path(job_dir, n), _claims_path(job_dir, n), _user_path(job_dir, n), *_legacy_paths(job_dir, n))
 
 
-_HANGUL_FILLERS = frozenset((0x115F, 0x1160, 0x3164, 0xFFA0))  # letters by category, blank on screen
-
-
-def _invisible(char: str) -> bool:
-    """A character that shows nothing: every format character (Cf, so the zero-width ones, the soft hyphen and the tags), a variation selector or a Hangul filler."""
-    code = ord(char)
-    return (
-        unicodedata.category(char) == "Cf"
-        or 0xFE00 <= code <= 0xFE0F
-        or 0xE0100 <= code <= 0xE01EF
-        or code in _HANGUL_FILLERS
-    )
-
-
 def _normalise(text: str | None) -> str:
     """The one comparison text: compatibility forms folded (NFKC), every invisible character removed, then every run of whitespace one space and the ends stripped."""
     folded = unicodedata.normalize("NFKC", text or "")
-    return " ".join("".join(char for char in folded if not _invisible(char)).split())
+    return " ".join("".join(char for char in folded if not is_invisible(char)).split())
 
 
 def _shown(draft: str | None, user: str | None) -> tuple[str | None, bool]:

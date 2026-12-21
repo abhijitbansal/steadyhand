@@ -154,7 +154,7 @@ export function createDocsActions(app) {
     if (stopPoll === null) return;
     let status;
     try {
-      status = (await app.client.runStatus()).status;
+      status = (await app.client.runStatus(polledJob)).status;
     } catch {
       return; // a missed answer: the next poll asks again
     }

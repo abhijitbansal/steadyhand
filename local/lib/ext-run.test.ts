@@ -346,6 +346,22 @@ describe("with several tailor runs active, the extension still sees one", () => 
 });
 
 describe("POST /api/ext/run-status", () => {
+  it("asked about one job, answers for that job although another run has started since", async () => {
+    const other = "2026-10-23-initech-vp";
+    fakeJf(localDataJobs([JOB, other].map((id) => ({ id }))));
+    resetDataCache();
+    await handleExtRun(post("/api/ext/run", { job: JOB, confirm: true }), r.cfg);
+    await settled();
+    r.configure({ stdout: resultJson(), sleepMs: 30_000 });
+    await handleExtRun(post("/api/ext/run", { job: other, confirm: true }), r.cfg);
+    const ask = async (body: object) => ((await (await handleExtRunStatus(post("/api/ext/run-status", body), r.cfg)).json()) as { status: Record<string, unknown> }).status;
+    expect(await ask({})).toMatchObject({ job: other, state: "running" });
+    expect(await ask({ job: JOB })).toMatchObject({ job: JOB, state: "done" });
+    expect((await handleExtRunStatus(post("/api/ext/run-status", { job: "../x" }), r.cfg)).status).toBe(400);
+    cancelRun({ job: other });
+    await settled();
+  });
+
   it("says why a queued run never started, when there is a reason", () => {
     const status = { ...getRunStatus(), state: "failed" as const, kind: "tailor" as const, error: "could-not-start" as const };
     expect(extStatus({ ...status, refusal: "This job has no posting text." })).toMatchObject({ error: "could-not-start", refusal: "This job has no posting text." });

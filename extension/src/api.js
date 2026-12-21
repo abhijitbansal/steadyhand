@@ -167,7 +167,8 @@ export function createClient(base, token, fetchImpl = (...args) => fetch(...args
      * `confirm: true`; the panel sends it only after its own two-step confirmation (docs-actions.js).
      */
     runStart: (job) => json("/api/ext/run", { method: "POST", body: { job, confirm: true }, timeoutMs: GENERATE_TIMEOUT_MS }),
-    runStatus: () => post("/api/ext/run-status", {}),
+    /** With a job: how that job's own newest run stands, whatever else has started since. */
+    runStatus: (job) => post("/api/ext/run-status", job ? { job } : {}),
     runCancel: (job) => post("/api/ext/run-cancel", { job }),
     approve: (job) => json("/api/ext/approve", { method: "POST", body: { job, confirm: true }, timeoutMs: APPROVE_TIMEOUT_MS }),
     /**

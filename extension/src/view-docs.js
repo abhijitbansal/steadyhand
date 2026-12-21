@@ -6,7 +6,7 @@
 import { jobManagerHref } from "./manager-link.js";
 import { COVER_NAME, RESUME_NAME } from "./attach-slots.js";
 import { isSentFile } from "./file-actions.js";
-import { APPROVING, CANCEL_NOTE, DRAFT_LABELS, DRAFT_NAMES, GENERATE_CONFIRM, MERGE_REMINDER, approveConfirmFor, draftNamesFor, howToApproveFor } from "./docs-copy.js";
+import { APPROVING, CANCEL_NOTE, DRAFT_LABELS, DRAFT_NAMES, GENERATE_CONFIRM, GETTING_READY, MERGE_REMINDER, approveConfirmFor, draftNamesFor, howToApproveFor } from "./docs-copy.js";
 import { primaryStep } from "./primary.js";
 import { el, button, pill, step } from "./ui.js";
 
@@ -141,6 +141,7 @@ function actions(app, job, docs, ui) {
     ui.error ? el("p", { "data-role": "docs-error", class: "error", role: "alert" }, ui.error) : null,
     ui.notice ? el("p", { "data-role": "docs-notice", class: "notice", role: "status" }, ui.notice) : null,
     ui.busy && ui.working === "approve" ? el("p", { "data-role": "approve-progress", role: "status" }, APPROVING) : null,
+    ui.busy && ui.working === "generate" ? el("p", { "data-role": "generate-progress", role: "status" }, GETTING_READY) : null,
   ];
   if (run.here) {
     const who = run.via === "manager" ? " Started from the manager." : run.via === "extension" ? " Started from this panel." : "";

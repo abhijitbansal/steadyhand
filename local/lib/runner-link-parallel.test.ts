@@ -64,6 +64,7 @@ describe("link runs share the runner", () => {
     expect(new Set(running().map((run) => run.run_id)).size).toBe(RUN_PARALLEL);
     await waitFor(spawned);
     expect(beginWrite()).toMatchObject({ ok: false });
+    expect(await link(1)).toMatchObject({ ok: false, error: `Claude is working on the application link of ${jobId(1)}; wait or cancel.` });
   });
 
   it("a fifth run does not start: a link press is told so, and a Generate waits for a place", async () => {

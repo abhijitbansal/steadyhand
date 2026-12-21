@@ -468,7 +468,7 @@ describe("the Documents step mirrors the manager and can start a run only from i
     });
   });
 
-  it("the Generate wait is longer than the server's own worst case: the posting and the move, each a write, validate and index", () => {
+  it("the Generate wait covers the server's slow steps at their limit: the posting and the move, each a write, validate and index", () => {
     const jf = readFileSync(new URL("local/lib/jf.ts", root), "utf8");
     const step = Number(jf.match(/TIMEOUT_MS = ([0-9_]+);/)[1].replace(/_/g, ""));
     return import("../src/api.js").then(({ GENERATE_TIMEOUT_MS }) => {

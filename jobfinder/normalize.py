@@ -38,6 +38,20 @@ def _is_location(part: str) -> bool:
     return bool(tokens) and all(t in _LOCATION_WORDS for t in tokens)
 
 
+_HANGUL_FILLERS = frozenset((0x115F, 0x1160, 0x3164, 0xFFA0))  # letters by category, blank on screen
+
+
+def is_invisible(char: str) -> bool:
+    """A character that shows nothing: every format character (Cf, so the zero-width ones, the soft hyphen and the tags), a variation selector or a Hangul filler."""
+    code = ord(char)
+    return (
+        unicodedata.category(char) == "Cf"
+        or 0xFE00 <= code <= 0xFE0F
+        or 0xE0100 <= code <= 0xE01EF
+        or code in _HANGUL_FILLERS
+    )
+
+
 def slugify(text: str, max_len: int = 40) -> str:
     ascii_text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
     slug = re.sub(r"[^a-z0-9]+", "-", ascii_text.lower()).strip("-")

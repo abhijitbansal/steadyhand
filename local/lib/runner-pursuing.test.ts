@@ -388,6 +388,18 @@ describe("a job with no posting text whose link the job board can answer for", (
     expect(r.started()).toBe(false);
   });
 
+  it("a fetch that was stopped after it wrote the text counts, and one that wrote nothing refuses", async () => {
+    noPosting.add(JOB);
+    fetchable.add(JOB);
+    fetchAnswer = () => Promise.reject(new Error("timed out"));
+    expect(await startRun(r.cfg, "tailor", JOB, "manager")).toMatchObject({ ok: false, code: 422 });
+    fetchAnswer = (job) => {
+      noPosting.delete(job);
+      return Promise.reject(new Error("timed out"));
+    };
+    expect(await startRun(r.cfg, "tailor", JOB, "manager")).toMatchObject({ ok: true });
+  });
+
   it("behind three running drafts it is fetched before it is queued, and a failed fetch queues nothing", async () => {
     await threeDrafts();
     statuses.set(jobId(5), "scored");
@@ -402,6 +414,7 @@ describe("a job with no posting text whose link the job board can answer for", (
     expect(await startRun(r.cfg, "tailor", jobId(5), "manager")).toEqual({ ok: false, code: 422, error: COULD_NOT_FETCH });
     expect(listRuns().filter((run) => run.state === "queued").map((run) => run.job)).toEqual([jobId(4)]);
     expect(statuses.get(jobId(5))).toBe("scored");
+    expect(await startRun(r.cfg, "tailor", jobId(5), "manager")).toEqual({ ok: false, code: 422, error: COULD_NOT_FETCH }); // asked again: no trace of the first try holds it back
   });
 
   it("a queued entry whose posting cannot be fetched at its turn fails with that reason, not only that Claude could not be started", async () => {

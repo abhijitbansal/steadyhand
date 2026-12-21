@@ -22,7 +22,7 @@ from urllib.parse import parse_qs, quote, unquote, urlsplit
 import yaml
 
 from . import apply_record, store
-from .normalize import slugify
+from .normalize import is_invisible, slugify
 from .sources import ats
 
 EXIT_OK, EXIT_FINDINGS = 0, 1
@@ -33,7 +33,7 @@ API = {
 }
 GREENHOUSE_HOSTS = frozenset({"boards.greenhouse.io", "job-boards.greenhouse.io"})
 TIMEOUT_SECONDS = 10
-ANSWER_SECONDS = 10  # for one whole answer: TIMEOUT_SECONDS is per read, so a board that sends a byte now and then would never trip it
+ANSWER_SECONDS = 15  # for one answer from the request on, looked at after every read: TIMEOUT_SECONDS is per read, so a board that sends a byte now and then would never trip it
 DEADLINE_SECONDS = 15  # no further board is asked after this; the manager stops the whole command after 60
 MAX_BYTES = 32 * 1024 * 1024  # a large Ashby board is a few megabytes
 CHUNK_BYTES = 64 * 1024
@@ -46,6 +46,8 @@ _UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 _BOARD = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ._-]{0,99}")
 _LEGAL_SUFFIX = re.compile(r"\b(inc|llc|ltd|corp|co)\b\.?", re.IGNORECASE)
 _LATIN_ACCENT = re.compile("[\u0300-\u036f]")
+_APOSTROPHES = "'\u2018\u2019\u02bc`"
+_LINE_BREAKS = re.compile("\r\n|[\r\x0b\x0c\x85\u2028\u2029]")
 _SHAPE_ERRORS = (KeyError, TypeError, AttributeError, ValueError)
 
 ALREADY = "the job already has posting text"
@@ -84,14 +86,15 @@ class Result:
 
 def get_json(url: str):
     """One GET, no retry, no redirect followed, and no more than MAX_BYTES read."""
-    return ats.fetch_json(url, timeout=TIMEOUT_SECONDS, retries=0, opener=lambda request, timeout: _Capped(_open(request, timeout=timeout)))
+    started = _now()
+    return ats.fetch_json(url, timeout=TIMEOUT_SECONDS, retries=0, opener=lambda request, timeout: _Capped(_open(request, timeout=timeout), started))
 
 
 class _Capped:
     """A response that refuses to hand over more than MAX_BYTES, or to take longer than ANSWER_SECONDS over it."""
 
-    def __init__(self, response):
-        self._response = response
+    def __init__(self, response, started: float):
+        self._response, self._started = response, started
 
     def __enter__(self):
         return self
@@ -101,13 +104,13 @@ class _Capped:
         return False
 
     def read(self) -> bytes:
-        started, chunks, size = _now(), [], 0
+        chunks, size = [], 0
         while chunk := self._response.read1(CHUNK_BYTES):  # read1 returns what one read brings; read would wait for the whole chunk
             chunks.append(chunk)
             size += len(chunk)
             if size > MAX_BYTES:
                 raise ValueError("the answer is too large")
-            if _now() - started > ANSWER_SECONDS:
+            if _now() - self._started > ANSWER_SECONDS:
                 raise ValueError("the answer took too long")
         return b"".join(chunks)
 
@@ -115,7 +118,9 @@ class _Capped:
 def _company_key(name) -> str:
     """A company name for comparing, in any script: no legal suffix, case, Latin accent or punctuation. Empty when nothing is left, and an empty key matches nothing."""
     bare = unicodedata.normalize("NFKD", _LEGAL_SUFFIX.sub("", str(name or "")).casefold())
-    return re.sub(r"[\W_]+", "-", _LATIN_ACCENT.sub("", bare)).strip("-")
+    whole = unicodedata.normalize("NFC", _LATIN_ACCENT.sub("", bare))  # a voiced kana is one character again
+    kept = (ch if unicodedata.category(ch)[0] in "LMN" else " " for ch in whole if ch not in _APOSTROPHES and not is_invisible(ch))  # M: a vowel sign is part of the name
+    return "-".join("".join(kept).split())
 
 
 def _same_company(one, other) -> bool:
@@ -206,8 +211,8 @@ def is_fetchable(meta: dict, companies: list[ats.Company]) -> bool:
 
 def _clean(text: str) -> str:
     """Text from the web as a tailor run may read it: characters that cannot be seen (bidi overrides, zero width, NUL, escapes, lone surrogates) dropped, and cut at MAX_TEXT_CHARS."""
-    lines = text.replace("\r\n", "\n").replace("\r", "\n")
-    return "".join(ch for ch in lines if ch in "\n\t" or unicodedata.category(ch) not in ("Cc", "Cf", "Cs"))[:MAX_TEXT_CHARS].strip()
+    lines = _LINE_BREAKS.sub("\n", text)
+    return "".join(ch for ch in lines if ch in "\n\t" or not (is_invisible(ch) or unicodedata.category(ch) in ("Cc", "Cs", "Co")))[:MAX_TEXT_CHARS].strip()
 
 
 def _lever_text(job: dict) -> str:

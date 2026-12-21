@@ -249,11 +249,35 @@ def test_the_fetched_text_loses_what_cannot_be_seen_and_is_cut_at_the_posting_li
 
 def test_a_write_that_fails_changes_nothing_else_of_the_job(ws, monkeypatch):
     job_dir = add(ws, apply_url="https://boards.greenhouse.io/exampleco/jobs/123")
-    before = (job_dir / "job.md").read_bytes()
+    before = {path.name: path.read_bytes() for path in job_dir.iterdir()}
     monkeypatch.setattr(store, "_jd_text", lambda *_: "\ud800")
     with pytest.raises(UnicodeEncodeError):
         fetch_posting.fetch_posting(ws, job_dir.name, date(2026, 12, 5), fetch=web({GH.format("exampleco", 123): greenhouse()}))
-    assert (job_dir / "job.md").read_bytes() == before
+    assert {path.name: path.read_bytes() for path in job_dir.iterdir()} == before
+
+
+def test_a_job_that_does_not_validate_gets_no_posting(ws, monkeypatch):
+    job_dir = add(ws, apply_url="https://boards.greenhouse.io/exampleco/jobs/123")
+    before = {path.name: path.read_bytes() for path in job_dir.iterdir()}
+    monkeypatch.setattr(store, "validate_job", lambda _meta: ["status: not allowed"])
+    with pytest.raises(store.TrackerError):
+        fetch_posting.fetch_posting(ws, job_dir.name, TODAY, fetch=web({GH.format("exampleco", 123): greenhouse()}))
+    assert {path.name: path.read_bytes() for path in job_dir.iterdir()} == before
+
+
+@pytest.mark.parametrize(("one", "other", "same"), [
+    ("O\u2019Reilly", "OReilly", True), ("O'Reilly Inc.", "o\u2019reilly", True), ("Ac\u200bme", "Acme", True), ("Caf\u00e9 Nord", "cafe-nord", True), ("\uff21\uff43\uff4d\uff45", "Acme", True),
+    ("\u091f\u093e\u091f\u093e", "\u091f\u0940\u091f\u0940", False), ("\u30af\u30e9\u30d6", "\u30af\u30e9\u30d5", False), ("Acme", "Acme Labs", False), ("", "", False), ("Inc.", "LLC", False),
+])
+def test_company_names_are_the_same_only_when_every_letter_is(one, other, same):
+    assert fetch_posting._same_company(one, other) is same
+
+
+def test_an_ordinary_posting_keeps_its_lines_and_letters(ws):
+    job_dir = add(ws, apply_url="https://boards.greenhouse.io/exampleco/jobs/123")
+    content = "<p>\u6771\u4eac \u2014 \u00fcber 10 % \u20ac</p><ul><li>One</li><li>Two\u2028Three</li></ul>"
+    assert fetch_posting.fetch_posting(ws, job_dir.name, TODAY, fetch=web({GH.format("exampleco", 123): greenhouse(content=content)})).written
+    assert (job_dir / "jd.md").read_text(encoding="utf-8").rstrip().endswith("\u6771\u4eac \u2014 \u00fcber 10 % \u20ac\n\nOne\n\nTwo\nThree")
 
 
 def test_the_command_says_what_it_did_and_its_exit_code(ws, monkeypatch, capsys):

@@ -15,6 +15,7 @@ All notable changes to Steadyhand are listed here, newest first. `/jf-update` me
 - **Find application link** runs beside your drafts and beside other link searches, up to four runs in all and one per job. Before, one link search held up every other run.
 - **The batch picker** marks jobs that have no posting text before you press. One the run can fetch says so; one it cannot is left out, with the reason. A refused job is now announced as an alert.
 - **A queued draft that cannot start** says why, not only that Claude could not be started.
+- **The extension panel** says when the manager is still getting a job ready, waits long enough for a posting to be read, and gives the reason when a waiting draft could not start.
 - **`jf validate` is faster**: it reads the fact sheet once. On a made-up tracker of 150 jobs it went from 12.9 to 1.0 seconds.
 
 ### Fixed

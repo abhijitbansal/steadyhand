@@ -1,6 +1,7 @@
 """`jf fetch-posting`: fill a job's empty jd.md from its own link, through three fixed public APIs. No agent, no browser, never an overwrite."""
 import contextlib
 import io
+import os
 import re
 import threading
 import time
@@ -254,6 +255,22 @@ def test_a_write_that_fails_changes_nothing_else_of_the_job(ws, monkeypatch):
     with pytest.raises(UnicodeEncodeError):
         fetch_posting.fetch_posting(ws, job_dir.name, date(2026, 12, 5), fetch=web({GH.format("exampleco", 123): greenhouse()}))
     assert {path.name: path.read_bytes() for path in job_dir.iterdir()} == before
+
+
+def test_a_write_that_breaks_off_leaves_no_half_posting(ws, monkeypatch):
+    job_dir = add(ws, apply_url="https://boards.greenhouse.io/exampleco/jobs/123")
+    before, replace = (job_dir / "jd.md").read_bytes(), os.replace
+
+    def broken(source, target):
+        if str(target).endswith("jd.md"):
+            raise OSError("disk full")
+        replace(source, target)
+
+    monkeypatch.setattr(os, "replace", broken)
+    with pytest.raises(OSError, match="disk full"):
+        fetch_posting.fetch_posting(ws, job_dir.name, TODAY, fetch=web({GH.format("exampleco", 123): greenhouse()}))
+    assert (job_dir / "jd.md").read_bytes() == before
+    assert store.jd_is_empty(job_dir / "jd.md")
 
 
 def test_a_job_that_does_not_validate_gets_no_posting(ws, monkeypatch):

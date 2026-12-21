@@ -36,7 +36,7 @@ export function getRunStatus(job?: string): RunStatus {
 }
 
 /**
- * The one run the browser extension sees (its routes take no job): the newest active or queued run that the extension started, else the
+ * The one run the browser extension sees. With a job, that job's own newest run; else the newest active or queued run that the extension started, else the
  * newest active run, else the newest finished. A link run (one job's application link) is left out: the panel starts none, and it goes beside a
  * draft, so it must neither hide a draft or how it ended nor read as a busy runner.
  */

@@ -309,7 +309,13 @@ value or comp figure.
 
 ## Limits shared by the runner
 
-- Up to three tailor runs go at once. A Generate request that cannot start now waits in an in-memory queue of up to 20 (first
+- Up to three tailor runs go at once, each on its own job (`TAILOR_PARALLEL`). A `link` run (**Find application link**, one job)
+  goes beside them and beside other link runs, up to four runs in all (`RUN_PARALLEL`). One job never has two of these at once.
+  A link press that finds the runner full, or its job busy, is refused (it is never queued); a Generate for a job a link run is
+  looking at waits, and does not hold up the entries behind it. Check email, every other find mode and the Doctor run alone.
+  Inside a tailor run `jf validate` leaves out the files of a find run that the live manager lists as active; anywhere else it
+  still names them.
+- A Generate request that cannot start now waits in an in-memory queue of up to 20 (first
   in, first out; a tracker write in flight holds its head back), and the manager keeps up to 30 finished runs until Dismiss.
 - The manager's `active.pid` marker is believed only for the process that wrote it (its recorded start time must match; a
   reused pid or a marker with no start time hides nothing).

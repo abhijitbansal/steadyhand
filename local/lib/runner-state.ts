@@ -89,7 +89,7 @@ export interface ActiveRun {
   entryId: string;
   /** "<Company> · <Title>" of the job the run is about (tailor, check-email, link); null otherwise. */
   target: string | null;
-  /** The job of a single-job link run, for the status the panel reads; absent otherwise. */
+  /** The job of a single-job link run, from the moment it claims its place (the start rules compare it, the panel shows it); absent otherwise. */
   linkJob?: string;
   /** The scoring run an automatic search started: what that search found, which the scoring run's own summary would replace. */
   handoff: RunStatus["search"];
@@ -258,6 +258,10 @@ export const state = sharedState<RunnerState>("runner", () => ({
 
 /** Every run that has a child (or is starting one): the main runs and the side lanes'. The pid file, the log trimming and shutdown look at all of them; nothing else does. */
 export const allRuns = (): ActiveRun[] => [...state.runs.values(), ...LANE_KINDS.flatMap((kind) => [...state.lanes[kind].runs.values()])];
+/** A tailor run, or a link run (one job's application link): the kinds that go side by side. A link run writes only its own candidates folder and its own job's suggested link. */
+export const sharesRunner = (run: Pick<ActiveRun, "kind" | "linkJob">): boolean => run.kind === "tailor" || run.linkJob !== undefined;
+/** The tracked job a run is about: a link run's own `job` is its find run's id. */
+export const trackedJob = (run: Pick<ActiveRun, "job" | "linkJob">): string => run.linkJob ?? run.job;
 /** The map a run lives in. */
 export const runsOf = (kind: RunKind): Map<string, ActiveRun> => (isLaneKind(kind) ? state.lanes[kind].runs : state.runs);
 /** The number (answer or plan) a lane run is for. */

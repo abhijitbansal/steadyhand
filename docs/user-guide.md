@@ -995,7 +995,7 @@ What is free:
 
 Other limits:
 
-- Up to 3 tailor runs at once, each on a different job; more wait in a queue (held in the manager's memory, lost on restart). Find jobs, Check email and the Doctor check run alone: one starts only when no run is active, and a tailor request made meanwhile waits in the queue. The run activity panel lists every run with its steps and cost until you dismiss it.
+- Up to 3 tailor runs at once, each on a different job; more wait in a queue (held in the manager's memory, lost on restart). **Find application link** goes beside them, up to 4 runs in all, one per job; when there is no place it says so and you press again. Searches, Check email and the Doctor check run alone: one starts only when no run is active, and a tailor request made meanwhile waits in the queue. The run activity panel lists every run with its steps and cost until you dismiss it.
 - Answer runs go beside the others: up to 2 at once (a third waits), none of them holds a tracker write back, and they are not in the run activity panel.
 - Tracker writes in the manager answer 409 "Claude is working on <job>; wait or cancel." while a run is active (an answer run or the Doctor check does not count). Wait or cancel.
 - The panel's daily run cap counts Generate and the Find searches. Approve documents does not take a slot, and Draft answer has its own count.

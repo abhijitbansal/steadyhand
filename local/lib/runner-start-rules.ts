@@ -2,11 +2,11 @@
 import { type LocalConfig } from "./config";
 import { NO_SEEDS_MESSAGE } from "./documents-copy";
 import { runJf } from "./jf";
-import { EXTENSION_TAILOR_STATUSES, KINDS, type RunKind, TAILOR_PARALLEL } from "./runner-config";
+import { EXTENSION_TAILOR_STATUSES, KINDS, type RunKind, RUN_PARALLEL, TAILOR_PARALLEL } from "./runner-config";
 import { type EmailSeeds, parseEmailSeeds } from "./runner-email";
 import { needsPosting } from "./runner-posting";
 import { linkJobOf } from "./runner-run-io";
-import { type ActiveRun, IDLE, type QueueEntry, recordFinished, type RunStatus, type RunVia, state } from "./runner-state";
+import { type ActiveRun, IDLE, type QueueEntry, recordFinished, type RunStatus, type RunVia, sharesRunner, state, trackedJob } from "./runner-state";
 import { busyMessage, queuedStatus, workingOn } from "./runner-status";
 
 const WRITE_PENDING = "A change is still being saved; try again in a moment.";
@@ -64,30 +64,48 @@ const QUEUE_AHEAD = "Claude has jobs waiting in the queue; wait or remove them."
 interface Refusal { message: string; wait: boolean }
 
 /**
- * Why this run may not start now, or null. A tailor run starts beside other tailor runs, each on its own job, up to TAILOR_PARALLEL. It waits
- * while a run of another kind is active, while the cap is reached and while other jobs are queued ahead of it; it is refused outright while its
- * job already has a run or a queue entry. Every other kind needs the runner to itself and an empty queue. A tracker write in flight holds every
+ * Why this run may not start now, or null. A tailor run starts beside other tailor runs and link runs, each on its own job, up to TAILOR_PARALLEL
+ * (and RUN_PARALLEL in all). It waits while a run of another kind is active, while a cap is reached, while a link run is about its job and while
+ * other jobs are queued ahead of it; it is refused outright while its job already has a draft running or waiting. A link run (`linkJob`) starts beside
+ * the same runs and never waits in the queue: a full runner is a 409. Every other kind needs the runner to itself and an empty queue. A tracker write in flight holds every
  * kind back. `ahead`: the run is the queue head's own start, or a follow-on of a run that just ended (a chain comes before the queue), so it
  * does not wait behind the entries in the queue. Looked at and acted on in one synchronous step.
  */
-export function startRefusal(kind: RunKind, job: string, ahead = false): Refusal | null {
+export function startRefusal(kind: RunKind, job: string, ahead = false, linkJob?: string): Refusal | null {
   const runs = [...state.runs.values()];
   // A follow-on that is about to start (the scoring run of a search: its placeholder is shown, its run is not made yet) holds back every
   // direct start exactly as it holds back the queue: it goes first, or the search would end unscored.
   if (!ahead && chainPending()) return { message: CHAIN_PENDING, wait: kind === "tailor" };
+  if (linkJob !== undefined) return linkRefusal(runs, linkJob);
   if (kind !== "tailor") {
     const message = busyMessage() ?? (!ahead && state.queue.length > 0 ? QUEUE_AHEAD : null) ?? (state.pendingWrites > 0 ? WRITE_PENDING : null);
     return message === null ? null : { message, wait: false };
   }
-  const other = runs.find((run) => run.kind !== "tailor");
+  const other = runs.find((run) => !sharesRunner(run));
   if (other) return { message: workingOn(other), wait: true };
-  const same = runs.find((run) => run.job === job);
-  if (same) return { message: workingOn(same), wait: false };
+  const same = runs.find((run) => trackedJob(run) === job);
+  if (same) return { message: workingOn(same), wait: same.kind !== "tailor" }; // a link run about the job ends by itself; a second draft of it is refused
   if (!ahead && state.queue.some((entry) => entry.job === job)) return { message: `${job} is already waiting in the queue.`, wait: false };
-  if (runs.length >= TAILOR_PARALLEL) return { message: `Claude is already working on ${TAILOR_PARALLEL} jobs; wait or cancel one.`, wait: true };
+  if (isFull(runs, "tailor")) return { message: FULL(runs.length), wait: true };
   if (!ahead && state.queue.length > 0) return { message: QUEUE_AHEAD, wait: true };
   // The runner's own write (its `jf index`, or readying a job before it is queued) passes by itself, so a request that meets it waits; a manager write is the owner's, so that stays a refusal.
   return state.pendingWrites > 0 ? { message: WRITE_PENDING, wait: state.pendingWrites === state.ownWrites } : null;
+}
+
+const FULL = (running: number): string => `Claude is already working on ${running} jobs; wait or cancel one.`;
+
+/** No place for one more run of this kind beside the ones that share the runner. */
+const isFull = (runs: readonly ActiveRun[], kind: "tailor" | "link"): boolean =>
+  runs.length >= RUN_PARALLEL || (kind === "tailor" && runs.filter((run) => run.kind === "tailor").length >= TAILOR_PARALLEL);
+
+/** Why a link run may not start now, or null. It is never queued, so nothing here waits. */
+function linkRefusal(runs: readonly ActiveRun[], job: string): Refusal | null {
+  const blocking = runs.find((run) => !sharesRunner(run)) ?? runs.find((run) => trackedJob(run) === job);
+  const message = blocking ? workingOn(blocking)
+    : state.queue.some((entry) => entry.job === job) ? `${job} is already waiting in the queue.`
+      : isFull(runs, "link") ? FULL(runs.length)
+        : state.pendingWrites > 0 ? WRITE_PENDING : null;
+  return message === null ? null : { message, wait: false };
 }
 
 const CHAIN_PENDING = "A search is about to start its next step; wait a moment.";
@@ -116,18 +134,24 @@ export function tailorRefusal(found: { status: string; applied_on?: string | nul
 const NO_POSTING_TEXT = "This job has no posting text yet: paste the posting into its jd.md (or run /jf-find-jobs linkedin), then press Generate.";
 
 /**
- * True while only tailor runs are active or waiting on a write of their own: no run of another kind, no follow-on about to start and no tracker
+ * True while only runs that share the runner (tailor and link runs) are active, none of them about this job (a link run writes to its `job.md`): no run of another kind, no follow-on about to start and no tracker
  * write in flight. Only then may a queued request's job be moved now; otherwise the move waits for the entry's own start (`startRunAs`), so a
  * manager write never overlaps a Check email or find run (a Check email run's before/after diff would report the status change as its own).
  */
-export function onlyTailorRuns(): boolean {
-  return ![...state.runs.values()].some((run) => run.kind !== "tailor") && !chainPending() && state.pendingWrites === 0;
+export function onlySharedRuns(job: string): boolean {
+  return [...state.runs.values()].every((run) => sharesRunner(run) && trackedJob(run) !== job) && !chainPending() && state.pendingWrites === 0;
 }
 
-/** What holds the queue head back: a run (its end drains the queue), a tracker write (a timer looks again; a write that ends drains at once), or nothing. */
+/** The entry that may start next: the first whose job no link run is looking at (that run's end drains the queue again), so one held entry does not hold up the others. */
+export function nextEntry(): QueueEntry | undefined {
+  const busyJobs = new Set([...state.runs.values()].map(trackedJob));
+  return state.queue.find((entry) => !busyJobs.has(entry.job));
+}
+
+/** What holds the queue back: a run (its end drains the queue), a tracker write (a timer looks again; a write that ends drains at once), or nothing. */
 export function queueBlock(): "run" | "write" | null {
   const runs = [...state.runs.values()];
-  if (runs.some((run) => run.kind !== "tailor") || runs.length >= TAILOR_PARALLEL) return "run";
+  if (!runs.every(sharesRunner) || isFull(runs, "tailor") || nextEntry() === undefined) return "run";
   const done = new Set(state.finished);
   const starting = [...state.statuses.entries()].some(([id, status]) => status.state === "running" && !done.has(id) && !state.runs.has(id));
   if (starting || chainPending()) return "run"; // a follow-on of a search (its scoring run) is about to start: a chain comes before the queue

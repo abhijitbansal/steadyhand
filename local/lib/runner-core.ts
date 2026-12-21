@@ -20,7 +20,7 @@ import { PID_FILE, recordChild, reservePidFile, runCleanups, signalGroup, termin
 import { ensurePosting, needsPosting } from "./runner-posting";
 import { ensurePursuing } from "./runner-pursuing";
 import { draftFiles, linkJobOf, openLog, parseResultEvent, RESULT_LINE, resultMarker, runEnv, saveDoctorResult, STDERR_TAIL_BYTES, tailOf, withoutDenialInputs } from "./runner-run-io";
-import { cancelledStatus, chainOrigin, emailSeeds, entryDropped, failEntry, onlyTailorRuns, queueBlock, startRefusal, tailorRefusal, takePanelSlot } from "./runner-start-rules";
+import { cancelledStatus, chainOrigin, emailSeeds, entryDropped, failEntry, nextEntry, onlySharedRuns, queueBlock, startRefusal, tailorRefusal, takePanelSlot } from "./runner-start-rules";
 import { type ActiveRun, type ErrorWord, forgetAvailability, IDLE, isLaneKind, type LaneEntry, type LaneKind, laneNumber, LANES, MAX_QUEUE, newRunId, type Outcome, type QueueEntry, recordFinished, type RunChain, runsDir, runsOf, type RunState, type RunStatus, type RunVia, type StartHooks, type StartResult, state } from "./runner-state";
 import { queuedStatus, TAIL_HIDDEN } from "./runner-status";
 
@@ -372,7 +372,7 @@ function watch(run: ActiveRun, cfg: LocalConfig, child: ChildProcess, logFd: num
   });
 }
 
-/** Start one run if every precondition holds. Tailor runs run up to three at once and, when they cannot start now for a reason that will pass, wait in a queue of up to 20; every other kind runs alone, and none starts while a tracker write is in flight. A find-jobs run takes no job: `jobRaw` is ignored and the run id comes from `jf`. A doctor run takes no job and no option (anything given is a 400) and mints its own run id. */
+/** Start one run if every precondition holds. Tailor runs run up to three at once and, when they cannot start now for a reason that will pass, wait in a queue of up to 20; link runs go beside them, four runs in all, and are never queued; every other kind runs alone, and none starts while a tracker write is in flight. A find-jobs run takes no job: `jobRaw` is ignored and the run id comes from `jf`. A doctor run takes no job and no option (anything given is a 400) and mints its own run id. */
 export const startRun = (cfg: LocalConfig, kindRaw: unknown, jobRaw: unknown, via: RunVia = "manager", startOptions: StartOptions = {}, hooks: StartHooks = {}): Promise<StartResult> =>
   startRunAs(cfg, kindRaw, jobRaw, via, startOptions, undefined, hooks);
 
@@ -408,7 +408,7 @@ async function enqueueTailor(cfg: LocalConfig, job: string, via: RunVia, hooks: 
   if (again === null) return startRunAs(cfg, "tailor", job, via, {}, undefined, hooks); // a slot freed while the job was being checked
   if (!again.wait) return { ok: false, code: 409, error: again.message };
   if (state.queue.length >= MAX_QUEUE) return full();
-  if ((found.status === "scored" || needsPosting(found)) && onlyTailorRuns()) {
+  if ((found.status === "scored" || needsPosting(found)) && onlySharedRuns(job)) {
     const finished = beginOwnWrite();
     const problem = await readyJob(job, found, via).finally(finished);
     if (problem !== null) return { ok: false, code: 422, error: problem };
@@ -453,7 +453,7 @@ async function startQueued(entry: QueueEntry): Promise<boolean> {
   return false;
 }
 
-/** Start queue heads while a slot is free, one at a time. Called whenever a slot may have freed: a run ends or fails to start, the last pending write ends, an entry is added. */
+/** Start queued entries while a slot is free, one at a time, the first that may start first. Called whenever a slot may have freed: a run ends or fails to start, the last pending write ends, an entry is added. */
 export function drainQueue(): void {
   if (state.draining || state.queue.length === 0) return;
   const block = queueBlock();
@@ -462,7 +462,9 @@ export function drainQueue(): void {
     armQueueRetry();
     return;
   }
-  const entry = state.queue.shift() as QueueEntry;
+  const entry = nextEntry();
+  if (entry === undefined) return;
+  state.queue = state.queue.filter((other) => other !== entry);
   state.draining = true;
   // shown as running from now: the start takes a few steps, and the entry must not vanish from the panel meanwhile
   state.statuses.delete(entry.runId);
@@ -501,13 +503,14 @@ async function startRunAs(cfg: LocalConfig, kindRaw: unknown, jobRaw: unknown, v
   const request = kind === "find-jobs" ? findRequest(startOptions) : null;
   if (typeof request === "string") return { ok: false, code: 400, error: request };
   const job = needsJob ? (jobRaw as string) : kind === "doctor" ? newDoctorRunId() : ""; // a doctor run's id is made here; a find run's is minted by `jf`
-  const busy = startRefusal(kind, job, chain !== undefined); // a chain (the queue head's own start, a search's scoring run) goes ahead of the queue
+  const linkJob = request?.mode === "link" ? request.job : undefined;
+  const busy = startRefusal(kind, job, chain !== undefined, linkJob); // a chain (the queue head's own start, a search's scoring run) goes ahead of the queue
   if (busy) return kind === "tailor" && busy.wait && chain === undefined ? enqueueTailor(cfg, job, via, hooks) : { ok: false, code: 409, error: busy.message };
   // Only a score run's options carry its target (its rules read that run's candidates.json). A links run's target rides in its request.json, written by `jf`.
   const options: RunOptions = request ? { mode: request.mode, ...(request.mode === "score" ? { target: request.target } : {}) } : {};
   const runId = chain?.runId ?? newRunId();
   const run: ActiveRun = {
-    runId, entryId: chain?.entryId ?? runId, target: null, handoff: chain?.handoff ?? null, listed: false, pidInfo: null, startedAt: null,
+    runId, entryId: chain?.entryId ?? runId, target: null, ...(linkJob === undefined ? {} : { linkJob }), handoff: chain?.handoff ?? null, listed: false, pidInfo: null, startedAt: null,
     kind, maxChars: null, job, via, options, child: null, exited: false, cancelled: false, timedOut: false, allowedNext: [], profile: DEFAULT_TAILOR_PROFILE, seeds: null, before: null, counter: null, query: null, scoredBefore: null, suggestedBefore: null, origin: chain?.origin ?? null,
     logName: null, steps: { steps: [], dropped: 0 }, lastEventAt: null, cleanup: () => undefined,
   };
@@ -526,7 +529,6 @@ async function startRunAs(cfg: LocalConfig, kindRaw: unknown, jobRaw: unknown, v
       if (!found) return refuse(run, 404, "job not found");
       run.target = `${found.company} · ${found.title}`;
       if (kind === "tailor") tailored = found;
-      if (request?.mode === "link") run.linkJob = tracked;
       run.allowedNext = data.enums.transitions?.[found.status] ?? [];
       run.profile = { archetypes: data.owner?.archetypes ?? [], masterResumeDir: data.owner?.master_resume_dir ?? DEFAULT_TAILOR_PROFILE.masterResumeDir, siteOn: data.site_on !== false };
       const allowed = needsJob ? KINDS[kind].statuses : FIND_LINK_STATUSES;

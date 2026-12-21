@@ -918,8 +918,12 @@ def finish(root: Path, run: str) -> None:
 
 def _scratch_errors(root: Path, run_dir: Path) -> list[str]:
     """A headless find run writes numbered scratch files and the manager deletes them; one left behind (a crash) holds web or
-    mail text that must not reach `git add`. The run that is writing them right now is skipped."""
-    if os.environ.get(validate.RUN_KIND_ENV) == "find-jobs" and os.environ.get(validate.RUN_JOB_ENV) == run_dir.name:
+    mail text that must not reach `git add`. The run that is writing them right now is skipped, and so, inside a headless tailor run, is
+    a find run that a verified-live manager lists as active: link runs go beside tailor runs, and a tailor run must not fail over their files."""
+    kind = os.environ.get(validate.RUN_KIND_ENV)
+    if kind == "find-jobs" and os.environ.get(validate.RUN_JOB_ENV) == run_dir.name:
+        return []
+    if kind == "tailor" and run_dir.name in validate.active_run_jobs("find-jobs"):
         return []
     found = sorted({path for pattern in SCRATCH_GLOBS for path in run_dir.glob(pattern)})
     return [f"{path.relative_to(root).as_posix()}: leftover find-jobs scratch file; delete it" for path in found]

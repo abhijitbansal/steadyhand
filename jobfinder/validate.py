@@ -303,8 +303,8 @@ SCRATCH_PATTERNS = ("inbox-*.txt", "draft-*.txt")
 RUN_KIND_ENV, RUN_JOB_ENV = "JF_RUN_KIND", "JF_RUN_JOB"  # set by the local manager for a headless run (scripts/hooks/runner_bash_guard.py reads them too)
 
 
-def active_tailor_jobs() -> frozenset[str]:
-    """The job ids whose headless tailor run is active right now, from the local manager's `active.pid` (<config>/jf-local/runs; the
+def active_run_jobs(kind: str) -> frozenset[str]:
+    """The job ids whose headless run of this kind is active right now (a find-jobs run's "job" is its run folder), from the local manager's `active.pid` (<config>/jf-local/runs; the
     manager writes it for every run it starts and removes it when the last one ends). Empty when there is no such file, it cannot be
     read, or the server that wrote it is gone or cannot be shown to be the same process (`marker_alive`: a reused pid, or a marker with no start time, is not
     believed): nothing is then known to be running. Only ids are read, never the tokens beside it."""
@@ -319,7 +319,7 @@ def active_tailor_jobs() -> frozenset[str]:
     server = body.get("server_pid") if isinstance(body, dict) else None
     if not isinstance(runs, list) or not isinstance(server, int) or isinstance(server, bool) or not marker_alive(server, body.get("server_start")):
         return frozenset()
-    return frozenset(r["job"] for r in runs if isinstance(r, dict) and r.get("kind") == "tailor" and isinstance(r.get("job"), str))
+    return frozenset(r["job"] for r in runs if isinstance(r, dict) and r.get("kind") == kind and isinstance(r.get("job"), str))
 
 
 PS_TIMEOUT_S = 3
@@ -393,7 +393,7 @@ def other_runs_draft(root: Path, job_dir: Path) -> bool:
     running = os.environ.get(RUN_JOB_ENV)
     if os.environ.get(RUN_KIND_ENV) != "tailor" or not running or running == job_dir.name:
         return False
-    return job_dir.name in active_tailor_jobs()
+    return job_dir.name in active_run_jobs("tailor")
 
 
 TAILOR_DRAFT_NAMES = ("resume.html", "resume.md", "cover.md", "case.yaml", "claims.md", "link-intro.txt")  # tailor_guard.DRAFT_FILES (a test pins them equal)

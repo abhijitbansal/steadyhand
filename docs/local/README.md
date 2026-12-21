@@ -97,7 +97,7 @@ The kinds of headless run, from `KINDS` in `local/lib/runner-config.ts` (`--tool
 |---|---|---|---|---|---|---|
 | `tailor` | `jf-tailor-headless <job>` | `scored`, `pursue`, `tailored` | Read, Write, Edit, Agent, Bash | $5, 40 | 20 min | up to three at once (`TAILOR_PARALLEL`) |
 | `check-email` | `jf-check-email-job <job>` | any | Read, Write, Bash | $3, 30 | 20 min | alone |
-| `find-jobs` | `jf-find-jobs-headless` (a run id for the job) | none | Read, Write, Bash, and the web in free, link and links modes | $4, 60 | 20 min | alone |
+| `find-jobs` | `jf-find-jobs-headless` (a run id for the job) | none | Read, Write, Bash, and the web in free, link and links modes | $4, 60 | 20 min | alone; a `link` run goes beside tailor and link runs, four in all (`RUN_PARALLEL`) |
 | `doctor` | `jf-doctor` | none | Read | $0.50, 8 | 3 min | alone |
 | `answer` | `jf-answer-headless <job> <n>` | `pursue`, `tailored`, `applied`, `screen`, `interview` | Read, Write, Bash | $1, 12 | 5 min | side lane: two at once, ten waiting |
 | `form-plan` | `jf-form-plan-headless <job> <n>` | `tailored` | Read, Write, Bash | $1.50, 20 | 8 min | side lane: two at once, five waiting |

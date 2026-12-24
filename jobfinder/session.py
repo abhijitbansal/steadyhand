@@ -1,4 +1,4 @@
-"""`jf session start`: the session-start routine of AGENTS.md as one command.
+"""`jf session start`: the session-start routine of AGENTS.md and docs/reference/tooling.md (Git) as one command.
 
 Refuses a dirty tree, runs a read-only `git fetch origin`, lists pending bot work (a `bot/run-*` branch on origin whose PR is not
 merged; without `gh` the state is unknown and counts as pending, because a squash merge leaves the branch looking unmerged), and

@@ -265,7 +265,7 @@ applicant typed as `source: user`, `read_back: false` rows with `save_link: fals
   `cli`).
 - **Commit and push** (the `/commit` page, reached from the git chip in the manager's header): see "Git" in
   `docs/reference/tooling.md`.
-- **Record application** form: see "Application record" in `AGENTS.md` and `docs/reference/tooling.md`.
+- **Record application** form: see "Apply support" in `docs/reference/tooling.md`; the steps are "Application record" in `AGENTS.md`.
 - **Validate and recheck jobs** (Dashboard and job page, `POST /api/validate`, UI session): see `jf revalidate` in
   `docs/reference/tooling.md`.
 - `/api/file` (UI session) and `purpose=view` serve job files ungated by design, so the upload gate is a protocol guard for

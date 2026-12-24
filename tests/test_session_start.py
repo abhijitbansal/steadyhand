@@ -1,4 +1,4 @@
-"""`jf session start`: the session-start routine of AGENTS.md (fetch, land pending bot work, branch off fresh origin/main)."""
+"""`jf session start`: the session-start routine of AGENTS.md and docs/reference/tooling.md (fetch, land pending bot work, branch off fresh origin/main)."""
 import subprocess
 from datetime import date
 

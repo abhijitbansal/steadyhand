@@ -2,6 +2,12 @@
 
 All notable changes to Steadyhand are listed here, newest first. `/jf-update` merges new versions into your private copy; read this file first to see what changed. Your own data (`profile/`, `tracker/`, `research/`) is never touched by an update.
 
+## Unreleased
+
+### Changed
+
+- **The rules file every agent reads (`AGENTS.md`) is much shorter.** The detail is in `docs/reference/`. It now says outright, for every coding agent, that an agent never sends an iMessage for you, never starts its own `claude -p` run, and asks before it writes to your Calendar or Drive.
+
 ## 0.2.0 (beta), 2026-12-21: missing postings, drafts to review, parallel link searches
 
 ### Added

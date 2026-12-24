@@ -301,3 +301,7 @@ nothing is known. It is read-only and never prints a message, note or posting te
   comp scan still covers it, the guard does not; `docs/local/answer-run.md`, Residuals). Tracker files start ticked; the answer
   bank files and a find run's scratch files start unticked; anything outside the allowlist is listed and left alone. Merging
   stays with the person.
+- A scheduled run, if you set one up, works on a `bot/run-<yyyy-mm-dd>` branch off `origin/main`, runs `/jf-find-jobs`, commits
+  only `tracker/` and `research/learnings.md`, pushes that branch and stops. Land its PR before a session starts
+  (`jf session start` refuses while one is unmerged). A find run and a session branch can both change one older run's
+  `candidates.json`: on a conflict, take both sides' rows and rerun `uv run jf validate`.

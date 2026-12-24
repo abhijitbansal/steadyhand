@@ -220,7 +220,7 @@ def test_dependabot_auto_merge_waits_for_review_and_checks_and_skips_majors():
 @owner_data.requires_site
 def test_site_deploy_fires_on_any_resume_folder_and_owner_config():
     """Phase 1 review L6: master_resume_dir is configurable, so the deploy paths cover every folder under profile/resumes/,
-    and AGENTS.md lists the same paths."""
+    and AGENTS.md names these two and points to the full list."""
     deploy = yaml.safe_load((ROOT / ".github" / "workflows" / "deploy-site.yml").read_text(encoding="utf-8"))
     paths = deploy[True]["push"]["paths"] if True in deploy else deploy["on"]["push"]["paths"]
     assert "profile/resumes/**" in paths and "profile/owner.yaml" in paths

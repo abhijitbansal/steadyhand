@@ -69,7 +69,7 @@ If the matched skill file is missing, use `jf-chrome-form-widgets` plus the disc
 
 ## Tools in this repo
 
-- `uv run jf ats-detect <job>` stores the vendor in `job.md`; `jf form-inventory`, `jf bank resolve`, `jf apply-record` and `jf cover-pdf` are described in AGENTS.md (Tooling).
+- `uv run jf ats-detect <job>` stores the vendor in `job.md`; `jf form-inventory`, `jf bank resolve`, `jf apply-record` and `jf cover-pdf` are described in `docs/reference/tooling.md` (Answer bank, Apply support).
 - The submit-guard hook (`scripts/hooks/apply_guard.py`) inspects every claude-in-chrome call. Describe every click and key press in `action_summary` (what it selects or opens); a bare Enter or Space is denied unless the summary names the field or option it selects. JavaScript is for read-only inspection: code containing submit, dispatchEvent, KeyboardEvent or `.click(` is denied. For every browser tool other than claude-in-chrome (Playwright, Puppeteer, other browser MCPs whose tool name says chrome, browser, playwright or puppeteer) the hook denies every click, mouse, tap, drag and key press whatever the call carries, every script, and every typing call with a submit flag or a checkbox, radio or dropdown choice in a form fill that names its field type, and allows read-only calls, so use claude-in-chrome for application work. The hook is a backstop judged by tool name: it does not catch a driver whose name lacks those words (computer use, Selenium, WebDriver), a scripted fetch POST, spaces typed while a button has focus, a dropdown set by a chrome-devtools fill (it names no field type) or a ticked certification checkbox, so the rules above bind you.
 
 ## Evidence

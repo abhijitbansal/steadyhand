@@ -1,0 +1,11 @@
+# Smokejumper checks the site on each pull request that touches it (.github/workflows/smokejumper.yml).
+# Every setting: https://github.com/abhijitbansal/smokejumper/blob/main/docs/config.md
+baseURL: http://localhost:4173
+framework: vite
+ci:
+  # report only: findings never fail the job. A site that does not start or load still does. Remove the line to let
+  # findings that must be fixed fail it too.
+  gate: false
+  app:
+    start: npm run preview
+    url: http://localhost:4173

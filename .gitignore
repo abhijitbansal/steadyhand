@@ -70,3 +70,6 @@ tracker/**/.*.tmp
 # Root npm and vitest caches (local test runs)
 /node_modules/
 .vitest/
+
+# Smokejumper reports of the showcase site
+**/.smokejumper/

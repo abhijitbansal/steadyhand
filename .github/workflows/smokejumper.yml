@@ -1,0 +1,41 @@
+# Smokejumper crawls the site on each pull request that touches it and comments what it finds. What it does is in
+# pages/smokejumper.config.yaml; every setting: https://github.com/abhijitbansal/smokejumper/blob/main/docs/action.md
+name: smokejumper
+
+on:
+  pull_request:
+    paths:
+      - "pages/**"
+      - ".github/workflows/smokejumper.yml"
+
+permissions:
+  contents: read
+  # for the one comment on the pull request
+  pull-requests: write
+
+concurrency:
+  group: smokejumper-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smokejumper:
+    # the showcase is checked in the template itself, not in a copy, whose private minutes it would use
+    if: github.repository == 'abhijitbansal/steadyhand'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: pages/package-lock.json
+      - run: npm ci
+        working-directory: pages
+      - run: npm run build
+        working-directory: pages
+      - uses: abhijitbansal/smokejumper/action@v0.9.1
+        with:
+          working-directory: pages

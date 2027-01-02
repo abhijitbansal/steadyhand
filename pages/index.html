@@ -29,7 +29,7 @@
 <nav class="topnav" aria-label="Sections">
   <a class="brand" href="#top" aria-label="Steadyhand, back to top">Steadyhand</a>
   <div class="links">
-    <a href="#how">How it works</a><a href="#never">Never</a><a href="#files">Your files</a><a href="#run">Films</a><a href="#yourpage">Your page</a><a href="./guide/">Guide</a>
+    <a href="#how">How it works</a><a href="#never">Never</a><a href="#commands">Commands</a><a href="#files">Your files</a><a href="#run">Films</a><a href="#yourpage">Your page</a><a href="./guide/">Guide</a>
   </div>
   <a class="pill pill--small" href="https://github.com/abhijitbansal/steadyhand">Get Steadyhand</a>
 </nav>
@@ -208,6 +208,85 @@
       <li data-line><b>Merge to main.</b><span>Every change arrives as a pull request. You review it and merge it.</span></li>
     </ol>
     <p class="never__note">Hooks and deny rules are a strong backstop, not a security boundary. The docs list what they can miss.</p>
+  </div>
+</section>
+
+<section class="type" id="commands" aria-labelledby="commands-h">
+  <div class="wrap">
+    <h2 id="commands-h" data-reveal>Four commands.<br><span class="dim">From setup to follow-up.</span></h2>
+    <p class="intro" data-reveal style="--i:1">You type them in Claude Code, in your own copy of Steadyhand. It does the work, then stops where the choice is yours.</p>
+    <figure class="clip" data-clip>
+      <figcaption class="sr-only">A drawn terminal plays four commands. /jf-start works through a setup checklist. /jf-find-jobs lists three scored candidates. /jf-apply opens a form in a browser window, fills it, attaches the files and stops at Submit; the person presses Submit and says so. /jf-status lists what is due and what waits for a decision.</figcaption>
+      <div class="clip__screen" aria-hidden="true">
+        <div class="clip__bar"><i></i><i></i><i></i><span>Claude Code · my-search</span></div>
+        <div class="clip__stage">
+          <div class="clip__log">
+            <div class="beat" data-hold="1700">
+              <p class="you"><b>&gt;</b> <span data-typed>/jf-start</span></p>
+              <p class="say" data-for="900">Reads your resume, asks a few questions and writes your profile.</p>
+              <p class="step" data-for="70"><span class="box">[x]</span> Private repository<span class="detail">: the repository is private</span></p>
+              <p class="step" data-for="70"><span class="box">[x]</span> Fact sheet<span class="detail">: identity line present</span></p>
+              <p class="step" data-for="70"><span class="box">[x]</span> Search criteria<span class="detail">: criteria written and rendered</span></p>
+              <p class="step" data-for="70"><span class="box">[x]</span> Target companies<span class="detail">: 14 companies</span></p>
+              <p class="step" data-for="70"><span class="box">[x]</span> Core answers<span class="detail">: core answers present</span></p>
+              <p class="step" data-for="2800"><span class="box">[ ]</span> First search: no search yet</p>
+              <p class="next">next: /jf-find-jobs</p>
+            </div>
+            <div class="beat" data-hold="2100">
+              <p class="you"><b>&gt;</b> <span data-typed>/jf-find-jobs</span></p>
+              <p class="say" data-for="1300">Reads company boards and your job alerts, then scores each find.</p>
+              <p class="find" data-for="420"><b>84</b> <i class="good">pursue</i> Acme AI · VP Engineering</p>
+              <p class="find" data-for="420"><b>78</b> <i class="good">pursue</i> Brightline · Director, Platform</p>
+              <p class="find" data-for="1100"><b>66</b> <i>review</i> Northwind · Head of Engineering</p>
+              <p class="say" data-for="1500">A find is a job only when you add it.</p>
+              <p class="say">You add Acme AI. /jf-tailor writes its resume and cover letter, and you approve them.</p>
+            </div>
+            <div class="beat" data-beat="apply" data-hold="1400">
+              <p class="you"><b>&gt;</b> <span data-typed>/jf-apply 2026-10-12-acme-ai-vp-engineering</span></p>
+              <p class="say" data-for="1100" data-cue="open">Opens the form in Chrome.</p>
+              <p class="say" data-for="2500" data-cue="fill">Fills only what your saved answers match exactly.</p>
+              <p class="say" data-for="1000" data-cue="attach">Attaches this job's resume and cover letter.</p>
+              <p class="ready" data-for="3900" data-cue="ready">Ready — please review and click Submit yourself. Reply 'submitted' when done.</p>
+              <p class="you"><b>&gt;</b> <span data-typed>submitted</span></p>
+              <p class="say">Records the files and every field, and sets a follow-up.</p>
+            </div>
+            <div class="clip__browser">
+              <div class="clip__bar"><i></i><i></i><i></i><span>careers.acme.example</span></div>
+              <div class="clip__form">
+                <p class="clip__job">VP Engineering</p>
+                <p class="field"><span>First name</span><b data-field>Jordan</b></p>
+                <p class="field"><span>Last name</span><b data-field>Example</b></p>
+                <p class="field field--wide"><span>Email</span><b data-field>jordan@example.com</b></p>
+                <p class="field field--wide"><span>Resume and cover letter</span><b data-file>2 files attached</b></p>
+                <p class="clip__press"><span class="clip__submit">Submit application</span><span class="clip__tag">You press it</span><svg class="clip__pointer" viewBox="0 0 24 24" width="26" height="26"><path d="M5 2.5v16.2l4.4-4 2.7 6.4 2.9-1.2-2.7-6.3h6z"/></svg></p>
+              </div>
+            </div>
+            <div class="beat" data-hold="800">
+              <p class="you"><b>&gt;</b> <span data-typed>/jf-status</span></p>
+              <p data-for="60">Overdue (0)</p>
+              <p data-for="420">- none</p>
+              <p data-for="60">Due in 7 days (1)</p>
+              <p data-for="900">- Acme AI — VP Engineering [applied]: follow up if no response (due 2026-10-29)</p>
+              <p data-for="60">Waiting on you (1)</p>
+              <p data-for="900">- Northwind — Head of Engineering [scored]: decide whether to pursue</p>
+              <p>Pipeline: scored 1 · applied 1 · screen 1</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="clip__controls" hidden>
+        <button type="button" data-clip-toggle>Pause</button>
+        <button type="button" data-clip-replay>Replay</button>
+      </div>
+      <p class="clip__note">Drawn and shortened. Jordan Example and the companies are invented.</p>
+    </figure>
+    <ol class="cmds">
+      <li><button type="button" class="copy" data-copy="/jf-start"><span class="copy__do">Copy</span> <code>/jf-start</code></button><p><b>Set up.</b> A guided first session. Stop any time and pick it up again.</p></li>
+      <li><button type="button" class="copy" data-copy="/jf-find-jobs"><span class="copy__do">Copy</span> <code>/jf-find-jobs</code></button><p><b>Search.</b> New jobs arrive scored, as candidates for you to add or ignore.</p></li>
+      <li><button type="button" class="copy" data-copy="/jf-apply "><span class="copy__do">Copy</span> <code>/jf-apply</code></button><p><b>Apply.</b> Add the job's id after it. The job must be tailored first, with <code>/jf-tailor</code>.</p></li>
+      <li><button type="button" class="copy" data-copy="/jf-status"><span class="copy__do">Copy</span> <code>/jf-status</code></button><p><b>Keep track.</b> What is due, what waits for you and where every job stands.</p></li>
+    </ol>
+    <p class="sr-only" role="status" data-copy-status></p>
   </div>
 </section>
 

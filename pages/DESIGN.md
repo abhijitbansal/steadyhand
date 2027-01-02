@@ -294,6 +294,9 @@ One flat amber section with Amber Ink type. Each refusal is a Never Line beside 
 ### Terminal and tree
 The terminal is Ink Raised at 20px rounding with a 40px bar of three grey dots, an amber prompt marker, green ok marks and a dim sans reply line. The file tree is graphite at 28px with mono at 15px, comments in a dimmer grey that drop out on phones.
 
+### Slash-command clip
+A terminal drawn in code that plays four commands (`pages/index.html#commands`, `src/clip.js`, `src/clip.css`) in about 37 seconds, once, and rests on the last. The markup is the still version: every line, in order, for reduced motion and for no script. Drawing is a pure function of time, so pause, replay and resize only choose a moment. Each command starts at the top of a fixed-height frame, so the page never moves. `/jf-apply` opens a second window in graphite, never paper: beside the log on wide screens, over the foot of the terminal on phones. Amber is the person: the prompt mark and caret, the ring on Submit, its tag, and a pointer that exists only for that press. System mono is what a command prints; Mona Sans is a plain description of what it does. The four copy buttons sit below on hairlines that fill while their command plays. `tests/test_pages_clip.py` compares the text with the skills and with real `jf` output: change them together.
+
 ### Footer wordmark (signature)
 "Steadyhand" set in Ghost Ink at weight 760 and -0.055em, sized by measurement so it spans the container exactly, under a hairline and a row of small links.
 

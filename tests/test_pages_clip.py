@@ -58,6 +58,9 @@ def test_the_setup_checklist_uses_the_real_step_titles_and_ends_on_the_search():
     assert len(steps) >= 4 and [s[2] for s in steps if s[2] not in titles] == []
     assert [titles.index(s[2]) for s in steps] == sorted(titles.index(s[2]) for s in steps)
     assert [s[2] for s in steps if s[1] == " "] == ["First search"]
+    details = re.findall(r'"done", "([^"]+)"|\("done", f?"([^"]+)"', Path(onboard.__file__).read_text(encoding="utf-8"))
+    known = {re.sub(r"\{[^}]*\}", "14", a or b) for a, b in details} | {"no search yet"}
+    assert len(known) > 8 and [s[3] for s in steps if s[3] not in known] == []
     assert setup[-1] == "next: /jf-find-jobs"
 
 
@@ -76,9 +79,7 @@ def test_the_status_lines_are_what_jf_status_prints(tmp_path):
     store.set_status(root, "2026-10-12-acme-ai-vp-engineering", "applied", applied_on, {"apply_method": "ats"})
     store.set_status(root, "2026-10-08-brightline-director-platform", "screen", applied_on, {})
     real = index.summarize(index.load_entries(root)[0], applied_on).splitlines()
-    shown = _beats()[3][1:]
-    assert len(shown) >= 5
-    assert [line for line in shown if not any(r == line or r.startswith(f"{line} ·") for r in real)] == []
+    assert _beats()[3][1:] == [line if line.startswith("Pipeline") else line.split(" · ")[0] for line in real if line]
 
 
 def test_the_apply_beat_names_the_demo_job_and_hands_over_before_submit():
@@ -86,7 +87,9 @@ def test_the_apply_beat_names_the_demo_job_and_hands_over_before_submit():
     assert beat[0].endswith("/jf-apply 2026-10-12-acme-ai-vp-engineering")
     ready = next(i for i, line in enumerate(beat) if "click Submit yourself" in line)
     assert beat.index("> submitted") > ready  # the record starts only after the person says so
-    assert not re.search(r"\bsubmitted (it|the|your)\b|\bauto", _text(_section()), re.I)
+    assert "stops at Submit; the person presses Submit" in _text(_section())
+    for line in (_text(_section().split("<div class=\"clip__screen\"")[0]), _text(_section().split("</figure>")[1]), *beat[:ready], *beat[ready + 1:]):
+        assert not re.search(r"\bauto|\b(submits?|sends?|applies|presses|clicks?)\b", line.replace("stops at Submit; the person presses Submit", ""), re.I), line
     skill = (SKILLS / "jf-apply" / "SKILL.md").read_text(encoding="utf-8")
     assert "please review and click Submit yourself" in skill and "Reply 'submitted' when done" in skill
 
@@ -102,7 +105,9 @@ def test_the_still_version_holds_every_line_without_script():
     css = (REPO / "pages" / "src" / "clip.css").read_text(encoding="utf-8")
     still, live = css.split("@media (prefers-reduced-motion: no-preference)")
     assert "opacity: 0" not in still and "visibility: hidden" not in still
-    assert all(line.strip().startswith(".js ") for line in live.splitlines() if line.rstrip().endswith("{") and line.strip() != "{")
+    selectors = [s.strip() for s in re.findall(r"([^{}]+)\{", live.split("{", 1)[1])]
+    assert len(selectors) > 10 and [s for s in selectors if not all(part.strip().startswith(".js ") for part in s.split(","))] == []
+    assert not re.search(r"\.(beat|you|say|step|find|ready|field)[^{]*\{[^}]*display: none", still)
 
 
 def test_each_command_has_a_copy_button_with_its_own_name():

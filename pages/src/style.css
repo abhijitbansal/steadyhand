@@ -307,6 +307,10 @@ code { font: 0.86em/1.5 var(--mono); }
 .js [data-reveal] { opacity: 0; transform: translate3d(0, 26px, 0); transition: opacity 800ms var(--ease-out), transform 800ms var(--ease-out); transition-delay: calc(var(--i, 0) * 70ms); }
 .js [data-reveal].is-in { opacity: 1; transform: none; }
 
+@media (max-width: 980px) {
+  .topnav { gap: 20px; }
+  .topnav .links { gap: 18px; }
+}
 @media (max-width: 900px) {
   .topnav .links { display: none; }
   .topnav .pill--small { margin-left: auto; }

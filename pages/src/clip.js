@@ -8,6 +8,9 @@ const KEY_MS = 40; // one typed character
 const LINE_MS = 380; // until the next line, where the markup gives no data-for
 const MAX_STEP_MS = 100; // the longest jump one frame may make, so a stalled tab does not skip a beat
 
+/** Writes only a change, so an unchanged frame touches nothing. */
+const write = (el, text) => { if (el.textContent !== text) el.textContent = text; };
+
 /** Text that arrives a character at a time. The rest keeps its place, invisible, so nothing moves while it types. */
 function typed(el) {
   const text = el.textContent;
@@ -67,6 +70,7 @@ function buildClip(root) {
   const log = root.querySelector('.clip__log');
   const browser = root.querySelector('.clip__browser');
   const submit = root.querySelector('.clip__submit');
+  const tag = root.querySelector('.clip__tag');
   const fields = [...root.querySelectorAll('[data-field]')].map(typed);
   const marks = [...document.querySelectorAll('#commands .cmds li')];
   const applyBeat = beats.find((beat) => beat.el.dataset.beat === 'apply');
@@ -81,16 +85,20 @@ function buildClip(root) {
       // On a phone the browser covers the foot of the terminal, so the lines must stay above it.
       covers: getComputedStyle(browser).getPropertyValue('--covers').trim() === 'foot' ? browser.offsetHeight + parseFloat(getComputedStyle(browser).bottom) : 0,
       tops: new Map(beats.map((beat) => [beat, rectOf(beat.el).top - top])),
+      starts: new Map(lines.map((line) => [line, rectOf(line.el).top - top])),
       foots: new Map(lines.map((line) => [line, rectOf(line.el).bottom - top])),
     };
   }
 
   const browserAt = (time) => easeOutCubic(range(time, cues.open + 350, cues.open + 950)) * (1 - easeInOutCubic(range(time, applyBeat.end - 350, applyBeat.end)));
 
-  /** How far the log has scrolled once this line is the last one: its beat at the top, unless the line would not fit. */
+  /** How far the log has scrolled once this line is the last one: its beat at the top, or the first line from which the rest fits. */
   function scrollFor(line, covered) {
     const top = box.tops.get(line.beat) - box.pad;
-    return Math.max(top, box.foots.get(line) + box.pad - (box.height - covered));
+    const needed = box.foots.get(line) + box.pad - (box.height - covered);
+    if (needed <= top) return top;
+    const starts = lines.filter((other) => other.beat === line.beat).map((other) => box.starts.get(other));
+    return Math.min(...starts.filter((start) => start >= needed), box.starts.get(line));
   }
 
   function drawLog(time) {
@@ -105,7 +113,7 @@ function buildClip(root) {
     });
     beats.forEach((beat) => beat.steps.forEach((step) => {
       const done = time >= step.at;
-      step.box.textContent = done ? '[x]' : '[ ]';
+      write(step.box, done ? '[x]' : '[ ]');
       step.el.classList.toggle('is-done', done);
     }));
     const line = lines[current];
@@ -128,12 +136,13 @@ function buildClip(root) {
     const ready = cues.ready + 500;
     const press = ready + 2300;
     const held = range(time, press, press + 90) * (1 - range(time, press + 130, press + 260));
-    browser.style.setProperty('--ring', easeOutCubic(range(time, ready, ready + 500)) * (1 - range(time, press + 150, press + 400)));
+    browser.style.setProperty('--ring', easeOutCubic(range(time, ready, ready + 500)));
     browser.style.setProperty('--near', easeInOutCubic(range(time, press - 1100, press - 250)));
     browser.style.setProperty('--held', held);
-    browser.classList.toggle('is-ready', time >= ready && time < press + 300);
+    browser.classList.toggle('is-ready', time >= ready);
     browser.classList.toggle('is-pointing', time >= press - 1100 && time < press + 1100);
-    submit.textContent = time >= press + 300 ? 'Application sent' : 'Submit application';
+    write(submit, time >= press + 300 ? 'Application sent' : 'Submit application');
+    write(tag, time >= press + 300 ? 'You sent it' : 'You press it');
   }
 
   return {
@@ -149,7 +158,8 @@ function buildClip(root) {
       lines.forEach((line) => { line.typed?.restore(); line.el.classList.remove('is-on', 'is-typing'); });
       beats.forEach((beat) => beat.steps.forEach((step) => { step.box.textContent = '[x]'; }));
       fields.forEach((field) => field.restore());
-      submit.textContent = 'Submit application';
+      write(submit, 'Submit application');
+      write(tag, 'You press it');
       browser.removeAttribute('style');
       browser.className = 'clip__browser';
       marks.forEach((mark) => mark.style.removeProperty('--p'));
@@ -158,16 +168,20 @@ function buildClip(root) {
   };
 }
 
-/** Plays once when most of it is in view, waits while it is out of view, and stays paused once a person pauses it. */
+/** Plays once when it fills enough of the view, waits while it is out of view, and stays paused once a person pauses it. */
 function play(root) {
   const clip = buildClip(root);
+  const screen = root.querySelector('.clip__screen');
   const controls = root.querySelector('.clip__controls');
   const toggle = controls.querySelector('[data-clip-toggle]');
   const replay = controls.querySelector('[data-clip-replay]');
   let time = 0;
   let last = null;
   let wanted = true; // what the person asked for
+  let pressed = false; // a person asked for it, so any visible part is enough
   let inView = false;
+  let anyInView = false;
+  let mounted = true;
   let off = null;
 
   const label = () => { toggle.textContent = wanted && time < clip.total ? 'Pause' : 'Play'; };
@@ -180,35 +194,43 @@ function play(root) {
   };
   const settle = () => {
     label();
-    if (wanted && inView && time < clip.total) off ??= onFrame(tick);
+    if (wanted && (inView || (pressed && anyInView)) && time < clip.total) off ??= onFrame(tick);
     else stop();
   };
-  const restart = () => { time = 0; wanted = true; clip.draw(0); settle(); };
+  const show = () => { pressed = true; if (!anyInView) screen.scrollIntoView({ block: 'nearest' }); };
+  const restart = () => { time = 0; wanted = true; clip.draw(0); show(); settle(); };
   const onToggle = () => {
     if (time >= clip.total) return restart();
     wanted = !wanted;
+    if (wanted) show();
     return settle();
   };
 
   root.classList.add('is-live');
-  controls.hidden = false;
   toggle.addEventListener('click', onToggle);
   replay.addEventListener('click', restart);
   const resize = new ResizeObserver(() => { clip.measure(); clip.draw(time); });
   resize.observe(root.querySelector('.clip__log'));
-  const view = new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; settle(); }, { threshold: 0.45 });
-  view.observe(root.querySelector('.clip__screen'));
-  document.fonts?.ready.then(() => { clip.measure(); clip.draw(time); });
+  // Enough is under half of the terminal, or of the window where that is the smaller one (a phone on its side, a large zoom).
+  const view = new IntersectionObserver((entries) => {
+    const { intersectionRect: seen, boundingClientRect: whole } = entries.at(-1);
+    anyInView = seen.height > 0;
+    inView = seen.height >= 0.45 * Math.min(whole.height, window.innerHeight);
+    if (!anyInView) pressed = false;
+    settle();
+  }, { threshold: Array.from({ length: 21 }, (_, i) => i / 20) });
+  view.observe(screen);
+  document.fonts?.ready.then(() => { if (!mounted) return; clip.measure(); clip.draw(time); });
   clip.draw(0);
   settle();
 
   return () => {
+    mounted = false;
     stop();
     resize.disconnect();
     view.disconnect();
     toggle.removeEventListener('click', onToggle);
     replay.removeEventListener('click', restart);
-    controls.hidden = true;
     root.classList.remove('is-live');
     clip.restore();
   };
@@ -227,22 +249,26 @@ export function mountClip(root) {
 /** Copies a command and says so. Where the browser refuses the clipboard, it selects the command to copy by hand. */
 export function mountCopy(section) {
   const status = section?.querySelector('[data-copy-status]');
-  section?.querySelectorAll('[data-copy]').forEach((button) => {
-    const word = button.querySelector('.copy__do');
-    let timer = 0;
-    button.addEventListener('click', async () => {
-      const command = button.dataset.copy.trim();
-      let said = 'Copied';
-      try {
-        await navigator.clipboard.writeText(button.dataset.copy);
-      } catch {
-        getSelection().selectAllChildren(button.querySelector('code'));
-        said = 'Selected';
-      }
-      word.textContent = said;
-      status.textContent = said === 'Copied' ? `Copied ${command}. Paste it in Claude Code.` : `${command} is selected. Copy it with your keyboard.`;
-      clearTimeout(timer);
-      timer = setTimeout(() => { word.textContent = 'Copy'; status.textContent = ''; }, 2400);
-    });
-  });
+  const buttons = [...(section?.querySelectorAll('[data-copy]') ?? [])];
+  let timer = 0;
+  const reset = () => {
+    clearTimeout(timer);
+    status.textContent = '';
+    buttons.forEach((button) => write(button.querySelector('.copy__do'), 'Copy'));
+  };
+  buttons.forEach((button) => button.addEventListener('click', async () => {
+    const command = button.dataset.copy.trim();
+    const next = button.dataset.copy.endsWith(' ') ? "Paste it in Claude Code and add the job's id." : 'Paste it in Claude Code.';
+    let said = 'Copied';
+    try {
+      await navigator.clipboard.writeText(button.dataset.copy);
+    } catch {
+      getSelection().selectAllChildren(button.parentElement.querySelector('code'));
+      said = 'Selected';
+    }
+    reset();
+    button.querySelector('.copy__do').textContent = said;
+    status.textContent = said === 'Copied' ? `Copied ${command}. ${next}` : `${command} is selected. Copy it with your keyboard.`;
+    timer = setTimeout(reset, 2400);
+  }));
 }

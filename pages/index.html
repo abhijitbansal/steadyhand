@@ -216,7 +216,7 @@
     <h2 id="commands-h" data-reveal>Four commands.<br><span class="dim">From setup to follow-up.</span></h2>
     <p class="intro" data-reveal style="--i:1">You type them in Claude Code, in your own copy of Steadyhand. It does the work, then stops where the choice is yours.</p>
     <figure class="clip" data-clip>
-      <figcaption class="sr-only">A drawn terminal plays four commands. /jf-start works through a setup checklist. /jf-find-jobs lists three scored candidates. /jf-apply opens a form in a browser window, fills it, attaches the files and stops at Submit; the person presses Submit and says so. /jf-status lists what is due and what waits for a decision.</figcaption>
+      <figcaption class="sr-only">A drawn terminal plays four commands. /jf-start works through a setup checklist. /jf-find-jobs lists three scored candidates. /jf-apply opens a form in a browser window, fills it from saved answers, attaches the files and stops at Submit; the person presses Submit and says so. /jf-status lists what is due and what waits for a decision.</figcaption>
       <div class="clip__screen" aria-hidden="true">
         <div class="clip__bar"><i></i><i></i><i></i><span>Claude Code · my-search</span></div>
         <div class="clip__stage">
@@ -238,13 +238,13 @@
               <p class="find" data-for="420"><b>84</b> <i class="good">pursue</i> Acme AI · VP Engineering</p>
               <p class="find" data-for="420"><b>78</b> <i class="good">pursue</i> Brightline · Director, Platform</p>
               <p class="find" data-for="1100"><b>66</b> <i>review</i> Northwind · Head of Engineering</p>
-              <p class="say" data-for="1500">A find is a job only when you add it.</p>
-              <p class="say">You add Acme AI. /jf-tailor writes its resume and cover letter, and you approve them.</p>
+              <p class="say" data-for="1700">A find is a job only when you add it. You add these three.</p>
+              <p class="say">/jf-tailor writes the Acme AI resume and cover letter. You approve them.</p>
             </div>
             <div class="beat" data-beat="apply" data-hold="1400">
               <p class="you"><b>&gt;</b> <span data-typed>/jf-apply 2026-10-12-acme-ai-vp-engineering</span></p>
               <p class="say" data-for="1100" data-cue="open">Opens the form in Chrome.</p>
-              <p class="say" data-for="2500" data-cue="fill">Fills only what your saved answers match exactly.</p>
+              <p class="say" data-for="2500" data-cue="fill">Fills exact matches from your saved answers. Asks you about the rest.</p>
               <p class="say" data-for="1000" data-cue="attach">Attaches this job's resume and cover letter.</p>
               <p class="ready" data-for="3900" data-cue="ready">Ready — please review and click Submit yourself. Reply 'submitted' when done.</p>
               <p class="you"><b>&gt;</b> <span data-typed>submitted</span></p>
@@ -274,17 +274,17 @@
           </div>
         </div>
       </div>
-      <div class="clip__controls" hidden>
+      <div class="clip__controls" role="group" aria-label="Terminal clip">
         <button type="button" data-clip-toggle>Pause</button>
         <button type="button" data-clip-replay>Replay</button>
       </div>
       <p class="clip__note">Drawn and shortened. Jordan Example and the companies are invented.</p>
     </figure>
     <ol class="cmds">
-      <li><button type="button" class="copy" data-copy="/jf-start"><span class="copy__do">Copy</span> <code>/jf-start</code></button><p><b>Set up.</b> A guided first session. Stop any time and pick it up again.</p></li>
-      <li><button type="button" class="copy" data-copy="/jf-find-jobs"><span class="copy__do">Copy</span> <code>/jf-find-jobs</code></button><p><b>Search.</b> New jobs arrive scored, as candidates for you to add or ignore.</p></li>
-      <li><button type="button" class="copy" data-copy="/jf-apply "><span class="copy__do">Copy</span> <code>/jf-apply</code></button><p><b>Apply.</b> Add the job's id after it. The job must be tailored first, with <code>/jf-tailor</code>.</p></li>
-      <li><button type="button" class="copy" data-copy="/jf-status"><span class="copy__do">Copy</span> <code>/jf-status</code></button><p><b>Keep track.</b> What is due, what waits for you and where every job stands.</p></li>
+      <li><div class="copy"><code>/jf-start</code><button type="button" data-copy="/jf-start"><span class="copy__do">Copy</span><span class="sr-only"> /jf-start</span></button></div><p><b>Set up.</b> A guided first session. Stop any time and pick it up again.</p></li>
+      <li><div class="copy"><code>/jf-find-jobs</code><button type="button" data-copy="/jf-find-jobs"><span class="copy__do">Copy</span><span class="sr-only"> /jf-find-jobs</span></button></div><p><b>Search.</b> New jobs arrive scored, as candidates for you to add or ignore.</p></li>
+      <li><div class="copy"><code>/jf-apply</code><button type="button" data-copy="/jf-apply "><span class="copy__do">Copy</span><span class="sr-only"> /jf-apply</span></button></div><p><b>Apply.</b> Add the job's id after it. The job must be tailored first, with <code>/jf-tailor</code>.</p></li>
+      <li><div class="copy"><code>/jf-status</code><button type="button" data-copy="/jf-status"><span class="copy__do">Copy</span><span class="sr-only"> /jf-status</span></button></div><p><b>Keep track.</b> What is due, what waits for you and where every job stands.</p></li>
     </ol>
     <p class="sr-only" role="status" data-copy-status></p>
   </div>

@@ -190,7 +190,7 @@ needs a paid plan.)
 example the Dependabot test lists `/pages`), and a later `/jf-update` that changes a file you deleted stops with a merge
 conflict. If you still want it gone, delete it in one pull request together with the files that name it (`.github/workflows/deploy-pages.yml`,
 the `pages` job in `.github/workflows/ci.yml`, the `/pages` line in `.github/dependabot.yml`, `PRODUCT.md`,
-`tests/test_pages_public.py`) and update the tests that fail, and expect to resolve a conflict in those files at every update.
+`tests/test_pages_public.py`, `tests/test_pages_clip.py`) and update the tests that fail, and expect to resolve a conflict in those files at every update.
 
 ## Commands
 

@@ -246,7 +246,7 @@ A single centred column of 1180px with a fluid gutter (clamp 20px to 72px) and o
 
 The manager window is drawn at a logical 1280 by 800 (640 by 960 on screens under 760px, with its own stacked narrow layout) and scaled by measurement to fit the room left under the tallest caption and above the rail. The guide is a 220px sticky table of contents beside a reading column, a light surface under an ink head.
 
-Breakpoints actually used: 1100px (guide flow lanes to two columns), 900px (nav links hide, two-column grids collapse, never rows stack), 899px (guide stacks), 760px (stage goes narrow, rail and captions tighten, window URL and note hide). Spacing inside the manager is plain pixel steps: 8, 12, 14, 18, 22, 26, 30, 34, 56.
+Breakpoints actually used: 1100px (guide flow lanes to two columns, the four commands to two), 980px (nav links tighten), 900px (nav links hide, two-column grids collapse, never rows stack), 899px (guide stacks), 860px (the clip's form moves under its text), 560px (the four commands stack), 760px (stage goes narrow, rail and captions tighten, window URL and note hide). Spacing inside the manager is plain pixel steps: 8, 12, 14, 18, 22, 26, 30, 34, 56.
 
 ## Elevation & Depth
 
@@ -293,6 +293,9 @@ One flat amber section with Amber Ink type. Each refusal is a Never Line beside 
 
 ### Terminal and tree
 The terminal is Ink Raised at 20px rounding with a 40px bar of three grey dots, an amber prompt marker, green ok marks and a dim sans reply line. The file tree is graphite at 28px with mono at 15px, comments in a dimmer grey that drop out on phones.
+
+### Slash-command clip
+A terminal drawn in code that plays four commands (`pages/index.html#commands`, `src/clip.js`, `src/clip.css`) in about 37 seconds, once, and rests on the last. The markup is the still version: every line, in order, for reduced motion and for no script. Drawing is a pure function of time, so pause, replay and resize only choose a moment. Each command starts at the top of a fixed-height frame, so the page never moves. `/jf-apply` opens a second window in graphite, never paper: beside the log on wide screens, over the foot of the terminal on phones. Amber is the person: the prompt mark and caret, the ring on Submit, its tag, and a pointer that exists only for that press. System mono is what a command reports, shortened; Mona Sans is a plain description of what it does. After the press the ring stays lit and the tag reads "You sent it". The four copy buttons sit below on hairlines that fill while their command plays. `tests/test_pages_clip.py` compares the text with the skills and with real `jf` output: change them together.
 
 ### Footer wordmark (signature)
 "Steadyhand" set in Ghost Ink at weight 760 and -0.055em, sized by measurement so it spans the container exactly, under a hairline and a row of small links.

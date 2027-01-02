@@ -27,7 +27,7 @@ const NINE = [
 
 describe("the answer kind", () => {
   it("is a run kind with its own command, a job, the five statuses and a small budget", () => {
-    expect(RUN_KINDS).toEqual(["tailor", "check-email", "find-jobs", "doctor", "answer", "form-plan"]);
+    expect(RUN_KINDS).toEqual(["tailor", "check-email", "find-jobs", "doctor", "answer", "form-plan", "apply"]);
     expect(KINDS.answer).toMatchObject({ command: "jf-answer-headless", needsJob: true, budgetUsd: 1, maxTurns: 12, label: "Draft an answer" });
     expect(KINDS.answer.statuses).toEqual(["pursue", "tailored", "applied", "screen", "interview"]);
     expect(ANSWER_JOB_STATUSES).toEqual(["pursue", "tailored", "applied", "screen", "interview"]);
@@ -56,7 +56,7 @@ describe("the answer kind", () => {
   it("has its own five minute timeout; every other kind but the doctor keeps twenty", () => {
     expect(ANSWER_TIMEOUT_MS).toBe(5 * 60_000);
     expect(timeoutFor("answer")).toBe(ANSWER_TIMEOUT_MS);
-    for (const kind of RUN_KINDS.filter((k) => k !== "answer" && k !== "doctor" && k !== "form-plan")) expect(timeoutFor(kind), kind).toBe(RUN_TIMEOUT_MS);
+    for (const kind of RUN_KINDS.filter((k) => k !== "answer" && k !== "doctor" && k !== "form-plan" && k !== "apply")) expect(timeoutFor(kind), kind).toBe(RUN_TIMEOUT_MS);
   });
 
   it("names its three answer files for a job and a number, repository-relative", () => {

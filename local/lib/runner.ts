@@ -8,7 +8,7 @@
  * hard, the next start sees the old process group still alive and refuses to start a second run.
  * See docs/local/README.md, "Headless runs".
  * This file keeps the runner's public names (re-exported from runner-*.ts), its test hooks and its shutdown hooks, the tracker-write gate and Cancel; the code is in runner-state.ts, -pidfile.ts, -availability.ts, -status.ts,
- * -lanes.ts, -run-io.ts, -start-rules.ts and -core.ts.
+ * -lanes.ts, -apply.ts, -run-io.ts, -start-rules.ts and -core.ts.
  */
 import { localConfig } from "./config";
 import { KILL_GRACE_MS } from "./runner-config";
@@ -23,9 +23,10 @@ import { getRunStatus, publicStatus, queuedStatus, workingOn } from "./runner-st
 export { AVAILABILITY_TTL_MS, availability, cachedAvailability, claudeVersion, resolveClaude, workspaceRepoReal } from "./runner-availability";
 export { startRun } from "./runner-core";
 export { JF_FORM_PLAN_WITHHELD, JF_QUESTION_WITHHELD, answerRun, forgetAnswerRun, forgetFormPlanRun, formPlanInFlight, formPlanRun, rememberAnswerHeld, rememberFormPlanHeld } from "./runner-lanes";
+export { type ApplyRequest, type ApplyRunStatus, applyRunStatus, applyRunSteps, applyStateMark, checkApplyRun, noteHold, onApplySite, startApplyRun, stopApplyRun, stopApplyRunOfJob, sweepEarlierApply } from "./runner-apply";
 export { runCleanups } from "./runner-pidfile";
 export { withDraftProgress, withoutDenialInputs } from "./runner-run-io";
-export { MAX_ANSWER_QUEUE, MAX_FINISHED_RUNS, MAX_FORM_PLAN_QUEUE, MAX_QUEUE, runLogDir } from "./runner-state";
+export { type ApplyReason, APPLY_ACTIVE, APPLY_HOLDS_DOCUMENTS, applyActive, MAX_ANSWER_QUEUE, MAX_FINISHED_RUNS, MAX_FORM_PLAN_QUEUE, MAX_QUEUE, runLogDir } from "./runner-state";
 export type { AnswerRunInfo, Availability, ErrorWord, FormPlanRunInfo, Outcome, RunState, RunStatus, RunVia, StartHooks, StartResult } from "./runner-state";
 export { activeFindMode, activeRunInfo, busyMessage, dismissRun, extensionRunStatus, getRunStatus, isQueued, listRuns, publicStatus, runnerLoad } from "./runner-status";
 
@@ -49,6 +50,8 @@ export function resetRunnerForTests(): void {
     state.lanes[kind].history = new Map();
     state.lanes[kind].pending = 0;
   }
+  if (state.apply.slot?.timer) clearInterval(state.apply.slot.timer);
+  state.apply = { slot: null, runs: new Map() };
   state.draining = false;
   state.indexChain = Promise.resolve();
   state.pendingChains = new Set();

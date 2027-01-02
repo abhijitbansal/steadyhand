@@ -5,6 +5,7 @@ import { ActionOutcome, ActionScope, MoreActions } from "@local/components/Actio
 import { AnswerBox } from "@local/components/AnswerBox";
 import { ApplicationLink } from "@local/components/ApplicationLink";
 import { ApplyButton } from "@local/components/ApplyButton";
+import { ApplyRunStatus } from "@local/components/ApplyRunStatus";
 import { CheckEmailPanel } from "@local/components/CheckEmailPanel";
 import { DocumentsPanel } from "@local/components/DocumentsPanel";
 import { JobComments } from "@local/components/JobComments";
@@ -26,7 +27,7 @@ import { JobPageLink } from "@local/components/JobPageLink";
 import { Timeline } from "@local/components/Timeline";
 import { explain } from "@local/lib/explainers";
 import { stageSummary } from "@local/lib/stages";
-import { APPLYABLE_STATUSES, applicationUrl } from "@local/lib/apply-url";
+import { APPLYABLE_STATUSES, applicationUrl, runBlocked } from "@local/lib/apply-url";
 import { loadView, panelJob } from "@local/lib/view";
 import { isUploadName } from "@local/lib/upload-gate";
 
@@ -122,6 +123,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
               missing={job.record_missing_no_cover}
             />
           )}
+          {showApply && <ApplyRunStatus csrf={view.csrf} jobId={job.id} blocked={runBlocked(job)} />}
           {job.urls.length > 0 && (
             <div className="lm-posting-links" data-testid="application-posting-links">
               <h3>Posting links</h3>

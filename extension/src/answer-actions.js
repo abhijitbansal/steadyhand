@@ -9,10 +9,13 @@
 //   copyDraft     the draft to the clipboard.
 //   putAnswer     types the draft into THAT field, on that click, like a fill (one field, never a checkbox, never on LinkedIn).
 //
+// A question of an Apply run (apply-run-answers.js) uses the same draft and the same check; its text goes to that run, never through putAnswer.
+//
 // A held draft (it touched a withheld value) has no text in the panel at all. The page is written to only by putAnswer.
 
 import { ApiError } from "./api.js";
 import { ANSWER_POLL_FAILURES, ANSWER_POLL_MS, MAX_QUESTION_CHARS, answerChars, canDraft, isFreeText } from "./answer-flow.js";
+import { isRunKey, onRunTab } from "./apply-run-flow.js";
 import { LINKEDIN_TEXT, SUBMIT_STOPPED, describeFailure } from "./fill-actions.js";
 import { isLinkedInUrl } from "./match.js";
 import { getRecordSnapshot, saveRecordSnapshot } from "./bindings.js";
@@ -48,14 +51,18 @@ export function createAnswerActions(app, { pageFor }) {
   const { state, deps } = app;
   const cancels = new Set();
 
+  const entries = (key) => (isRunKey(key) ? state.applyRun.drafts : state.answers);
+  const find = (key) => entries(key).get(key);
+  const jobOf = (key) => (isRunKey(key) ? state.applyRun.job : (state.match?.job ?? null));
   const entryFor = (key) => {
-    if (!state.answers.has(key)) state.answers.set(key, emptyAnswer());
-    return state.answers.get(key);
+    if (!entries(key).has(key)) entries(key).set(key, emptyAnswer());
+    return find(key);
   };
-  const redraw = () => app.rerender("review");
+  const redraw = (key) => app.rerender(isRunKey(key) ? "applyrun" : "review");
 
   /** The plan item and scanned field behind a field name, from the scan on screen, or null when the page no longer has it. */
   function locate(key) {
+    if (isRunKey(key)) return app.actions.applyQuestion(key);
     const { plan, fields } = state.fill;
     const id = [...fieldKeys(plan, fields)].find(([, name]) => name === key)?.[0];
     const item = plan.find((entry) => entry.id === id);
@@ -84,24 +91,24 @@ export function createAnswerActions(app, { pageFor }) {
   }
 
   async function poll(key, jobId, entry) {
-    if (state.answers.get(key) !== entry || !ACTIVE.has(entry.status?.state)) return;
+    if (find(key) !== entry || !ACTIVE.has(entry.status?.state)) return;
     try {
       take(entry, (await app.client.answerStatus(jobId, entry.n)).answer);
       Object.assign(entry, { error: "", failures: 0 });
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) {
         Object.assign(entry, { status: null, error: "The manager no longer has this draft. Draft it again." });
-        return redraw();
+        return redraw(key);
       }
       entry.failures = (entry.failures ?? 0) + 1;
       const said = sentence(error, "Could not read the draft's progress");
       if (entry.failures >= ANSWER_POLL_FAILURES) { // a revoked token or a stopped manager does not mend itself: stop asking and say so
         Object.assign(entry, { status: null, failures: 0, error: `${said} The panel stopped checking. Draft it again.` });
-        return redraw();
+        return redraw(key);
       }
       entry.error = said; // the next poll tries again
     }
-    redraw();
+    redraw(key);
     if (ACTIVE.has(entry.status?.state)) schedule(key, jobId, entry);
   }
 
@@ -109,32 +116,32 @@ export function createAnswerActions(app, { pageFor }) {
     const entry = entryFor(key);
     if (entry.busy || ACTIVE.has(entry.status?.state)) return;
     Object.assign(entry, { confirm: true, error: "", note: "" });
-    redraw();
+    redraw(key);
   }
 
   function cancelDraft(key) {
-    const entry = state.answers.get(key);
+    const entry = find(key);
     if (!entry) return;
     entry.confirm = false;
-    redraw();
+    redraw(key);
   }
 
   async function draftAnswer(key) {
-    const entry = state.answers.get(key);
-    if (!entry || !entry.confirm || entry.busy || !state.match) return;
-    const job = state.match.job;
+    const entry = find(key);
+    const job = jobOf(key);
+    if (!entry || !entry.confirm || entry.busy || !job) return;
     const hit = locate(key);
     if (!hit || !canDraft(job)) {
       Object.assign(entry, { confirm: false, error: hit ? "This job cannot take a drafted answer at its status." : RESCAN_TEXT });
-      return redraw();
+      return redraw(key);
     }
     const chars = answerChars(hit.field);
-    if (chars === null || !isFreeText(hit.item, hit.field, { onLinkedIn: isLinkedInUrl(state.tab?.url) })) { // the button is not drawn for these; the paid step checks again
+    if (chars === null || !isFreeText(hit.item, hit.field, { onLinkedIn: !isRunKey(key) && isLinkedInUrl(state.tab?.url) })) { // the button is not drawn for these; the paid step checks again
       Object.assign(entry, { confirm: false, error: "This question cannot take a drafted answer." });
-      return redraw();
+      return redraw(key);
     }
     Object.assign(entry, { busy: true, error: "", note: "" });
-    redraw();
+    redraw(key);
     try {
       const { answer } = await app.client.answerStart(job.id, String(hit.item.label ?? "").slice(0, MAX_QUESTION_CHARS), chars);
       Object.assign(entry, { n: answer.n, text: "", dirty: false, confirm: false });
@@ -144,35 +151,35 @@ export function createAnswerActions(app, { pageFor }) {
       Object.assign(entry, { confirm: false, error: sentence(error, "Could not start the draft") });
     } finally {
       entry.busy = false;
-      redraw();
+      redraw(key);
     }
   }
 
   function editAnswer(key, text) {
-    const entry = state.answers.get(key);
+    const entry = find(key);
     if (!entry) return;
     entry.text = String(text);
     entry.dirty = !(entry.status?.state === "ready" && entry.text === entry.status.text);
   }
 
   async function checkAnswer(key) {
-    const entry = state.answers.get(key);
-    if (!entry || entry.busy || !entry.dirty || !state.match || entry.n < 1 || entry.text.trim() === "") return;
+    const entry = find(key);
+    if (!entry || entry.busy || !entry.dirty || !jobOf(key) || entry.n < 1 || entry.text.trim() === "") return;
     const sent = entry.text;
     Object.assign(entry, { busy: true, error: "", note: "" });
-    redraw();
+    redraw(key);
     try {
-      take(entry, (await app.client.answerCheck(state.match.job.id, entry.n, sent)).answer, sent); // the answer's own flag and text are what Put in field records
+      take(entry, (await app.client.answerCheck(jobOf(key).id, entry.n, sent)).answer, sent); // the answer's own flag and text are what Put in field records
     } catch (error) {
       entry.error = sentence(error, "Could not check the text");
     } finally {
       entry.busy = false;
-      redraw();
+      redraw(key);
     }
   }
 
   async function copyDraft(key) {
-    const entry = state.answers.get(key);
+    const entry = find(key);
     if (!usable(entry)) return;
     try {
       await deps.clipboard.writeText(entry.text);
@@ -182,7 +189,7 @@ export function createAnswerActions(app, { pageFor }) {
       entry.note = "";
       entry.error = "Copy failed: the clipboard was not available.";
     }
-    redraw();
+    redraw(key);
   }
 
   /**
@@ -209,24 +216,24 @@ export function createAnswerActions(app, { pageFor }) {
 
   /** Puts the checked draft into its field on this click. The page scripts refuse LinkedIn as well; so does this, before anything is sent. */
   async function putAnswer(key) {
-    const entry = state.answers.get(key);
-    if (!usable(entry) || !state.match || !state.tab || state.fill.busy) return;
+    const entry = find(key);
+    if (isRunKey(key) || !usable(entry) || !state.match || !state.tab || state.fill.busy || onRunTab(state)) return;
     const snap = takeSnapshot(app);
     if (isLinkedInUrl(snap.url)) {
       entry.error = LINKEDIN_TEXT;
-      return redraw();
+      return redraw(key);
     }
     const hit = locate(key);
     if (!hit) {
       entry.error = RESCAN_TEXT;
-      return redraw();
+      return redraw(key);
     }
     if (!WRITABLE.has(hit.item.widget)) {
       entry.error = "Only a text box or a text area takes a drafted answer.";
-      return redraw();
+      return redraw(key);
     }
     Object.assign(entry, { busy: true, error: "", note: "" });
-    redraw();
+    redraw(key);
     const text = entry.text;
     const answer = entry.status; // the manager's last answer for this text, as it stood when the click began
     try {
@@ -251,7 +258,7 @@ export function createAnswerActions(app, { pageFor }) {
       else entry.error = describeFailure(error, "Put in field failed");
     } finally {
       entry.busy = false;
-      redraw();
+      redraw(key);
     }
   }
 

@@ -9,7 +9,7 @@ compatibility: "Needs a browser tool (written against claude-in-chrome). The Sub
 
 **Tool mapping.** Tool names in this skill are claude-in-chrome's (`form_input`, `read_page`, `get_page_text`, `computer`). Any browser tool works if it can read the page text or accessibility tree, click by reference or coordinates, type, and take a screenshot: map the names and keep every rule. Outside Claude Code no hook stops a Submit click, so you stop before it yourself.
 
-Stop before Submit on every form. Never type a password, tick a truthfulness or terms box, or click a final Submit, Send or Apply button: hand those to the user.
+Stop before Submit on every form. Never type a password, tick a truthfulness or terms box, or click a final Submit, Send or Apply button: hand those to the user. The one exception is `jf-apply-core` rule 3: four kinds of saved legal answer, each after the user says yes to this form's wording.
 
 ## Symptom
 

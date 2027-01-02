@@ -3,8 +3,8 @@ import { type RunKind } from "./runner-config";
 import { type ActiveRun, IDLE, type QueueEntry, type RunStatus, state } from "./runner-state";
 
 /** Kinds whose last lines are never shown: they can quote an email, a posting or a question, and every job page carries this payload. */
-export const TAIL_HIDDEN: readonly RunKind[] = ["check-email", "find-jobs", "doctor", "answer", "form-plan"];
-/** The status for the browser. A check-email, find-jobs, doctor, answer or form-plan run never shows its last lines. */
+export const TAIL_HIDDEN: readonly RunKind[] = ["check-email", "find-jobs", "doctor", "answer", "form-plan", "apply"];
+/** The status for the browser. A check-email, find-jobs, doctor, answer, form-plan or apply run never shows its last lines. */
 export const publicStatus = (status: RunStatus): RunStatus => (status.kind !== null && TAIL_HIDDEN.includes(status.kind) && status.tail.length > 0 ? { ...status, tail: [] } : status);
 
 /** A queued entry's status: waiting, with its place in the queue (from 1). */

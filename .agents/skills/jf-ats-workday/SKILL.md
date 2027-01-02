@@ -7,7 +7,7 @@ compatibility: "Needs a browser tool (written against claude-in-chrome). The Sub
 
 # Workday applications (claude-in-chrome)
 
-Fill every field that is safe to fill. Stop before the final Submit on the Review step and hand over. Hard rules live in `jf-apply-core` and widget recipes in `jf-chrome-form-widgets`; this file adds Workday facts only. Never see, type or store a password. Never tick Terms, privacy, truthfulness, conflict-of-interest or AI-use boxes: the applicant does. Free text traces to the fact sheet and passes the outbound-text guard before it is typed. Read values back before hand-over and log only read-back or applicant-reported values.
+Fill every field that is safe to fill. Stop before the final Submit on the Review step and hand over. Hard rules live in `jf-apply-core` and widget recipes in `jf-chrome-form-widgets`; this file adds Workday facts only. Never see, type or store a password. Never tick Terms, privacy, truthfulness, conflict-of-interest or AI-use boxes: the applicant does (`jf-apply-core` rule 3 lists four it may select after the applicant says yes to this form's wording). Free text traces to the fact sheet and passes the outbound-text guard before it is typed. Read values back before hand-over and log only read-back or applicant-reported values.
 
 ## When
 

@@ -1,6 +1,7 @@
 // view-fill.js: step 3, Fill and attach: the one primary button, the quiet step-by-step buttons and what the run reported.
 // What is left for the applicant (the plan, copy buttons, skipped and mismatched fields) is step 4 (view-review.js).
 
+import { onRunTab } from "./apply-run-flow.js";
 import { isRecorded } from "./record-flow.js";
 import { el, button, step } from "./ui.js";
 import { renderAttachControls, renderAttachResult } from "./view-attach.js";
@@ -16,14 +17,17 @@ function renderEmbedded(app, fill) {
 
 export function renderFill(app) {
   const { fill } = app.state;
+  const claudes = onRunTab(app.state);
+  const busy = fill.busy || claudes;
   const fillable = fill.plan.filter((item) => item.action === "fill").length;
   return step(3, "Fill and attach", { "data-role": "fill-section", info: "fill" },
-    renderAttachControls(app, { busy: fill.busy, recorded: isRecorded(app.state.match.job) }),
+    claudes ? el("p", { "data-role": "claude-has-tab", class: "meta" }, "Claude is filling this tab, so these buttons are off until it is done.") : null,
+    renderAttachControls(app, { busy, recorded: isRecorded(app.state.match.job) }),
     renderAttachResult(app),
     renderEmbedded(app, fill),
     fill.error ? el("p", { "data-role": "fill-error", class: "error", role: "alert" }, fill.error) : null,
     el("div", { class: "row quiet-row" },
-      button(fill.scanned ? "Rescan page" : "Scan page and plan", "scan", () => app.actions.scan(), { disabled: fill.busy, class: "quiet" }),
-      fillable > 0 ? button(`Fill ${fillable} exact ${fillable === 1 ? "match" : "matches"}`, "fill", () => app.actions.fill(), { disabled: fill.busy, class: "quiet" }) : null),
+      button(fill.scanned ? "Rescan page" : "Scan page and plan", "scan", () => app.actions.scan(), { disabled: busy, class: "quiet" }),
+      fillable > 0 ? button(`Fill ${fillable} exact ${fillable === 1 ? "match" : "matches"}`, "fill", () => app.actions.fill(), { disabled: busy, class: "quiet" }) : null),
     renderFormPlan(app));
 }

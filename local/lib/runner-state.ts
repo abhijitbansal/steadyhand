@@ -61,6 +61,8 @@ export interface RunStatus {
   answer?: number;
   /** A form-plan run's status, handed back the same way (to the form-plan service): the plan number it makes. No list, poll or panel ever carries one. */
   formPlan?: number;
+  /** An apply run's start, handed back to its route: the run number. No list, poll or panel ever carries one. */
+  apply?: number;
 }
 
 export interface Availability {
@@ -136,6 +138,9 @@ export interface ActiveRun {
   lastEventAt: string | null;
   /** Removes the run's scratch files and its counter file (check-email); safe to call twice. */
   cleanup: () => void;
+  /** An apply run: what its last line said, in the words of `ApplyReason`, and who hears that the child has closed (runner-apply.ts). Absent for every other kind. */
+  said?: ApplyReason | null;
+  onEnd?: (status: RunStatus) => void;
 }
 
 /** The most tailor requests that may wait at once. */
@@ -202,6 +207,18 @@ interface Lane {
 }
 const newLane = (): Lane => ({ runs: new Map(), queue: [], pending: 0, launching: new Set(), history: new Map() });
 
+/** Why an apply run is over, a fixed word each: what stopped it, or what its own last line said (the command file names those). */
+export const APPLY_SAID = ["applicant", "closed", "other-job", "no-permission", "browser", "not-ready"] as const;
+export type ApplyReason = "finished" | "stopped" | "stopped-waiting" | "hold-lost" | "tab-closed" | "pay-shown" | "pay-asked" | "page-changes" | "job-moved" | "timeout" | "limit" | "claude-error" | (typeof APPLY_SAID)[number];
+/** The one apply run: from the press until the next press. `n` is null until `jf` has numbered it, `ended` true once nothing of its process group is left. */
+export interface ApplySlot {
+  cfg: LocalConfig; job: string; n: number | null; /** The hosts of the addresses it was given: the only ones a scanned page may be on. */ hosts: readonly string[]; run: ActiveRun; startedAt: string; reason: ApplyReason | null; ended: boolean;
+  /** When the page was last known to be held, or the applicant was last known to be the one to act. */
+  calmSince: number;
+  stopping: Promise<void> | null;
+  timer: ReturnType<typeof setInterval> | null;
+}
+
 export type BranchProbe = (root: string) => Promise<string | null>;
 
 export interface RunnerState {
@@ -251,28 +268,40 @@ export interface RunnerState {
    * queue, the run status and list, Cancel, the search chain) never sees one. The pid file, the logs and shutdown do (`allRuns`).
    */
   lanes: Record<LaneKind, Lane>;
+  /** The apply run (runner-apply.ts): its slot, and the run itself while its process is there. Seen by what a lane run is seen by. */
+  apply: { slot: ApplySlot | null; runs: Map<string, ActiveRun> };
 }
 
 export const state = sharedState<RunnerState>("runner", () => ({
   autoScore: true, autoLinks: true, runs: new Map(), statuses: new Map(), finished: [], pidFile: null, queue: [], draining: false, retryTimer: null, pendingChains: new Set(), indexChain: Promise.resolve(), reindexDue: false, ownWrites: 0, readying: new Set(), timings: { timeoutMs: null, graceMs: KILL_GRACE_MS }, branchProbe: null, claudeBin: undefined, hooked: false, pendingWrites: 0, startCleaned: false, availCache: new Map(), clock: null,
-  lanes: { answer: newLane(), "form-plan": newLane() },
+  lanes: { answer: newLane(), "form-plan": newLane() }, apply: { slot: null, runs: new Map() },
 }));
 
+/** True while an apply run is starting, going or being stopped: for this job, or for any. */
+export const applyActive = (job?: string): boolean => state.apply.slot !== null && !state.apply.slot.ended && (job === undefined || state.apply.slot.job === job);
+export const APPLY_ACTIVE = "Claude is already filling an application; finish or stop that one first.";
+/** Why this job's documents may not be made or approved now: the run uploads them. */
+export const APPLY_HOLDS_DOCUMENTS = "Claude is filling this job's application; stop that run first.";
+
 /** Every run that has a child (or is starting one): the main runs and the side lanes'. The pid file, the log trimming and shutdown look at all of them; nothing else does. */
-export const allRuns = (): ActiveRun[] => [...state.runs.values(), ...LANE_KINDS.flatMap((kind) => [...state.lanes[kind].runs.values()])];
+export const allRuns = (): ActiveRun[] => [...state.runs.values(), ...LANE_KINDS.flatMap((kind) => [...state.lanes[kind].runs.values()]), ...state.apply.runs.values()];
 /** A tailor run, or a link run (one job's application link): the kinds that go side by side. A link run writes only its own candidates folder and its own job's suggested link. */
 export const sharesRunner = (run: Pick<ActiveRun, "kind" | "linkJob">): boolean => run.kind === "tailor" || run.linkJob !== undefined;
 /** The tracked job a run is about: a link run's own `job` is its find run's id. */
 export const trackedJob = (run: Pick<ActiveRun, "job" | "linkJob">): string => run.linkJob ?? run.job;
 /** The map a run lives in. */
-export const runsOf = (kind: RunKind): Map<string, ActiveRun> => (isLaneKind(kind) ? state.lanes[kind].runs : state.runs);
-/** The number (answer or plan) a lane run is for. */
-export const laneNumber = (run: Pick<ActiveRun, "kind" | "options">): number | undefined => (isLaneKind(run.kind) ? LANES[run.kind].numberOf(run.options) : undefined);
+export const runsOf = (kind: RunKind): Map<string, ActiveRun> => (isLaneKind(kind) ? state.lanes[kind].runs : kind === "apply" ? state.apply.runs : state.runs);
+/** A run beside the main ones: no status entry, no place in a list, no part in the queue. */
+export const isSideKind = (kind: RunKind): boolean => isLaneKind(kind) || kind === "apply";
+/** The number (answer, plan or apply run) a side run is for. */
+export const laneNumber = (run: Pick<ActiveRun, "kind" | "options">): number | undefined => (isLaneKind(run.kind) ? LANES[run.kind].numberOf(run.options) : run.kind === "apply" ? run.options.apply : undefined);
 
 export const newRunId = (): string => randomBytes(8).toString("hex");
 
 export const runsDir = (cfg: LocalConfig): string => path.join(path.dirname(cfg.pairTokenFile), "runs");
 export const runLogDir = runsDir;
+/** An apply run's state file, written only by `jf apply-run` (jobfinder/applyrun.py `state_path`). */
+export const applyStateFile = (cfg: LocalConfig, job: string, n: number): string => path.join(runsDir(cfg), `apply-${job}-${n}.json`);
 
 /** Forget the kept answers: a run starting, finishing, being refused or cancelled changes what can start. */
 export function forgetAvailability(): void {

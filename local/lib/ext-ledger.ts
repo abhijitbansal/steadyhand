@@ -40,6 +40,11 @@ export const FORM_PLAN_LEDGER = "ext-form-plans.log";
 export const DEFAULT_FORM_PLANS_PER_DAY = 20;
 export const MAX_FORM_PLANS_PER_DAY = 100;
 export const FORM_PLANS_ENV = "JF_EXT_FORM_PLANS_PER_DAY";
+/** Applications the panel starts (Apply with Claude), with their own file and their own limit. Each is a billed run of at most $5. */
+export const APPLY_LEDGER = "ext-applies.log";
+export const DEFAULT_APPLIES_PER_DAY = 10;
+export const MAX_APPLIES_PER_DAY = 50;
+export const APPLIES_ENV = "JF_EXT_APPLIES_PER_DAY";
 /** Bank entries the panel adds for a question with no bank entry (owner request 2026-11-28): nothing is billed, but each is a write to the bank. */
 export const BANK_ADD_LEDGER = "ext-bank-adds.log";
 export const DEFAULT_BANK_ADDS_PER_DAY = 30;
@@ -78,6 +83,9 @@ export const answersPerDay = (env: Env = process.env): RunCap => dailyCap(env, A
 
 /** Form plans started from the panel a day (JF_EXT_FORM_PLANS_PER_DAY, default 20, at most 100; 0 or a bad value turns them off), counted in `FORM_PLAN_LEDGER`. */
 export const formPlansPerDay = (env: Env = process.env): RunCap => dailyCap(env, FORM_PLANS_ENV, DEFAULT_FORM_PLANS_PER_DAY, MAX_FORM_PLANS_PER_DAY);
+
+/** Apply runs started from the panel a day (JF_EXT_APPLIES_PER_DAY, default 10, at most 50; 0 or a bad value turns them off), counted in `APPLY_LEDGER`. */
+export const appliesPerDay = (env: Env = process.env): RunCap => dailyCap(env, APPLIES_ENV, DEFAULT_APPLIES_PER_DAY, MAX_APPLIES_PER_DAY);
 
 /** Answer checks the panel makes a day (JF_EXT_ANSWER_CHECKS_PER_DAY, default 60, at most 500; 0 or a bad value turns them off). Nothing is billed, but each is a guess at the comp figure, counted in `ANSWER_CHECK_LEDGER`. */
 export const answerChecksPerDay = (env: Env = process.env): RunCap => dailyCap(env, ANSWER_CHECKS_ENV, DEFAULT_ANSWER_CHECKS_PER_DAY, MAX_ANSWER_CHECKS_PER_DAY);

@@ -14,6 +14,7 @@
 //
 // Nothing here writes to the page, and nothing runs on a LinkedIn page.
 
+import { onRunTab } from "./apply-run-flow.js";
 import { ApiError } from "./api.js";
 import { ANSWER_POLL_FAILURES, ANSWER_POLL_MS } from "./answer-flow.js";
 import { canSaveToBank, isApplicantsOwn } from "./bank-save-actions.js";
@@ -115,7 +116,7 @@ export function createFormPlanActions(app, { openForm }) {
   /** The first press: reads the form on this click (no write), builds the inventory and shows the confirmation. A form with nothing to plan says so and goes no further. */
   async function askPlan({ rest = false } = {}) {
     const fp = state.formPlan;
-    if (!state.match || !state.tab || fp.busy || state.fill.busy || PLAN_ACTIVE.has(fp.status?.state)) return;
+    if (!state.match || !state.tab || fp.busy || state.fill.busy || PLAN_ACTIVE.has(fp.status?.state) || onRunTab(state)) return;
     const snap = takeSnapshot(app);
     if (isLinkedInUrl(snap.url) || snap.job.status !== "tailored") return;
     const fill = snap.fill;

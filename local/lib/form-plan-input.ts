@@ -30,9 +30,11 @@ const ATS_NAME = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const LONE_SURROGATE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
 const LINKEDIN_PAGE = "LinkedIn pages are never planned from the panel. Fill that form yourself.";
 
-export interface PlanField { id: string; label: string; widget: string; required: boolean; options: string[] | null; maxLength: number | null; context: string | null }
+export interface PlanField { id: string; label: string; widget: string; required: boolean; options: string[] | null; maxLength: number | null; context: string | null; /** An apply run's page only: the label is longer than the scan keeps. */ cut?: boolean }
 export interface PlanSlot { id: string; label: string; accept: string | null; hints: string[]; has_file: boolean }
-export interface FormPlanRequest { job: string; url: string; ats: string | null; fields: PlanField[]; slots: PlanSlot[] }
+/** One scanned form as `jf` reads it on stdin. */
+export interface Inventory { url: string; ats: string | null; fields: PlanField[]; slots: PlanSlot[] }
+export interface FormPlanRequest extends Inventory { job: string }
 export type EditKind = (typeof EDIT_KINDS)[number];
 export type FormPlanEdit =
   | { kind: "answer"; id: string; text: string }
@@ -44,7 +46,7 @@ const bad = (message: string): never => {
   throw new ExtError(400, message);
 };
 
-function text(value: unknown, what: string, max: number, empty = true): string {
+export function text(value: unknown, what: string, max: number, empty = true): string {
   if (typeof value !== "string") return bad(`${what} must be text`);
   if (value.includes("\0") || LONE_SURROGATE.test(value)) return bad(`${what} contains an invalid character`);
   if (value.length > max) return bad(`${what} is too long`);
@@ -53,13 +55,13 @@ function text(value: unknown, what: string, max: number, empty = true): string {
 }
 
 /** An id as `jf` takes it: 1 to 100 printable characters with no white space. */
-function rowId(value: unknown, what: string): string {
+export function rowId(value: unknown, what: string): string {
   const id = text(value, what, MAX_PLAN_ID, false);
   if (/[\s\p{Cc}]/u.test(id)) return bad(`${what} must not hold white space`);
   return id;
 }
 
-function wholeNumber(value: unknown, what: string, min: number, max: number): number {
+export function wholeNumber(value: unknown, what: string, min: number, max: number): number {
   if (typeof value !== "number" || !Number.isInteger(value) || value < min || value > max) return bad(`${what} must be a whole number from ${min} to ${max}`);
   return value;
 }
@@ -84,13 +86,14 @@ function pageUrl(value: unknown): string {
   return parsed.href;
 }
 
-function planField(raw: unknown, index: number, seen: Set<string>): PlanField {
-  const f = object(raw, `fields[${index}]`, ["id", "label", "widget", "required", "options", "maxLength", "context"]);
+function planField(raw: unknown, index: number, seen: Set<string>, withCut: boolean): PlanField {
+  const f = object(raw, `fields[${index}]`, ["id", "label", "widget", "required", "options", "maxLength", "context", ...(withCut ? ["cut"] : [])]);
   const id = rowId(f.id, "field id");
   if (seen.has(id)) return bad("field and slot ids must be unique");
   seen.add(id);
   const widget = (WIDGETS as readonly unknown[]).includes(f.widget) ? (f.widget as string) : bad("field widget is not an allowed value");
   if (f.required !== undefined && typeof f.required !== "boolean") return bad("field required must be true or false");
+  if (f.cut !== undefined && typeof f.cut !== "boolean") return bad("field cut must be true or false");
   const maxLength = f.maxLength === undefined || f.maxLength === null ? null : wholeNumber(f.maxLength, "field maxLength", 0, MAX_PLAN_PAGE_LENGTH);
   return {
     id,
@@ -100,6 +103,7 @@ function planField(raw: unknown, index: number, seen: Set<string>): PlanField {
     options: f.options === undefined || f.options === null ? null : textList(f.options, "field options", MAX_PLAN_OPTIONS, MAX_PLAN_OPTION),
     maxLength,
     context: f.context === undefined || f.context === null ? null : text(f.context, "field context", MAX_PLAN_CONTEXT),
+    ...(withCut ? { cut: f.cut === true } : {}),
   };
 }
 
@@ -125,21 +129,27 @@ function entries(value: unknown, what: string, max: number): unknown[] {
   return value;
 }
 
-/** A start: `{job, url, ats, fields, slots, confirm}`. `confirmed` says whether `confirm` was exactly `true`; the route answers `confirm-required` on anything else, after every other field was judged. */
-export function parseFormPlanRequest(body: unknown): FormPlanRequest & { confirmed: boolean } {
-  const raw = object(body, "request", ["job", "url", "ats", "fields", "slots", "confirm"]);
-  const job = jobRef(raw.job);
+export const INVENTORY_KEYS = ["url", "ats", "fields", "slots"] as const;
+
+/** The scanned form in a body whose keys are already judged. `withCut`: a field may say that its label was cut (an apply run's page). */
+export function parseInventory(raw: Record<string, unknown>, withCut = false): Inventory {
   const url = pageUrl(raw.url);
   const ats = raw.ats === undefined || raw.ats === null ? null : typeof raw.ats === "string" && ATS_NAME.test(raw.ats) ? raw.ats : bad("ats is not valid");
   const seen = new Set<string>();
-  const fields = entries(raw.fields, "fields", MAX_PLAN_FIELDS).map((item, i) => planField(item, i, seen));
+  const fields = entries(raw.fields, "fields", MAX_PLAN_FIELDS).map((item, i) => planField(item, i, seen, withCut));
   const slots = entries(raw.slots, "slots", MAX_PLAN_SLOTS).map((item, i) => planSlot(item, i, seen));
   if (fields.length === 0 && slots.length === 0) return bad("the form has no fields or file slots");
-  return { job, url, ats, fields, slots, confirmed: raw.confirm === true };
+  return { url, ats, fields, slots };
+}
+
+/** A start: `{job, url, ats, fields, slots, confirm}`. `confirmed` says whether `confirm` was exactly `true`; the route answers `confirm-required` on anything else, after every other field was judged. */
+export function parseFormPlanRequest(body: unknown): FormPlanRequest & { confirmed: boolean } {
+  const raw = object(body, "request", ["job", ...INVENTORY_KEYS, "confirm"]);
+  return { job: jobRef(raw.job), ...parseInventory(raw), confirmed: raw.confirm === true };
 }
 
 /** The `{url, ats, fields, slots}` text `jf form-plan request` reads on stdin. */
-export const inventoryText = (request: FormPlanRequest): string => JSON.stringify({ url: request.url, ats: request.ats, fields: request.fields, slots: request.slots });
+export const inventoryText = (request: Inventory): string => JSON.stringify({ url: request.url, ats: request.ats, fields: request.fields, slots: request.slots });
 
 /** `{job, n}` of a poll, a cancel. */
 export function parseFormPlanRef(body: unknown): { job: string; n: number } {

@@ -46,7 +46,7 @@ describe("no markup injection or code evaluation anywhere in src", () => {
 describe("the apply path never clicks, submits or sends a key", () => {
   // Every file that runs in the page or decides what runs there. ui.js and the view-* files add the panel's OWN button
   // listeners, which is why they are not in this list.
-  const APPLY_PATH = ["dom.js", "question.js", "labels.js", "fill.js", "press.js", "combo.js", "attach.js", "page.js", "frames.js", "answer-actions.js", "attach-actions.js", "attach-slots.js", "fill-actions.js", "form-plan-actions.js", "form-plan-fill.js", "form-plan-options.js", "form-plan-rows.js", "plan-match.js", "form-plan-record.js", "form-plan-flow.js", "view-form-plan.js", "record-actions.js", "watch-actions.js", "watch.js", "submission.js"];
+  const APPLY_PATH = ["dom.js", "question.js", "labels.js", "fill.js", "press.js", "combo.js", "attach.js", "page.js", "frames.js", "answer-actions.js", "attach-actions.js", "attach-slots.js", "fill-actions.js", "form-plan-actions.js", "form-plan-fill.js", "form-plan-options.js", "form-plan-rows.js", "plan-match.js", "form-plan-record.js", "form-plan-flow.js", "view-form-plan.js", "apply-run-actions.js", "apply-run-answers.js", "apply-run-flow.js", "apply-run-page.js", "apply-run-pay.js", "apply-run-record.js", "view-apply-run.js", "hold-control.js", "record-actions.js", "watch-actions.js", "watch.js", "submission.js"];
   // Event names that mean a person did something: the click family, submit, keys, and every mouse, pointer or touch event.
   const INTERACTIVE = "click|dblclick|auxclick|contextmenu|mouse[a-z]*|pointer[a-z]*|touch[a-z]*|keydown|keyup|keypress|submit|wheel";
   const FORBIDDEN = [
@@ -74,12 +74,21 @@ describe("the apply path never clicks, submits or sends a key", () => {
       expect(body("press")).toMatch(/el\.click\(\);/);
       expect(code()).not.toMatch(/\.\s*(submit|requestSubmit)\b|\[\s*["'`](click|submit|requestSubmit)["'`]\s*\]/);
     });
-    it("calls press() in two places only, each behind the refusals", () => {
-      expect(code().match(/(?<!function )\bpress\(/g)).toHaveLength(2);
+    it("calls press() in three places only, each behind the refusals", () => {
+      expect(code().match(/(?<!function )\bpress\(/g)).toHaveLength(3);
       expect(body("openList")).toMatch(/^[^]*var control = dropdownOf\(doc, item\);\s*if \(!control\) return \[\];[^]*if \(press\(win, control, \[control\], function \(\) \{ return jf\.planTarget\(doc, item\)\.reason; \}\)\) return \[\];/);
       expect(body("dropdownOf")).toMatch(/isLinkedInPage\(doc\)[^]*planTarget\(doc, item\)[^]*unsafe\(target\.els\[0\], target\.els\) \? null/);
       expect(body("pressOption")).toMatch(/isLinkedInPage\(doc\)\) return[^]*action !== "fill"\) return[^]*if \(target\.reason\) return[^]*unsafe\(el, target\.els\);[^]*if \(reason\) return reason;[^]*indexOf\(el\) === -1\) return NOT_AN_OPTION;[^]*return press\(doc\.defaultView, el, target\.els, function \(\) \{\s*return wordsOf\(doc, el\) !== text \? NOT_AN_OPTION : targetFor\(doc, item\)\.reason;\s*\}\);$/);
-      expect(body("press")).toMatch(/var reason = unsafe\(el, own\) \|\| still\(\);\s*if \(!reason\) el\.click\(\);/); // asked again just before the click
+      expect(body("press")).toMatch(/var reason = unsafe\(el, own, confirmed\) \|\| still\(\);\s*if \(!reason\) el\.click\(\);/); // asked again just before the click
+    });
+    it("presses a consent or a checkbox only through pressConfirmed, for the wording the applicant confirmed", () => {
+      expect(body("pressConfirmed")).toMatch(/^[^]*isLinkedInPage\(doc\)\) return "linkedin";\s*if \(!item \|\| item\.action !== "confirm" \|\| item\.confirmed !== true\) return [^]*var reason = confirmedProblem\(doc, item\);\s*if \(reason\) return reason;[^]*giveConfirmed\(doc, item, value\)/);
+      expect(body("confirmedProblem")).toMatch(/jf\.fullQuestion\(doc, item\.id\) === item\.question/);
+      expect(body("pressThrough")).toMatch(/var reason = unsafe\(el, own, true\);\s*if \(reason\) return reason;[^]*return press\(doc\.defaultView, el, own, still, true\);$/);
+      expect(body("unsafe")).toMatch(/var ownBox = confirmed === true && own\.length === 1 && own\[0\] === el && isCheckbox\(el\);/);
+      for (const name of ["giveConfirmed", "pressConfirmed"]) expect(code().match(new RegExp(`(?<!function )\\b${name}\\(`, "g")) ?? [], name).toHaveLength(name === "giveConfirmed" ? 1 : 0);
+      for (const name of ["pressOption", "openList", "dropdownOf"]) expect(body(name), name).not.toMatch(/, true\)|pressThrough|confirmed/);
+      for (const file of APPLY_PATH) expect(strip(text(file)).match(/\bchooseConfirmed\(/g) ?? [], file).toHaveLength(file === "press.js" ? 1 : 0);
     });
     it("readOptions cannot reach an option: it names neither press() nor pressOption()", () => {
       expect(body("readOptions")).not.toMatch(/\bpress/);
@@ -96,9 +105,16 @@ describe("the apply path never clicks, submits or sends a key", () => {
       expect(code()).toMatch(/addEventListener\("submit", stop, true\)[^]*removeEventListener\("submit", stop, true\)/);
     });
   });
+  it("hold.js only cancels: it presses nothing, sends no event and writes no answer", () => {
+    const code = strip(text("hold.js"));
+    expect(code).not.toMatch(/\.\s*(click|submit|requestSubmit|focus|blur|select)\b|[\w)\]]\[\s*["'`](click|submit|requestSubmit)["'`]\s*\]/);
+    expect(code).not.toMatch(/dispatchEvent|new\s+[\w.]*Event\b|\.(value|checked|selectedIndex|files)\s*=(?!=)/);
+    expect(code).not.toMatch(/addEventListener\(\s*["'`]message|onMessage|postMessage|CustomEvent/); // nothing the page says can open it
+    expect(code.match(/preventDefault\(\)/g)).toHaveLength(1);
+  });
   it("AGENTS.md says what may be pressed, and what never is", () => {
     const rules = readFileSync(new URL("../../AGENTS.md", import.meta.url), "utf8");
-    expect(rules).toContain("It presses only an answer option of a planned field (a radio, a Yes / No button, an option of a dropdown) or the dropdown that lists it, only through `extension/src/press.js`, never Submit, Next, a link or a checkbox.");
+    expect(rules).toContain("It presses only an answer option of a planned field (a radio, a Yes / No button, an option of a dropdown) or the dropdown that lists it, only through `extension/src/press.js`, never Submit, Next, a link or a checkbox. The one exception is a legal answer of the four kinds under Consents that the applicant confirmed in the panel for that form's exact wording: that answer alone, a checkbox included.");
   });
   it("combo.js dispatches one kind of event itself: the input event of typing", () => {
     expect([...strip(text("combo.js")).matchAll(/dispatchEvent\(\s*new win\.(\w+)\("(\w+)"/g)].map((m) => `${m[1]}:${m[2]}`)).toEqual(["Event:input"]);

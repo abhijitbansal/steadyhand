@@ -46,6 +46,7 @@ export async function handleRun(req: Request, cfg: LocalConfig): Promise<Respons
   const { kind, job, mode, text, target } = parsed;
   if (kind === "answer") return badRequest("An answer is started from its own route (/api/answer).");
   if (kind === "form-plan") return badRequest("A form plan is started from the panel's own route (/api/ext/form-plan).");
+  if (kind === "apply") return badRequest("An apply run is started from the panel's own route (/api/ext/apply-run).");
   if (kind !== "find-jobs" && (mode !== undefined || text !== undefined || target !== undefined)) return badRequest("mode, text and target go with find-jobs only");
   if (kind === "find-jobs" && mode === "links") return badRequest(LINKS_BY_ITSELF);
   const result = await startRun(cfg, kind, job, "manager", kind === "find-jobs" ? { mode, text, job, target } : {});
@@ -83,7 +84,7 @@ export async function handleRunStatus(req: Request, cfg: LocalConfig): Promise<R
   const available = {} as Record<RunKind, Availability>;
   // The Doctor page polls this route; its availability look (ps, git, files) is kept for a few seconds like the extension's poll. A job page needs the others fresh.
   // An answer draft and a form plan are not runs of this panel (each has its own lane and routes, and no button here), so they get no entry.
-  if (!running) for (const kind of RUN_KINDS.filter((k) => k !== "answer" && k !== "form-plan")) available[kind] = kind === "doctor" ? await cachedAvailability(kind, cfg) : await availability(kind, cfg, hintJob);
+  if (!running) for (const kind of RUN_KINDS.filter((k) => k !== "answer" && k !== "form-plan" && k !== "apply")) available[kind] = kind === "doctor" ? await cachedAvailability(kind, cfg) : await availability(kind, cfg, hintJob);
   return jsonResponse({ ok: true, status, runs, availability: running ? null : available, find_modes: running ? null : await findAvailability(cfg, hintJob) });
 }
 

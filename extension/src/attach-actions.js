@@ -9,6 +9,7 @@
 // went in or a plan was made, still saves the snapshot (a failure before either leaves none). The panel is busy (its buttons are off) until the last of those steps has finished.
 // The first run that attached a file on a page matched by its ATS job id also saves the tab URL as the job's application link when it has none (saveApplicationLink).
 
+import { onRunTab } from "./apply-run-flow.js";
 import { ApiError } from "./api.js";
 import { endWatch, markSession, saveRecordSnapshot } from "./bindings.js";
 import { STALE_PLAN_WORDS, assignmentsFromPlan, classifySlot, planAttachments, uploadSpec } from "./attach-slots.js";
@@ -226,7 +227,7 @@ export function createAttachActions(app, { openForm, render, flagFields, verify 
   }
 
   async function fillAndAttach() {
-    if (!state.match || !state.tab || state.fill.busy || isRecorded(state.match.job)) return;
+    if (!state.match || !state.tab || state.fill.busy || isRecorded(state.match.job) || onRunTab(state)) return;
     const snap = takeSnapshot(app);
     const how = state.match.how;
     const fill = snap.fill;

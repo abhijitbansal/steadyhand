@@ -30,7 +30,8 @@
  * Widgets: text, textarea, select, radio (radio inputs, or a group of Yes / No style buttons: the id is then on the group), checkbox,
  * file, date, react-select (a dropdown that lists its options once it opens: a role=combobox wrapper around an input, or a button that
  * opens a listbox), typeahead (input that is itself role=combobox), unknown (a button that opens anything else). A nameless checkbox
- * inside a group of option buttons is that group's own hidden state (Ashby), not a field. Nothing here clicks, types or submits.
+ * inside a group of option buttons is that group's own hidden state (Ashby), not a field. `cut: true` marks a label longer than the 500
+ * characters it keeps; fullQuestion(doc, id) gives the whole wording. Nothing here clicks, types or submits.
  */
 (function (root) {
   "use strict";
@@ -45,6 +46,8 @@
   var MAX_OPTION_CHARS = 300;
   var MAX_CONTEXT = 300;
   var MAX_CONTEXT_RAW = 4000;
+  var MAX_LABEL = 500; // what dom.clean keeps of a label
+  var MAX_QUESTION = 4000; // a longer one is not shown in the panel: the applicant answers it on the page
   var MAX_NAME = 140; // one of several names in the context
   var MAX_NEARBY = 4;
   var MAX_CARRIED = 8;
@@ -162,9 +165,9 @@
   function resolveLabel(ctx, spec, order) {
     for (var i = 0; i < order.length; i++) {
       var result = dom.clean(candidate(ctx, order[i], spec));
-      if (result.text && !(spec.upload && order[i] !== "name" && isUploadAction(result.text))) return { text: result.text, marked: result.marked, source: order[i] };
+      if (result.text && !(spec.upload && order[i] !== "name" && isUploadAction(result.text))) return { text: result.text, marked: result.marked, source: order[i], raw: candidate(ctx, order[i], spec) };
     }
-    return { text: "", marked: false, source: "" };
+    return { text: "", marked: false, source: "", raw: "" };
   }
 
   function isRequired(el) {
@@ -404,6 +407,8 @@
       field: { id: id, label: label.text, widget: widget, required: !!(required || label.marked), options: options || null },
     };
     var answers = spec.all ? spec.all.map(function (el) { return dom.radioLabel(el, ctx.forMap); }) : options || [];
+    if (label.text.length >= MAX_LABEL && dom.collapse(label.raw).length > MAX_LABEL) entry.field.cut = true;
+    if (ctx.whole) entry.whole = wholeQuestion(ctx, spec, label.raw);
     nameField(ctx, entry, spec, isGeneric(label.text) || (label.source === "name" && /\d/.test(label.text)), answers); // "cards[4f1c][field0]" says nothing, "linkedin_url" does
     ctx.entries.push(entry);
     ctx.prelude = "";
@@ -411,6 +416,21 @@
     ctx.recent = [];
     els.forEach(function (el) { attr(el, "aria-describedby").split(/\s+/).forEach(function (id) { if (id) ctx.described.add(id); }); });
     return entry;
+  }
+
+  /** Everything a reader has to read to answer: the label uncut, what is printed just above the field, and its help text, one per line. "" when one of them is too long to read whole. */
+  function wholeQuestion(ctx, spec, label) {
+    var help = spec.els.concat(spec.group ? [spec.group] : []).map(function (el) {
+      return attr(el, "aria-describedby").split(/\s+/).map(function (id) { var target = id && el.ownerDocument.getElementById(id); return target && !isHiddenText(ctx, target) ? visibleText(ctx, target) : ""; });
+    }).reduce(function (all, some) { return all.concat(some); }, []);
+    var raw = [label].concat(nearbyTexts(ctx, spec, " "), help).map(dom.collapse).filter(Boolean);
+    if (raw.some(function (text) { return text.length >= MAX_QUESTION; })) return "";
+    var lines = [];
+    raw.map(function (text) { return dom.clean(text, MAX_QUESTION).text; }).forEach(function (text) {
+      if (text && !lines.some(function (line) { return line.indexOf(text) !== -1; })) lines.push(text);
+    });
+    var whole = lines.join("\n");
+    return whole.length >= MAX_QUESTION ? "" : whole;
   }
 
   function unusable(ctx, el) {
@@ -593,7 +613,7 @@
     if (text) { ctx.prelude = text; ctx.preludeNode = node; }
   }
 
-  function runScan(doc, wantAssign) {
+  function runScan(doc, wantAssign, whole) {
     var assign = wantAssign && !dom.isLinkedInPage(doc); // nothing is ever written on LinkedIn, so the scan does not even tag the page
     if (assign) {
       var old = doc.querySelectorAll("[" + dom.ID_ATTR + "]");
@@ -602,7 +622,7 @@
     var top = doc.body || doc.documentElement;
     if (!top) return [];
     var ctx = {
-      assign: assign, entries: [], claimed: new Set(), cache: new Map(), forMap: dom.labelForMap(doc),
+      assign: assign, whole: whole === true, entries: [], claimed: new Set(), cache: new Map(), forMap: dom.labelForMap(doc),
       radios: new Map(), dateGroups: new Map(), prelude: "", preludeNode: null, recent: [], carried: null, described: new Set(), area: null, heading: null,
     };
     ctx.area = looseArea(ctx, doc);
@@ -633,6 +653,13 @@
     });
   }
 
+  /** The whole wording of the scanned field `id`, for the applicant to read before they confirm an answer; "" when it cannot be shown whole. */
+  function fullQuestion(doc, id) {
+    var els = dom.JF_ID.test(String(id)) ? dom.elementsFor(doc, String(id)) : [];
+    var entry = els.length ? runScan(doc, false, true).filter(function (one) { return one.els.indexOf(els[0]) !== -1; })[0] : null;
+    return entry ? entry.whole : "";
+  }
+
   root.__jf.namesOf = root.__jf.namesOf || new WeakMap(); // control -> what else the page called it then
   root.__jf.labelOf = root.__jf.labelOf || new WeakMap(); // control -> its label at the last scan (fill.js tells "Select country" from an answer by it)
   root.__jf.scanForm = scanForm;
@@ -645,4 +672,5 @@
     return optionButtons({ cache: new Map() }, group).map(function (button) { return { el: button, text: buttonText(button) }; });
   };
   root.__jf.describeFields = describeFields;
+  root.__jf.fullQuestion = fullQuestion;
 })(typeof globalThis !== "undefined" ? globalThis : this);

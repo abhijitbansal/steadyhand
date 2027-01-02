@@ -52,11 +52,11 @@ const PROBE_MAX_CHARS = 20_000;
  * activeTab dependence): the caller checks `permissions.contains` first and uses the address and title alone otherwise.
  * Rejects when the page cannot be read.
  */
-export async function probeText(api, tabId, frameId = 0) {
+export async function probeText(api, tabId, frameId = 0, maxChars = PROBE_MAX_CHARS) {
   const results = await api.scripting.executeScript({
     target: { tabId, frameIds: [frameId] },
     func: (limit) => String(document.body?.innerText ?? document.body?.textContent ?? "").slice(0, limit),
-    args: [PROBE_MAX_CHARS],
+    args: [maxChars],
   });
   const text = results?.[0]?.result;
   if (typeof text !== "string") throw new Error("page returned no text");
@@ -146,6 +146,10 @@ export function createPage(api, tab, opts = {}) {
     readOptions: (field) => run((one) => globalThis.__jf.readOptions(document, one), [field]),
     /** Holds submits for a moment after the last list was read; true when the page tried to send the form. */
     settle: () => run(() => globalThis.__jf.settle(document)),
+    /** The whole wording of a scanned question, for the applicant to read before they confirm a saved legal answer; "" when it cannot be shown whole. */
+    fullQuestion: (id) => run((fieldId) => globalThis.__jf.fullQuestion(document, fieldId), [id]),
+    /** Selects the one answer the applicant confirmed for exactly that wording (press.js pressConfirmed): "" when the page shows it afterwards, else why not. */
+    pressConfirmed: (item, value) => run((one, answer) => globalThis.__jf.pressConfirmed(document, one, answer), [item, value]),
     readBack: (ids) => run((list) => globalThis.__jf.readBack(document, list), [ids]),
     /** { id: { accept, multiple, name, domId, aria, automationId, owner, hasFile, hiddenNoTwin } } for the ids that are file inputs. Attributes only. */
     fileInfo: (ids) => run((list) => globalThis.__jf.fileInfo(document, list), [ids]),

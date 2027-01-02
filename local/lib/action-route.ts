@@ -2,7 +2,7 @@ import { ActionError, runAction, type ActionRequest } from "./actions";
 import { authorize } from "./auth";
 import type { LocalConfig } from "./config";
 import { jsonResponse } from "./http";
-import { withWriteGate } from "./runner";
+import { APPLY_HOLDS_DOCUMENTS, applyActive, withWriteGate } from "./runner";
 
 const MAX_BODY_BYTES = 120_000;
 const JF_UNAVAILABLE = "jf could not be run";
@@ -42,7 +42,9 @@ export async function handleAction(req: Request, cfg: LocalConfig): Promise<Resp
   // The claude child writes the tracker too: no second writer meanwhile, and no run starts while this write is in flight.
   return withWriteGate(async () => {
     try {
-      const result = await runAction((await readJson(req)) as ActionRequest, undefined, "manager");
+      const request = (await readJson(req)) as ActionRequest;
+      if (request?.action === "tailor-finalize" && applyActive(request.job)) return jsonResponse({ ok: false, error: APPLY_HOLDS_DOCUMENTS }, 409); // Approve rewrites the files that run uploads
+      const result = await runAction(request, undefined, "manager");
       // A failed write (nothing saved, validate not run) is a bad gateway; everything else reports what happened.
       return jsonResponse(result, !result.ok && result.validate === NOT_RUN ? 502 : 200);
     } catch (error) {

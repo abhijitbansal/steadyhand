@@ -159,7 +159,8 @@ condition is skipped: `tailored` and clear readiness still apply. `jf local-data
 `site_url`, which is also null when the site is on and no company link is active, and that state still refuses. With the site
 off `jf local-data` sends `link_token: null` for every job, so a link left over from before is no link, and `/api/ext/jobs`
 carries `site_on` and `link_live: null` and the panel's Documents step shows no link row, no stand-in hint and no Check again,
-which the manager answers with "the case-study site is off". It never uploads on LinkedIn: Fill, Overwrite, Fill and attach and
+which the manager answers with "the case-study site is off". `/api/ext/jobs` names the contacts saved in the tracker at a
+`tailored` job's company (`contacts`, names only: the panel shows them before an Apply run starts). It never uploads on LinkedIn: Fill, Overwrite, Fill and attach and
 Add this page as a job all refuse there, and the page scripts check the host themselves. On the first Fill and attach that puts
 a file on a page matched to the job by one of its posting addresses or its ATS job id, it also asks the manager to save that
 page's address as the job's application link (origin `extension`); the manager keeps a link that is already set, and the panel
@@ -254,6 +255,22 @@ pair-gated routes that return the structured status only (no log text, no path):
 
 A draft in a plan is put in only when the applicant ticked Use this answer; an edit that changes a draft's text clears that
 draft's approval, so the applicant ticks it again for the new words.
+
+**Apply with Claude.** Six more pair-gated routes that return structured status only (no value, no path, no log text), and one
+route of the manager's own; `docs/local/apply-run.md` has the bodies and refusals:
+
+- `/api/ext/apply-run`: `confirm: true`; a LinkedIn link is a 422; the whole upload gate, files included, is checked **before**
+  the slot. One slot of `JF_EXT_APPLIES_PER_DAY` (default 10, at most 50, 0 or a bad value turns it off), in its own ledger
+  `ext-applies.log`, given back when nothing started. One application at a time.
+- `/api/ext/apply-run-status`, `-scan`, `-answer`, `-state` and `-cancel`: about the one run that is there, by its job and
+  number. A scanned page must be on the run's own host, and one that shows the pay figure ends the run. Each typed answer takes
+  one slot of `JF_EXT_ANSWER_CHECKS_PER_DAY`, never given back. No route ends a run as submitted or presses anything.
+- `/api/apply-run` (UI session and CSRF): progress and Stop. It takes no answer and shows no question.
+- A saved legal answer is selected by the panel, never by the run, and only after the applicant presses Confirm under that
+  form's exact wording (`pressConfirmed` in `page.js`, through `press.js`).
+- The job page's own button sends the extension the job id (`jf-apply-run`); that starts nothing, the panel's Start does.
+- The record comes from what the page showed at each look (`apply-run-record.js`), and the run's state files, which hold the
+  answers given in the panel, are removed when the job leaves `tailored`.
 
 **Fill with plan** is one press on the applicant's click. It attaches first through the same path and upload gate as Fill and
 attach (then waits and rescans as that does), then types, picks and puts in only the rows of the manager's checked plan through

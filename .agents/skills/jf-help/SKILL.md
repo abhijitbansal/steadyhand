@@ -19,4 +19,4 @@ Quick map:
 - Keep the profile current: `jf-profile` (facts, resumes, criteria), `jf-bank` (standing answers), `jf-companies` (target companies and their boards). Template updates: `jf-update`. The optional case-study site: `jf-site-setup`.
 - Recheck open jobs (still there, still fit, rescored): `/jf-revalidate`.
 - Application support, loaded by `jf-apply`, not run by hand: `jf-apply-core`, `jf-apply-handoff-record`, `jf-chrome-form-widgets`, `jf-ats-greenhouse`, `jf-ats-ashby`, `jf-ats-workday`, `jf-ats-new-or-custom`.
-- Run by the local manager only, never by hand (run by hand they are uncontained): `/jf-tailor-headless`, `/jf-check-email-job`, `/jf-find-jobs-headless`, `/jf-doctor`, `/jf-answer-headless`, `/jf-form-plan-headless`.
+- Run by the local manager only, never by hand (run by hand they are uncontained): `/jf-tailor-headless`, `/jf-check-email-job`, `/jf-find-jobs-headless`, `/jf-doctor`, `/jf-answer-headless`, `/jf-form-plan-headless`, `/jf-apply-headless`.

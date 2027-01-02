@@ -15,7 +15,7 @@ export const EARLIER_RUN = (pid: number): string =>
   + `If it is not a claude process, or is gone, delete ${PID_FILE} in the runs folder and try again.`;
 
 interface PidRecord { pid?: unknown; pgid?: unknown; server_pid?: unknown; server_start?: unknown; leader_start?: unknown; runs?: unknown }
-interface PidEntry { pid?: unknown; pgid?: unknown; leader_start?: unknown }
+interface PidEntry { kind?: unknown; pid?: unknown; pgid?: unknown; leader_start?: unknown }
 
 const isProcessId = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value > 1;
 
@@ -52,6 +52,19 @@ export function earlierRun(cfg: LocalConfig): number | null {
     if (allRuns().some((run) => run.child?.pid === pid)) return null; // this server's own run
     if (!groupAlive(pgid)) return null;
     return sameProcess(pgid, recorded.leader_start) ? pgid : null;
+  } catch {
+    return null; // no file, or one that is not ours to read
+  }
+}
+
+/** The process group of an apply run a dead manager left behind, or null. Stricter than `earlierRun`, because it is stopped without asking: the start time must be on record and the same. */
+export function earlierApplyGroup(cfg: LocalConfig): number | null {
+  try {
+    const recorded = JSON.parse(readFileSync(path.join(runsDir(cfg), PID_FILE), "utf8")) as PidRecord;
+    const serverPid = recorded.server_pid;
+    if (!Array.isArray(recorded.runs) || !isProcessId(serverPid) || serverPid === process.pid || (processAlive(serverPid) && sameProcess(serverPid, recorded.server_start))) return null;
+    const entry = (recorded.runs as Array<PidEntry | null>).find((one) => one?.kind === "apply" && isProcessId(one.pgid) && typeof one.leader_start === "string" && processStart(one.pgid) === one.leader_start);
+    return (entry?.pgid as number | undefined) ?? null;
   } catch {
     return null; // no file, or one that is not ours to read
   }

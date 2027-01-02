@@ -28,9 +28,11 @@ const KIND_LABELS: Readonly<Record<RunKind, string>> = {
   doctor: "Doctor check",
   answer: "Draft an answer",
   "form-plan": "Plan a form",
+  apply: "Apply with Claude",
 };
 
 const GENERIC_TOOL = "a tool";
+const CHROME_PREFIX = "mcp__claude-in-chrome__";
 const GMAIL_PREFIX = "mcp__claude_ai_Gmail__";
 const GMAIL_LABELS: ReadonlyMap<string, string> = new Map([
   ["search_threads", "searched mail"],
@@ -43,7 +45,7 @@ const BUILTIN_NAMES: ReadonlySet<string> = new Set(["Read", "Write", "Edit", "Ba
 const SAFE_TOOL_NAME = /^[A-Za-z][A-Za-z0-9_]{0,39}$/;
 
 const JF_WORDS: ReadonlySet<string> = new Set([
-  "validate", "index", "tailor-guard", "update", "email-seeds", "add-message", "guard", "set-status", "add-contact", "fetch-ats", "gmail-query", "linkedin-ids", "answer-guard", "form-plan",
+  "validate", "index", "tailor-guard", "update", "email-seeds", "add-message", "guard", "set-status", "add-contact", "fetch-ats", "gmail-query", "linkedin-ids", "answer-guard", "form-plan", "apply-run",
 ]);
 const CANDIDATE_WORDS: ReadonlySet<string> = new Set(["add", "score", "suggest-link", "suggest-links"]);
 const JF_PREFIX = "uv run jf ";
@@ -96,6 +98,7 @@ function shownFileNames(ctx: StepContext): ReadonlySet<string> {
   return new Set([
     ...numbered("posting", 25, "json"), ...numbered("mail", 10, "txt"), ...numbered("inbox", 10, "txt"), ...numbered("draft", 3, "txt"),
     ...numbered("request", ANSWER_SLOTS, "json"), ...numbered("draft", ANSWER_SLOTS, "md"), ...numbered("draft", ANSWER_SLOTS, "claims.yaml"),
+    ...numbered("form", 10, "json"), ...numbered("ask", 20, "json"), "pending.json",
     "link.txt", "links.json", "request.json", "hint.json", "bank-index.json", "values.json", "plan.json", ...TAILOR_DRAFT_FILES, `${KINDS[ctx.kind].command}.md`,
   ]);
 }
@@ -140,6 +143,7 @@ function jfLabel(command: unknown): string {
 /** The tool's name as it may appear in a label ("used <name>", "refused: <name>"), or the generic word. */
 function shownToolName(name: string, allowed: ReadonlySet<string>): string {
   if (BUILTIN_NAMES.has(name)) return name;
+  if (name.startsWith(CHROME_PREFIX)) return "the browser";
   if (name.startsWith(GMAIL_PREFIX) && GMAIL_LABELS.has(name.slice(GMAIL_PREFIX.length))) return name.slice(GMAIL_PREFIX.length);
   if (allowed.has(name) && SAFE_TOOL_NAME.test(name) && maskOutput(name) === name) return name;
   return GENERIC_TOOL;
@@ -166,6 +170,7 @@ function toolLabel(name: string, input: unknown, ctx: StepContext, names: Readon
     case "Bash": return jfLabel(isRecord(input) ? input.command : undefined);
     case "Agent": return "asked a reviewer";
     default: {
+      if (name.startsWith(CHROME_PREFIX)) return "Working on the form"; // an input can hold an answer, an address or page text: none of it is shown
       if (name.startsWith(GMAIL_PREFIX)) {
         const gmail = GMAIL_LABELS.get(name.slice(GMAIL_PREFIX.length));
         if (gmail !== undefined) return gmail;

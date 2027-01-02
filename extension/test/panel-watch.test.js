@@ -441,7 +441,7 @@ describe("the service worker and the panel together", () => {
     const env = await filled();
     vi.spyOn(Date, "now").mockReturnValue(env.clock.now);
     vi.resetModules();
-    globalThis.chrome = Object.assign(env.chrome, { sidePanel: { setPanelBehavior: vi.fn(async () => undefined) }, runtime: { onMessageExternal: { addListener: () => undefined } } });
+    globalThis.chrome = Object.assign(env.chrome, { sidePanel: { setPanelBehavior: vi.fn(async () => undefined) }, runtime: { onMessageExternal: { addListener: () => undefined }, onMessage: { addListener: () => undefined } } });
     try {
       await import("../src/background.js");
       env.navigate(CONFIRMATION, "Acme");

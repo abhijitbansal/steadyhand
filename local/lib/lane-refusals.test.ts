@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { ANSWER_REFUSALS, FORM_PLAN_REFUSALS, knownRefusal } from "./lane-refusals";
+import { ANSWER_REFUSALS, APPLY_REFUSALS, APPLY_STEP_REFUSALS, FORM_PLAN_REFUSALS, knownRefusal } from "./lane-refusals";
 
 const read = (name: string): string => readFileSync(path.join(import.meta.dirname, "..", "..", "jobfinder", name), "utf8");
 
@@ -29,6 +29,35 @@ describe("the form-plan table follows jobfinder/formplan_request.py", () => {
   it("the number-space sentence matches the source", () => {
     expect(read("formplan_request.py")).toContain('f"all {MAX_NUMBER} plan numbers of this job are used"');
     expect(knownRefusal("all 99 plan numbers of this job are used", FORM_PLAN_REFUSALS)).toBe("all 99 plan numbers of this job are used");
+  });
+});
+
+describe("the apply table follows jobfinder/applyrun.py", () => {
+  it.each([
+    ["a job in status {status} takes no apply run (allowed: {', '.join(STATUSES)})", "a job in status pursue takes no apply run (allowed: tailored)"],
+    ["an address must be a plain https address, and never a LinkedIn one", "an address must be a plain https address, and never a LinkedIn one"],
+    ["a file must be this job's own resume or cover letter, as Approve made it", "a file must be this job's own resume or cover letter, as Approve made it"],
+    ["all {MAX_NUMBER} run numbers of this job are used", "all 99 run numbers of this job are used"],
+    ["the apply-runs folder is not a plain folder", "the apply-runs folder is not a plain folder"],
+    ["the state folder must be the absolute path of a plain folder outside the repository", "the state folder must be the absolute path of a plain folder outside the repository"],
+  ])("%s", (template, sample) => {
+    expect(read("applyrun.py")).toContain(template);
+    expect(knownRefusal(`error: ${sample}`, APPLY_REFUSALS)).toBe(sample);
+  });
+});
+
+describe("the apply-step table follows its three sources", () => {
+  it.each([
+    ["applyrun_form.py", "the page holds text that may not be written for a run; it was not sorted", "the page holds text that may not be written for a run; it was not sorted"],
+    ["applyrun.py", "the run has ended", "the run has ended"],
+    ["applyrun.py", "the page number must be the current page or the one after it", "the page number must be the current page or the one after it"],
+    ["applyrun.py", "a run takes at most {MAX_PAGES} pages", "a run takes at most 10 pages"],
+    ["applyrun.py", "the run already has another tab", "the run already has another tab"],
+    ["applyrun_ask.py", "the applicant has an open question", "the applicant has an open question"],
+    ["applyrun_ask.py", "the answer does not fit the question that is open", "the answer does not fit the question that is open"],
+  ])("%s: %s", (file, template, sample) => {
+    expect(read(file)).toContain(template);
+    expect(knownRefusal(`error: ${sample}`, APPLY_STEP_REFUSALS)).toBe(sample);
   });
 });
 

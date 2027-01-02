@@ -145,6 +145,7 @@ export function makeEnv(options = {}) {
           throw new Error("Cannot access contents of the page. Extension manifest must request permission to access the respective host.");
         };
         const reachable = ids.filter(reach);
+        if (injection.target.allFrames && reachable.length === 0) throw new Error("Cannot access contents of the page. Extension manifest must request permission to access the respective host."); // as Chrome does when it may read no frame at all
         if (injection.files) injections.push({ target: injection.target, files: injection.files, world: injection.world });
         return Promise.all(reachable.map(async (id) => {
           const win = frameDocs.get(id).dom.window;
@@ -213,7 +214,7 @@ export function makeEnv(options = {}) {
     q: (selector) => root.querySelector(selector),
     qa: (selector) => [...root.querySelectorAll(selector)],
     text: () => root.textContent,
-    frameDocs, shims,
+    frameDocs, shims, granted,
     pageValue: (name, frameId = 0) => frameDocs.get(frameId).dom.window.document.querySelector(`[name=${name}]`).value,
     typeInPage: (name, value, frameId = 0) => { frameDocs.get(frameId).dom.window.document.querySelector(`[name=${name}]`).value = value; },
   };

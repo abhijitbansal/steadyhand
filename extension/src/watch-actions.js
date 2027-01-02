@@ -69,7 +69,7 @@ export function createWatchActions(app, { carryFor }) {
    * Never throws.
    */
   async function baseline(snap) {
-    const title = state.tab?.id === snap.tabId ? state.tab.title : "";
+    const title = snap.title ?? (state.tab?.id === snap.tabId ? state.tab.title : "");
     let text = null;
     try {
       const { frameId, frameOrigin } = snap.fill;
@@ -149,7 +149,8 @@ export function createWatchActions(app, { carryFor }) {
         signal = null; // the page cannot be read right now; the address and title still count
       }
     }
-    return signal ? setCandidate(session(), tabId, signal) : undefined;
+    if (signal) return setCandidate(session(), tabId, signal);
+    return watcher.candidate ? undefined : app.actions.keepAfterRun(tabId, watcher).catch(swallow); // an Apply run filled it: what the applicant changes is kept too
   }
 
   /** One poll. Never throws. */

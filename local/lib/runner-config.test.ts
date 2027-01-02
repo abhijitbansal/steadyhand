@@ -35,8 +35,8 @@ function hardRules(): string[] {
 /** Rules that deliberately do not travel in the headless prompt, each with the reason. A new rule must be added here or to the template. */
 const NOT_QUOTED: Readonly<Record<string, string>> = {
   "Project `.claude/settings.json` denies": "infrastructure; the child enforces it through the settings file itself",
-  "Consents:": "form filling; a headless run has no browser",
-  "LinkedIn browsing": "no browser in a headless run",
+  "Consents:": "form filling; only the apply run has a browser, and its prompt carries the rule (runner-apply-config.test.ts)",
+  "LinkedIn browsing": "no headless run opens a LinkedIn page; the hook refuses the host",
   "Media on the site": "no media is produced in a headless run",
   "`local/` (the local manager) and `extension/`": "repository layout rule for code changes",
   "`jf local-data` is the only bulk reader": "rule for code that reads owner data for the UI",
@@ -542,7 +542,7 @@ describe("checkRunnerSettings", () => {
 
   it("every hook entry of the real file has its own timeout above the guard's", () => {
     const timeouts = real.hooks.PreToolUse.flatMap((entry) => entry.hooks.map((hook) => (hook as { timeout?: number }).timeout));
-    expect(timeouts).toHaveLength(8); // Bash, create_draft, search_threads, WebFetch, WebSearch, and the file tools Read, Write and Edit
+    expect(timeouts).toHaveLength(9); // Bash, create_draft, search_threads, WebFetch, WebSearch, the file tools Read, Write and Edit, and the browser
     for (const timeout of timeouts) expect(timeout).toBeGreaterThan(RUNNER_GUARD_TIMEOUT_SECONDS);
   });
 
@@ -644,7 +644,7 @@ describe("denies that hold for every kind and mode", () => {
   });
 
   it("the runner's own settings file and its hook scripts (the Bash hook and the find-jobs guard it loads) are unreadable, under every case variant, and no allow rule names them", () => {
-    for (const name of ["runner-settings.json", "runner_bash_guard.py", "runner_find_guard.py", "runner_form_plan_guard.py"]) {
+    for (const name of ["runner-settings.json", "runner_bash_guard.py", "runner_find_guard.py", "runner_form_plan_guard.py", "runner_apply_guard.py"]) {
       for (const variant of caseVariants(name)) expect(ALWAYS_DENIED, variant).toContain(`Read(**/${variant})`);
       for (const run of everyRun()) {
         expect(run.denied, `${run.name}: ${name}`).toContain(`Read(**/${name})`);

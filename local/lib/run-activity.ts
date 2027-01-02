@@ -24,7 +24,7 @@ export const IDLE_RUN: RunStatus = {
   steps: [], steps_dropped: 0, last_event_at: null, run_id: null, entry_id: null, target: null,
 };
 
-const KIND_LABELS = { tailor: "Generate documents", "check-email": "Check email", "find-jobs": "Find jobs", doctor: "Doctor check", answer: "Draft an answer", "form-plan": "Plan a form" } as const;
+const KIND_LABELS = { tailor: "Generate documents", "check-email": "Check email", "find-jobs": "Find jobs", doctor: "Doctor check", answer: "Draft an answer", "form-plan": "Plan a form", apply: "Apply with Claude" } as const;
 
 /** One panel entry: a run, or a search with the scoring and link runs that followed it. `sections` is oldest first. */
 export interface PanelEntry {

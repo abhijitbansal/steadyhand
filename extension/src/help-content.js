@@ -202,6 +202,52 @@ export const HELP_SECTIONS = [
     ],
   },
   {
+    id: "applyrun",
+    title: "Apply with Claude",
+    shows: "Above the numbered steps, for a job whose documents are approved. Claude opens the form in a new tab, attaches the job's files, fills your saved answers and asks you the rest here. While it works the page is held: Claude cannot press Submit, and questions that are yours stay untouched. Keep the panel open: Claude can act only while the panel reports that the page is held.",
+    buttons: [
+      {
+        name: "Apply with Claude",
+        does: "Asks Chrome for access to the form's site, then starts the run. If you know people at the company, their names are shown first. After a run that stopped early the button reads Apply again with Claude, and you choose between finishing by hand and starting again.",
+        disabledWhen: "While another step of the panel is busy. The manager refuses a job that is not tailored, one over the daily limit and, when the case-study site is on, one whose case-study link is not live. The panel shows its reason.",
+        never: "Never submits the application, never fills pay, terms or passwords, and never starts on LinkedIn.",
+      },
+      {
+        name: "Use this, Use and remember, Skip",
+        does: "Answers a question Claude asks. Use and remember also saves the answer for later forms. Draft answer, under a long question, asks Claude for a text; it is used only after you press Use this. All questions shown together are sent together.",
+        disabledWhen: "While the answer is empty, and while another press is being handled.",
+        never: "Never offers to remember pay, legal or personal questions.",
+      },
+      {
+        name: "Confirm for this form",
+        does: "Selects your saved legal answer on the page, after you have read the form's full wording in the panel. I'll do it myself leaves the question to you.",
+        disabledWhen: "While another press is being handled. A question that is too long to show whole has no Confirm button.",
+        never: "Never selects a legal answer without this press, and never lets Claude select one.",
+      },
+      {
+        name: "I need the page",
+        does: "Pauses Claude, waits five seconds and gives you the page: for a cookie banner, an Apply button or Save and Continue. Press I'm done when Claude may go on. A sign-in page is unlocked for you without this press.",
+        disabledWhen: "Until the form's tab is open, and while another press is being handled.",
+        never: "Never lets Claude act while you have the page, and never lets it go on while a pay field has an answer.",
+      },
+      {
+        name: "Stop",
+        does: "Ends the run. What Claude filled stays on the page, and the page is released five seconds later.",
+        disabledWhen: "Once the run is stopping.",
+      },
+      {
+        name: "Release the page",
+        does: "Appears when the local manager does not answer. It gives you the page although Claude may still be working in that tab.",
+        never: "Never appears while the manager answers.",
+      },
+      {
+        name: "Allow <host>",
+        does: "Appears when the form comes from a second site inside the page. Pressing it asks Chrome for that one site and holds the form there too.",
+        never: "Never asks for all sites.",
+      },
+    ],
+  },
+  {
     id: "fill",
     title: "Fill and attach",
     shows: "Step 3. The one solid button, and the quiet scan and fill buttons below it. After a run it reports what was attached, what was filled, what was already on the page, and how many answers still need you. It always ends with: Not submitted. Review, then press Submit yourself.",

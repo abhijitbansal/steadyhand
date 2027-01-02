@@ -2,10 +2,21 @@
 
 All notable changes to Steadyhand are listed here, newest first. `/jf-update` merges new versions into your private copy; read this file first to see what changed. Your own data (`profile/`, `tracker/`, `research/`) is never touched by an update.
 
-## Unreleased
+## 0.3.0 (beta), 2027-01-02: Apply with Claude
+
+After updating, press **Reload** on the panel's card in `chrome://extensions`.
+
+### Added
+
+- **Apply with Claude.** From the panel or the job page, Claude fills one application form in Chrome while you watch. It attaches your files, fills your saved answers and asks you the rest in the panel. The panel holds the page while Claude works and stops it from sending the form (limits: `docs/local/apply-run.md`). Pay, terms and passwords stay yours, and you submit the form yourself. Billed, at most $5 a form and 10 forms a day (`docs/user-guide.md`, 4.4c). It needs the Claude extension in Chrome. Not tried on a Workday form.
+- **Saved legal answers.** A truthfulness, criminal-history, I-9 or at-will answer can be saved as "confirm each time". It is selected only after you confirm that form's exact wording. Before, an agent never selected one.
+- **Plan the rest.** After Fill with plan, the panel can plan the fields that are still empty: new questions, or the next step of a form.
 
 ### Changed
 
+- **The panel reads and answers more of a form.** It reads the question printed above a field (Ashby, Lever). It presses the planned radio, Yes / No button or dropdown option, because many pages keep an answer only when they see a press. It still never presses Submit, Next or a link.
+- **Plan with Claude picks real dropdown options.** The panel opens each dropdown once and reads what it offers before the plan is made. After a fill it tries once more what the page did not keep, and lists required fields that are still empty.
+- **More questions count as yours**, such as whether a company may share or keep your details. Neither Claude nor the panel answers them.
 - **The rules file every agent reads (`AGENTS.md`) is much shorter.** The detail is in `docs/reference/`. It now says outright, for every coding agent, that an agent never sends an iMessage for you, never starts its own `claude -p` run, and asks before it writes to your Calendar or Drive.
 
 ## 0.2.0 (beta), 2026-12-21: missing postings, drafts to review, parallel link searches

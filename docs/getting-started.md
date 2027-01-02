@@ -154,6 +154,7 @@ each one reads):
   | Run | Most it can spend | Most turns |
   |---|---|---|
   | Tailor (Generate resume and cover letter) | $5 | 40 |
+  | Apply with Claude (one form) | $5 | 120 |
   | Check email (one job) | $3 | 30 |
   | Find jobs (one search, one scoring run, or one link lookup) | $4 each | 60 each |
   | Plan with Claude (one form) | $1.50 | 20 |

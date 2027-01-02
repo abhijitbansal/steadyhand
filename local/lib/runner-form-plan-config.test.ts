@@ -34,7 +34,7 @@ const sub = (name: string) => `uv run jf form-plan ${name} ${JOB} ${N}`;
 
 describe("the form-plan kind", () => {
   it("is a run kind with its own command, a job, the tailored status only and its own budget", () => {
-    expect(RUN_KINDS).toEqual(["tailor", "check-email", "find-jobs", "doctor", "answer", "form-plan"]);
+    expect(RUN_KINDS).toEqual(["tailor", "check-email", "find-jobs", "doctor", "answer", "form-plan", "apply"]);
     expect(KINDS["form-plan"]).toMatchObject({ command: "jf-form-plan-headless", needsJob: true, budgetUsd: 1.5, maxTurns: 20, label: "Plan a form" });
     expect(KINDS["form-plan"].statuses).toEqual(["tailored"]);
     expect(FORM_PLAN_JOB_STATUSES).toEqual(["tailored"]);
@@ -59,7 +59,7 @@ describe("the form-plan kind", () => {
   it("has its own timeout; the answer run and the doctor keep theirs and every other kind keeps twenty minutes", () => {
     expect(timeoutFor("form-plan")).toBe(FORM_PLAN_TIMEOUT_MS);
     expect(FORM_PLAN_TIMEOUT_MS).toBeLessThan(RUN_TIMEOUT_MS);
-    for (const kind of RUN_KINDS.filter((k) => k !== "answer" && k !== "doctor" && k !== "form-plan")) expect(timeoutFor(kind), kind).toBe(RUN_TIMEOUT_MS);
+    for (const kind of RUN_KINDS.filter((k) => k !== "answer" && k !== "doctor" && k !== "form-plan" && k !== "apply")) expect(timeoutFor(kind), kind).toBe(RUN_TIMEOUT_MS);
   });
 
   it("names the five fixed files of a plan folder for a job and a number, repository-relative", () => {

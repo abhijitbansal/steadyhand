@@ -447,7 +447,7 @@ describe("the runner settings file wires the draft hook as well as the Bash hook
   it("accepts the real file and refuses one without the draft matcher", () => {
     const real = path.join(REPO_ROOT, ".claude", "runner-settings.json");
     expect(checkRunnerSettings(real)).toEqual({ ok: true });
-    expect(JSON.parse(readFileSync(real, "utf8")).hooks.PreToolUse.map((e: { matcher: string }) => e.matcher)).toEqual(["Bash", DRAFT_TOOL, SEARCH_TOOL, "WebFetch", "WebSearch", "Read", "Write", "Edit"]);
+    expect(JSON.parse(readFileSync(real, "utf8")).hooks.PreToolUse.map((e: { matcher: string }) => e.matcher)).toEqual(["Bash", DRAFT_TOOL, SEARCH_TOOL, "WebFetch", "WebSearch", "Read", "Write", "Edit", "mcp__claude-in-chrome__.*"]);
     expect(KINDS["check-email"].command).toBe("jf-check-email-job");
     type Entry = { matcher: string; hooks: Array<{ type: string; command: string }> };
     const write = (change: (entries: Entry[]) => Entry[]) => {

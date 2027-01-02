@@ -47,6 +47,9 @@ tracker/jobs/*/messages/draft-*.txt
 # a headless form-plan run reads and writes its plan here (request, hint, bank index, values, drafts); the manager clears it, and a crash must not leave it for git add
 tracker/jobs/*/form-plans/
 
+# an apply run reads its form and writes its questions here; the same reason
+tracker/jobs/*/apply-runs/
+
 # a headless find-jobs run writes web or mail text here (the names of SCRATCH_GLOBS in jobfinder/candidates_schema.py); the manager deletes it, and a crash must not leave it for git add. candidates.json stays tracked.
 tracker/candidates/*/posting-*.json
 tracker/candidates/*/mail-*.txt

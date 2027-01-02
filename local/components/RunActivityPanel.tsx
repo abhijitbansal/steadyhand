@@ -17,7 +17,7 @@ import type { RunStatus } from "@local/lib/runner";
 
 /** Set on <html> while the panel shows, so local.css can leave room for it beside or below the page. */
 const PANEL_ATTRIBUTE = "data-run-panel";
-const RESULT_LABELS = { tailor: "Open documents", "check-email": "Open job", "find-jobs": "Open Find jobs", doctor: "Open Doctor", answer: "Open job", "form-plan": "Open job" } as const; // an answer or form-plan run never reaches the panel (runner.ts keeps it out of every status list); the keys keep the table total
+const RESULT_LABELS = { tailor: "Open documents", "check-email": "Open job", "find-jobs": "Open Find jobs", doctor: "Open Doctor", answer: "Open job", "form-plan": "Open job", apply: "Open job" } as const; // an answer or form-plan run never reaches the panel (runner.ts keeps it out of every status list); the keys keep the table total
 /** A step list counts as "at the bottom" within this many pixels of its end; further up, the reader scrolled up and is left alone. */
 const PINNED_SLACK_PX = 24;
 

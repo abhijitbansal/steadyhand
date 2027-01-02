@@ -2,6 +2,7 @@
 // the plan. Once the manager's checked plan is ready each row says what will happen to that field, takes the applicant's answer, approval or choice, and after
 // Fill with plan it says what went in and why the rest did not. Text from the manager, Claude and the page goes in as text only (ui.js).
 
+import { onRunTab } from "./apply-run-flow.js";
 import { FAILED_TEXT as DRAFT_FAILED, ruleText } from "./answer-flow.js";
 import { DONE_TEXT } from "./attach-actions.js";
 import { canSaveToBank } from "./bank-save-actions.js";
@@ -202,7 +203,8 @@ export function renderFormPlan(app) {
   const showRows = status && (status.state === "ready" || (status.state === "needs-edits" && !planRejected(status)));
   const again = planRejected(status) || status?.state === "failed";
   const reported = new Map((fp.report?.rows ?? []).map((entry) => [entry.id, entry]));
-  const planning = fp.busy || fp.confirm;
+  const taken = onRunTab(app.state); // Claude is filling this tab
+  const planning = fp.busy || fp.confirm || taken;
   return el("div", { "data-role": "form-plan", class: "form-plan" },
     el("h3", {}, "Plan with Claude"),
     status || fp.confirm ? null : el("p", { class: "meta" }, INTRO_TEXT),
@@ -213,7 +215,7 @@ export function renderFormPlan(app) {
     status && active ? button("Cancel plan", "cancel-plan", () => app.actions.cancelPlan(), { class: "quiet", disabled: fp.busy }) : null,
     status ? findings(status) : null,
     showRows ? el("ul", { "data-role": "form-plan-rows", class: "plan" }, status.rows.map((row) => planRow(app, fp, row, reported))) : null,
-    showRows ? button("Fill with plan", "fill-plan", () => app.actions.fillWithPlan(), { class: "primary", disabled: status.state !== "ready" || fp.busy || fp.filling || fill.busy }) : null,
+    showRows ? button("Fill with plan", "fill-plan", () => app.actions.fillWithPlan(), { class: "primary", disabled: taken || status.state !== "ready" || fp.busy || fp.filling || fill.busy }) : null,
     reportBlock(fp),
     fp.report && !fp.confirm && !active ? button("Plan the rest", "plan-rest", () => app.actions.askPlan({ rest: true }), { class: "quiet", disabled: planning || fp.filling || fill.busy }) : null);
 }

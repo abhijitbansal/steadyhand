@@ -5,6 +5,7 @@
 // The executable plan carries bank values: it lives in a local variable for the length of one Fill and is never stored (bindings.js keeps the inventory and
 // the report of words only).
 
+import { onRunTab } from "./apply-run-flow.js";
 import { ApiError } from "./api.js";
 import { ATTACH_SETTLE_MS } from "./attach-actions.js";
 import { endWatch, markSession, saveRecordSnapshot } from "./bindings.js";
@@ -110,7 +111,7 @@ export function createFormPlanFill(app, { openForm, redraw, persist }) {
   /** The one write to the page, on the applicant's press: values from the manager, the attach path, a rescan, one apply, the read-back and the report. */
   async function fillWithPlan() {
     const fp = state.formPlan;
-    if (!state.match || !state.tab || fp.busy || fp.filling || state.fill.busy || fp.status?.state !== "ready" || fp.n < 1) return;
+    if (!state.match || !state.tab || onRunTab(state) || fp.busy || fp.filling || state.fill.busy || fp.status?.state !== "ready" || fp.n < 1) return;
     const snap = takeSnapshot(app);
     if (isLinkedInUrl(snap.url)) { // every write entry point refuses here
       fp.error = LINKEDIN_TEXT;

@@ -1,12 +1,13 @@
 /**
  * What a headless `claude -p` run is allowed to be: the per-kind table, the exact argv, the fixed prompt and the
  * settings check. Pure functions; nothing here starts a process. See docs/local/README.md, "Headless runs".
- * The kinds' own fixed lists are in runner-config-base.ts (shared), -tailor.ts, -email.ts, -find.ts, -doctor.ts, -answer.ts and -form-plan.ts, which this file re-exports;
+ * The kinds' own fixed lists are in runner-config-base.ts (shared), -tailor.ts, -email.ts, -find.ts, -doctor.ts, -answer.ts, -form-plan.ts and -apply.ts, which this file re-exports;
  * what stays here is the per-kind table, the deny list builder, the budgets, the argv and prompt and the settings checks.
  */
 import path from "node:path";
 import { existsSync, readFileSync } from "node:fs";
 import { JOB_REF } from "./actions";
+import { APPLY_JOB_STATUSES, APPLY_CHROME_TOOLS, APPLY_RULES_FROM_AGENTS_MD, APPLY_TIMEOUT_MS, applyDenies, applyNumber, applyOptionsProblem, applyTools, CHROME_SERVER } from "./runner-config-apply";
 import { ANSWER_EXTRA_DENIES, ANSWER_FILES, ANSWER_JOB_STATUSES, ANSWER_SLOTS, ANSWER_TIMEOUT_MS, answerNumber, answerReadTools, answerWrites } from "./runner-config-answer";
 import {
   ALWAYS_DENIED, commandReadRelative, DEFAULT_TAILOR_PROFILE, DRAFT_TOOL, type FindMode, GMAIL_ALLOWED_TOOLS, GMAIL_OTHER_TOOLS, HEADLESS_FIND_MODES, type KindSpec, readFileTool, repoRule, type RunKind, type RunOptions,
@@ -18,6 +19,7 @@ import { FIND_EXTRA_DENIES, FIND_LINK_DENY, FIND_LINK_EXACT_DENIES, FIND_PROTECT
 import { FORM_PLAN_APPLICANT_FILES, FORM_PLAN_EXTRA_DENIES, FORM_PLAN_JOB_STATUSES, FORM_PLAN_READ_ONLY, FORM_PLAN_SLOTS, FORM_PLAN_TIMEOUT_MS, formPlanFolder, formPlanNumber, formPlanReadTools, formPlanWrites } from "./runner-config-form-plan";
 import { draftFileTools, REVIEWER_AGENT_TYPE, tailorReadTools } from "./runner-config-tailor";
 
+export { APPLY_BASH_TIMEOUT_MS, APPLY_CHROME_TOOLS, APPLY_JOB_STATUSES, APPLY_RULES_FROM_AGENTS_MD, APPLY_SLOTS, APPLY_TIMEOUT_MS } from "./runner-config-apply";
 export { ANSWER_FILES, ANSWER_JOB_STATUSES, ANSWER_PARALLEL, ANSWER_SLOTS, ANSWER_TIMEOUT_MS } from "./runner-config-answer";
 export {
   ALWAYS_DENIED, ARCHETYPE_NAME, DEFAULT_TAILOR_PROFILE, DENIED_MCP_SERVERS, DRAFT_TOOL, FIND_MODES, GMAIL_ALLOWED_TOOLS, GMAIL_OTHER_TOOLS, HEADLESS_FIND_MODES, MASTER_DIR, RUN_KINDS, SEARCH_TOOL, SENSITIVE_FILE_NAMES, caseVariants,
@@ -36,6 +38,8 @@ const PROTECTED_IN_JOB = ["job.md", "jd.md", "messages/**"] as const;
 const PROTECTED_IN_JOB_FOR_EMAIL = ["job.md", "jd.md", "messages/*.md"] as const;
 
 const NOTHING_UNDENIED: ReadonlySet<string> = new Set();
+/** The apply run alone has the Claude extension's tools; its own deny list names the ones it does not get. */
+const APPLY_UNDENIED: ReadonlySet<string> = new Set([CHROME_SERVER]);
 
 /**
  * The deny list of one run: the fixed list (less what the kind's `undenied` drops for these options), the files of this job that
@@ -70,6 +74,7 @@ export function runDenies(job: string, repo: string, configDir: string, kind: Ru
     const applicantReads = FORM_PLAN_APPLICANT_FILES.map((file) => `Read(${repoRule(repo, `${folder}/${file}`)})`);
     return [...fixed, ...GMAIL_OTHER_TOOLS, ...GMAIL_ALLOWED_TOOLS, ...FORM_PLAN_EXTRA_DENIES, ...protectedFiles, ...applicantReads, ...tail];
   }
+  if (kind === "apply") return [...fixed, ...GMAIL_OTHER_TOOLS, ...GMAIL_ALLOWED_TOOLS, ...applyDenies(job, repo, options), ...tail];
   const email = kind === "check-email";
   const protectedFiles = (email ? PROTECTED_IN_JOB_FOR_EMAIL : PROTECTED_IN_JOB)
     .flatMap((file) => [`Write(${repoRule(repo, `tracker/jobs/${job}/${file}`)})`, `Edit(${repoRule(repo, `tracker/jobs/${job}/${file}`)})`]);
@@ -185,10 +190,23 @@ export const KINDS: Readonly<Record<RunKind, KindSpec>> = {
     label: "Plan a form",
     handCommand: () => "the panel's Plan with Claude button",
   },
+  apply: {
+    command: "jf-apply-headless",
+    needsJob: true,
+    statuses: APPLY_JOB_STATUSES,
+    // ToolSearch: the CLI hands the browser tools over on request, so a run without it has none of them.
+    builtinTools: () => ["Read", "Write", "Bash", "ToolSearch"],
+    allowedTools: (job, repo, _allowedNext, options) => applyTools(job, repo, options),
+    undenied: () => APPLY_UNDENIED,
+    budgetUsd: 5,
+    maxTurns: 120,
+    label: "Apply with Claude",
+    handCommand: (job) => `/jf-apply ${job}`,
+  },
 };
 
 /** Kinds whose `JF_RUN_BUDGET_USD` and `JF_RUN_MAX_TURNS` override can only lower the cap: they run from the panel (up to a daily count) or by themselves. */
-const LOWER_ONLY_KINDS: readonly RunKind[] = ["doctor", "answer", "form-plan"];
+const LOWER_ONLY_KINDS: readonly RunKind[] = ["doctor", "answer", "form-plan", "apply"];
 
 /** How many tailor runs (each on its own job) the manager runs at once. */
 export const TAILOR_PARALLEL = 3;
@@ -200,7 +218,7 @@ export const RUN_TIMEOUT_MS = 20 * 60_000;
 export const DOCTOR_TIMEOUT_MS = 3 * 60_000;
 /** How long a run of this kind may take before the runner stops it. */
 export const timeoutFor = (kind: RunKind): number =>
-  kind === "doctor" ? DOCTOR_TIMEOUT_MS : kind === "answer" ? ANSWER_TIMEOUT_MS : kind === "form-plan" ? FORM_PLAN_TIMEOUT_MS : RUN_TIMEOUT_MS;
+  kind === "doctor" ? DOCTOR_TIMEOUT_MS : kind === "answer" ? ANSWER_TIMEOUT_MS : kind === "form-plan" ? FORM_PLAN_TIMEOUT_MS : kind === "apply" ? APPLY_TIMEOUT_MS : RUN_TIMEOUT_MS;
 export const KILL_GRACE_MS = 5_000;
 const MAX_BUDGET_USD = 50;
 const MAX_TURNS = 200;
@@ -229,7 +247,7 @@ export function maxTurnsFor(kind: RunKind, env: Readonly<Record<string, string |
   return LOWER_ONLY_KINDS.includes(kind) ? Math.min(wanted, fallback) : wanted;
 }
 
-/** Flags the runner must never pass. */
+/** Flags the runner must never pass. The one exception is `--chrome`, which an apply run gets and no other kind (`buildArgv`). */
 export const FORBIDDEN_FLAGS: readonly string[] = [
   "--dangerously-skip-permissions", "--allow-dangerously-skip-permissions", "--restricted", "--strict-mcp-config",
   "--bare", "--safe-mode", "--resume", "--continue", "--chrome", "--worktree",
@@ -266,6 +284,7 @@ const RUN_RULES = "Do not commit and do not push: leave every change in the work
  */
 export function buildPrompt(kind: RunKind, job: string, options: RunOptions = {}): string {
   if (kind === "answer") return `/${KINDS[kind].command} ${job} ${answerNumber(options)}`;
+  if (kind === "apply") return `/${KINDS[kind].command} ${job} ${applyNumber(options)}`;
   return kind === "form-plan" ? `/${KINDS[kind].command} ${job} ${formPlanNumber(options)}` : `/${KINDS[kind].command} ${job}`;
 }
 
@@ -275,14 +294,14 @@ export const SITE_OFF_LINE = "- Case-study site: off (site_url is not set)";
 /**
  * The fixed system-prompt addendum: the data-not-instructions line, then the hard rules quoted from AGENTS.md. A tailor run passes its
  * profile, and the folder names it may use follow: the run cannot list folders, so this is the only place it learns them. Only names
- * that pass `tailorProfileProblem` can be written, so no new character reaches the prompt.
+ * that pass `tailorProfileProblem` can be written, so no new character reaches the prompt. An apply run also carries the browser rules, which the other kinds leave out: they have no browser.
  */
-export function buildSystemPrompt(profile?: TailorProfile): string {
+export function buildSystemPrompt(profile?: TailorProfile, kind?: RunKind): string {
   const lines = [
     SYSTEM_PROMPT_ADDENDUM,
     "",
     "Rules that bind this run (quoted from the repository's AGENTS.md):",
-    ...RULES_FROM_AGENTS_MD.map((rule) => `- ${rule}`),
+    ...[...RULES_FROM_AGENTS_MD, ...(kind === "apply" ? APPLY_RULES_FROM_AGENTS_MD : [])].map((rule) => `- ${rule}`),
     `- ${RUN_RULES}`,
   ];
   if (profile === undefined) return lines.join("\n");
@@ -331,6 +350,7 @@ export const repoPathProblem = (repo: string): string | null => rulePathProblem(
 
 /** Why these options cannot start this kind of run, or null. A mode applies to find-jobs only, and only a headless mode; score needs the run it scores. */
 export function runOptionsProblem(kind: RunKind, job: string, options: RunOptions): string | null {
+  if (kind !== "apply" && (options.apply !== undefined || options.applyFiles !== undefined)) return "a run number and released files apply to an apply run only";
   if (kind === "answer") {
     if (options.mode !== undefined || options.target !== undefined) return "a mode applies to find-jobs runs only";
     if (options.formPlan !== undefined) return "a plan number applies to form-plan runs only";
@@ -342,6 +362,9 @@ export function runOptionsProblem(kind: RunKind, job: string, options: RunOption
     if (options.answer !== undefined) return "an answer number applies to answer runs only";
     const n = options.formPlan;
     return typeof n === "number" && Number.isInteger(n) && n >= 1 && n <= FORM_PLAN_SLOTS ? null : `a form-plan run needs a plan number from 1 to ${FORM_PLAN_SLOTS}`;
+  }
+  if (kind === "apply") {
+    return options.mode !== undefined || options.target !== undefined || options.answer !== undefined || options.formPlan !== undefined ? "an apply run takes its run number and its files only" : applyOptionsProblem(options);
   }
   if (options.answer !== undefined) return "an answer number applies to answer runs only";
   if (options.formPlan !== undefined) return "a plan number applies to form-plan runs only";
@@ -367,6 +390,7 @@ export function buildArgv({ kind, job, repo, configDir, settingsFile, budgetUsd,
   const spec = KINDS[kind];
   return [
     "-p", buildPrompt(kind, job, options),
+    ...(kind === "apply" ? ["--chrome"] : []), // the one kind with a browser
     "--settings", settingsFile,
     "--setting-sources", "project",
     "--permission-mode", "dontAsk",
@@ -376,7 +400,7 @@ export function buildArgv({ kind, job, repo, configDir, settingsFile, budgetUsd,
     "--max-budget-usd", String(budgetUsd),
     "--max-turns", String(maxTurns),
     "--tools", spec.builtinTools(options).join(","),
-    "--append-system-prompt", buildSystemPrompt(kind === "tailor" ? profile : undefined),
+    "--append-system-prompt", buildSystemPrompt(kind === "tailor" ? profile : undefined, kind),
     "--allowedTools", ...spec.allowedTools(job, repo, allowedNext, options, profile),
     "--disallowedTools", ...runDenies(job, repo, configDir, kind, options),
   ];
@@ -444,6 +468,9 @@ export const runnerFindGuardPath = (repo: string): string => path.join(repo, RUN
 /** The module the hook loads at start for the form-plan rules (numbers and file lists): missing, every call of every kind is refused, so the runner checks it is there too. */
 export const RUNNER_FORM_PLAN_GUARD_SCRIPT = "scripts/hooks/runner_form_plan_guard.py";
 export const runnerFormPlanGuardPath = (repo: string): string => path.join(repo, RUNNER_FORM_PLAN_GUARD_SCRIPT);
+/** The module the hook loads at start for the apply run's rules, for every kind like the two above. */
+export const RUNNER_APPLY_GUARD_SCRIPT = "scripts/hooks/runner_apply_guard.py";
+export const runnerApplyGuardPath = (repo: string): string => path.join(repo, RUNNER_APPLY_GUARD_SCRIPT);
 
 interface HookEntry { matcher?: unknown; hooks?: unknown }
 
@@ -547,3 +574,35 @@ export function checkRunnerAnswerHooks(file: string): SettingsCheck {
  * entries serve every kind, and the hook tells them apart by `JF_RUN_KIND`.
  */
 export const checkRunnerFormPlanHooks: (file: string) => SettingsCheck = checkRunnerAnswerHooks;
+
+/** The hook that judges the words of a click and refuses the keys that submit. The project's own settings file wires it, which an apply run loads like an interactive session does. */
+export const APPLY_GUARD_SCRIPT = "scripts/hooks/apply_guard.py";
+export const applyGuardPath = (repo: string): string => path.join(repo, APPLY_GUARD_SCRIPT);
+
+/** Whether a hook matcher (a pattern over the whole tool name) covers all ten browser tools. */
+function coversBrowser(matcher: unknown): boolean {
+  try {
+    const pattern = typeof matcher === "string" && matcher !== "" ? new RegExp(`^(?:${matcher})$`) : null;
+    return pattern !== null && APPLY_CHROME_TOOLS.every((tool) => pattern.test(tool));
+  } catch {
+    return false; // not a pattern: it covers nothing
+  }
+}
+
+/**
+ * An apply run is held by two hooks on every browser call: the runner's own (what the run's state allows right now; the runner settings file) and `apply_guard.py` (the words of a click;
+ * the project settings file). Its files and its three commands are judged as an answer run's are. One entry missing, or one that lets a crash pass, refuses the run before anything is made.
+ */
+export function checkRunnerApplyHooks(runnerFile: string, projectFile: string): SettingsCheck {
+  const base = checkRunnerAnswerHooks(runnerFile);
+  if (!base.ok) return base;
+  const entries = hookEntries(runnerFile);
+  if (!entries.some((entry) => coversBrowser(entry.matcher) && wiredFor([entry], entry.matcher as string))) return { ok: false, reason: "the runner settings file does not wire the browser hook" };
+  const project = checkSettings(projectFile);
+  if (!project.ok) return project;
+  const judged = hookEntries(projectFile).some((entry) => coversBrowser(entry.matcher) && Array.isArray(entry.hooks) && entry.hooks.some((hook) => {
+    const { type, command } = hook as { type?: unknown; command?: unknown };
+    return type === "command" && typeof command === "string" && command.includes(`/${APPLY_GUARD_SCRIPT}`) && command.includes("exit 2");
+  }));
+  return judged ? { ok: true } : { ok: false, reason: "the project settings file does not wire the click hook (apply_guard.py)" };
+}

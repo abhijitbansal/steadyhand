@@ -1,3 +1,5 @@
+import type { LocalJob } from "./types";
+
 /**
  * Which URL the Apply button opens for a job, and for which statuses the button shows. The extension re-derives the URL
  * itself (extension/src/apply-url.js) and never trusts one from the page; both run tests/fixtures/apply-url/cases.json.
@@ -68,6 +70,22 @@ export function formUrl(url: string): string {
   return parsed.href;
 }
 
+/**
+ * The addresses an apply run may open: the application form and, on Workday, the entry page for filling by hand, which is made from it (the posting alone offers three ways in). A reason when
+ * there is none: a LinkedIn link, no link, or one that is not https.
+ */
+export function applyAddresses(job: { apply_url?: unknown; urls?: unknown }): { urls: string[] } | { reason: "linkedin" | "no-url" | "not-https" } {
+  const found = applicationUrl(job);
+  if ("reason" in found) return { reason: found.reason === "linkedin-only" ? "linkedin" : "no-url" };
+  const form = new URL(found.url);
+  if (isLinkedIn(form.hostname)) return { reason: "linkedin" };
+  if (form.protocol !== "https:") return { reason: "not-https" };
+  form.hash = "";
+  const urls = [form.href];
+  if (/(?:^|\.)myworkdayjobs\.com$/i.test(form.hostname)) urls.push(`${form.origin}${form.pathname.replace(/\/apply(?:\/[A-Za-z]*)?\/?$/, "").replace(/\/$/, "")}/apply/applyManually`);
+  return { urls: [...new Set(urls)] };
+}
+
 export function applicationUrl(job: { apply_url?: unknown; urls?: unknown }): ApplicationUrl {
   const explicit = clean(job.apply_url);
   if (explicit) return { url: explicit.href };
@@ -75,4 +93,13 @@ export function applicationUrl(job: { apply_url?: unknown; urls?: unknown }): Ap
   const open = postings.find((parsed) => !isLinkedIn(parsed.hostname));
   if (open) return { url: formUrl(open.href) };
   return { reason: postings.length > 0 ? "linkedin-only" : "no-url" };
+}
+
+/** Why Apply with Claude is off for this job, or null. The manager checks more when it starts (the case-study link, the files themselves), and the panel shows its sentence. */
+export function runBlocked(job: Pick<LocalJob, "status" | "record_missing_no_cover" | "apply_url" | "urls">): string | null {
+  if (job.status !== "tailored" || job.record_missing_no_cover.length > 0) return "Claude can apply once this job's documents are approved.";
+  const found = applicationUrl(job);
+  if ("reason" in found) return "Claude needs the company's own application link. Save it below first.";
+  const { protocol, hostname } = new URL(found.url);
+  return protocol === "https:" && !isLinkedIn(hostname) ? null : "Claude needs an https link to the company's own application form. Change the link below first.";
 }

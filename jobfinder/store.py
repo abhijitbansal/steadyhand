@@ -333,8 +333,9 @@ def set_status(
     changes = {**defaults, **_link_updates(current, updates or {}), "status": new_status, "history": history.append(current, logged)["history"]}
     path = _apply(root, job_dir.name, changes, today)
     if old == "tailored" and new_status != "tailored":
-        from . import formplan_user  # late import: it pulls in the form-plan checks, and imports this module
+        from . import applyrun, formplan_user  # late import: they pull in the form-plan checks, and import this module
 
+        applyrun.clear_after_write(root, job_dir.name)
         formplan_user.clear_after_write(root, job_dir.name)  # the form plan belongs to a tailored job; the status move was written, so the plan is spent
     return path
 

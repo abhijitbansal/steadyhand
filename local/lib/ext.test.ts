@@ -201,8 +201,18 @@ describe("extension API handlers", () => {
       for (const secret of ["SECRET MESSAGE BODY", "secret score reason", "SECRET FIELD VALUE", "$200k"]) expect(text).not.toContain(secret);
       const body = JSON.parse(text) as { jobs: Record<string, unknown>[] };
       expect(body.jobs).toHaveLength(4);
-      expect(Object.keys(body.jobs[0]).sort()).toEqual(["apply_url", "ats", "company", "id", "link_live", "link_live_reason", "materials", "record_missing", "record_missing_no_cover", "status", "title", "urls"]);
+      expect(Object.keys(body.jobs[0]).sort()).toEqual(["apply_url", "ats", "company", "contacts", "id", "link_live", "link_live_reason", "materials", "record_missing", "record_missing_no_cover", "status", "title", "urls"]);
       expect(body.jobs[1].record_missing).toEqual(LOCAL_DATA.jobs[1].record_missing);
+    });
+
+    it("jobs names the known people at a tailored job's company, and nothing else about them", async () => {
+      const person = (name: string, company: string | null) => ({ slug: "s", name, kind: "referrer", company, channel: "email", email: "person@example.test", linkedin_url: "https://www.linkedin.com/in/x", jobs: null, last_touch: null, next_action: "PRIVATE NEXT STEP", next_action_due: null });
+      const contacts = [person("Dana Reyes", "Acme, Inc."), person("Sam Ito", "Acmeology"), person("Lee Park", "Northwind"), person("No Company", null)];
+      runner({ "local-data": { code: 0, stdout: JSON.stringify({ ...LOCAL_DATA, contacts }), stderr: "" } });
+      const text = await (await handleJobs(ext("/api/ext/jobs"), cfg)).text();
+      const { jobs } = JSON.parse(text) as { jobs: { contacts: string[] }[] };
+      expect(jobs.map((j) => j.contacts)).toEqual([["Dana Reyes"], [], [], []]); // Northwind is not tailored: nobody asked to apply there
+      for (const secret of ["person@example.test", "linkedin.com/in", "PRIVATE NEXT STEP"]) expect(text).not.toContain(secret);
     });
 
     it("jobs carries the runner state read-only, with no trigger and no secret", async () => {

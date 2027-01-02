@@ -276,7 +276,12 @@
       {
         "name": "Apply",
         "does": "Opens the application link in a new tab. If the browser extension is paired and answers, it is asked to open the job so its panel can scan the form; you then check the scan and press Fill there. Without the extension, the link opens as a plain tab. When it picks a link from the posting links it skips LinkedIn addresses, and for Ashby and Lever postings it opens the form page. It is off when no usable link is on file, and a note says if the job has only a LinkedIn link.",
-        "never": "Never submits the application and never clicks anything on the company's page."
+        "never": "Never submits the application. It presses only a planned answer, never Submit or Next."
+      },
+      {
+        "name": "Apply with Claude",
+        "does": "Hands the job to the browser panel, where you press Start. Claude then fills the form while you watch and asks you there what it does not know. This page shows where it stands and has a Stop. It uses your Claude usage. It is off until the job's documents are approved, without the company's own https link, and while another application is being filled.",
+        "never": "Never submits the application, and never fills pay, terms or passwords."
       },
       {
         "name": "Confirm / Change (suggested link)",
@@ -417,7 +422,7 @@
       {
         "name": "Pair the extension",
         "does": "Sends the address and token to the extension and nothing else. The extension's panel then asks you, and checks the token against this manager, before it saves anything. It works when this page is open in Chrome at the manager's own address with the extension installed; otherwise paste the values by hand.",
-        "never": "Never saves anything until you confirm in the panel. The extension never sends the token back, never submits an application and never clicks anything on a company's page."
+        "never": "Never saves anything until you confirm in the panel. The extension never sends the token back, never submits an application and presses only a planned answer, never Submit or Next."
       },
       {
         "name": "Show / Hide and Copy",

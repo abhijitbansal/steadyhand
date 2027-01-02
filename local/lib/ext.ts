@@ -12,6 +12,7 @@ import { SITE_OFF_LIVE, checkLinkLive } from "./link-live";
 import { runRecord } from "./record-run";
 import { activeFindMode, cachedAvailability, extensionRunStatus, withWriteGate } from "./runner";
 import { SECURITY_HEADERS } from "./security-headers";
+import type { LocalContact } from "./types";
 import { isUploadName, looksLikeUploadName, uploadFileProblem, uploadRefusal, type FileProblem } from "./upload-gate";
 
 const API_VERSION = 1;
@@ -84,9 +85,16 @@ export const handlePing = (req: Request, cfg: LocalConfig) => serve(req, cfg, as
 /** The extension knows no queue: a queued run reads as `running` in every answer it gets (this `run` object and `extStatus` in ext-run.ts). */
 export const extRunState = (state: string): string => (state === "queued" ? "running" : state);
 
+/** The names of the contacts saved for a company (whole words, as `jf` matches them): the panel shows them before an Apply run starts. Names only. */
+function namesAt(company: string, contacts: LocalContact[]): string[] {
+  const words = company.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const wanted = new RegExp(`(?<![a-z0-9])${words}(?![a-z0-9])`);
+  return words === "" ? [] : contacts.filter((c) => wanted.test((c.company ?? "").toLowerCase())).map((c) => c.name);
+}
+
 export const handleJobs = (req: Request, cfg: LocalConfig) =>
   serve(req, cfg, async () => {
-    const { jobs, site_url: siteUrl, site_on: siteOnField } = await getData();
+    const { jobs, contacts, site_url: siteUrl, site_on: siteOnField } = await getData();
     const siteOn = siteOnField !== false; // site off: a leftover token is no link to check, and the panel hides the link state
     const live = await Promise.all(jobs.map((j) => (siteOn && j.status === "tailored" && j.link_token ? checkLinkLive({ siteUrl: siteUrl ?? null, token: j.link_token }) : null)));
     const [avail, run] = [await cachedAvailability("tailor", cfg), extensionRunStatus()];
@@ -96,6 +104,7 @@ export const handleJobs = (req: Request, cfg: LocalConfig) =>
         id: j.id, company: j.company, title: j.title, status: j.status, apply_url: j.apply_url, ats: j.ats,
         urls: j.urls, materials: j.materials, record_missing: j.record_missing, record_missing_no_cover: j.record_missing_no_cover,
         link_live: live[i]?.live ?? null, link_live_reason: live[i]?.reason ?? null,
+        contacts: j.status === "tailored" ? namesAt(j.company, contacts) : [],
       })),
       run: { state: extRunState(run.state), kind: run.kind, job: run.job, mode: activeFindMode(run), via: run.via, available: avail.available, unavailable_reason: avail.reason },
     });

@@ -3,7 +3,7 @@ import path from "node:path";
 import { execFile } from "node:child_process";
 import { type LocalConfig } from "./config";
 import { BRANCH_FIRST, isUnsafeBranch } from "./git-status";
-import { checkLocalSettings, checkRunnerAnswerHooks, checkRunnerDoctorHooks, checkRunnerEmailHooks, checkRunnerFindHooks, checkRunnerFormPlanHooks, checkRunnerSettings, checkSettings, commandPath, FIND_CRITERIA_FILE, findNeedsCriteria, KINDS, repoPathProblem, type RunKind, runnerFindGuardPath, runnerFormPlanGuardPath, runnerHookPath, runnerSettingsPath, type RunOptions, settingsPath } from "./runner-config";
+import { applyGuardPath, checkLocalSettings, checkRunnerAnswerHooks, checkRunnerApplyHooks, checkRunnerDoctorHooks, checkRunnerEmailHooks, checkRunnerFindHooks, checkRunnerFormPlanHooks, checkRunnerSettings, checkSettings, commandPath, FIND_CRITERIA_FILE, findNeedsCriteria, KINDS, repoPathProblem, type RunKind, runnerFindGuardPath, runnerApplyGuardPath, runnerFormPlanGuardPath, runnerHookPath, runnerSettingsPath, type RunOptions, settingsPath } from "./runner-config";
 import { cleanAllEmailScratch } from "./runner-email";
 import { EARLIER_RUN, earlierRun } from "./runner-pidfile";
 import { insideTempDir, isExecutable, realpathOrNull } from "./runner-process";
@@ -96,16 +96,20 @@ export async function availability(kind: RunKind, cfg: LocalConfig, job?: string
   // A doctor run needs the Read hook, which holds its one file call to its command file.
   // A check-email run needs the Write and Edit hooks, which hold its writes to its thirteen scratch files.
   // An answer run needs the Read, Write and Edit hooks, which hold it to its nine files and its two drafts; a form-plan run needs the same hooks, which hold it to its 31 files and its 21 outputs.
+  // An apply run needs those and both browser hooks, one in each settings file.
   const kindHooks = kind === "find-jobs" ? checkRunnerFindHooks(runnerSettingsPath(cfg.repo), options.mode) : kind === "doctor" ? checkRunnerDoctorHooks(runnerSettingsPath(cfg.repo))
     : kind === "check-email" ? checkRunnerEmailHooks(runnerSettingsPath(cfg.repo)) : kind === "answer" ? checkRunnerAnswerHooks(runnerSettingsPath(cfg.repo))
-      : kind === "form-plan" ? checkRunnerFormPlanHooks(runnerSettingsPath(cfg.repo)) : runnerSettings;
+      : kind === "form-plan" ? checkRunnerFormPlanHooks(runnerSettingsPath(cfg.repo))
+        : kind === "apply" ? checkRunnerApplyHooks(runnerSettingsPath(cfg.repo), settingsPath(cfg.repo)) : runnerSettings;
   if (!kindHooks.ok) return no(`Safety settings check failed: ${kindHooks.reason}.`, null);
   if (!isFile(runnerHookPath(cfg.repo))) return no("Safety settings check failed: the shell allow-list hook script (scripts/hooks/runner_bash_guard.py) is missing.", null);
   if (!isFile(runnerFindGuardPath(cfg.repo))) return no("Safety settings check failed: the find-jobs rules the shell allow-list hook loads (scripts/hooks/runner_find_guard.py) are missing.", null);
   if (!isFile(runnerFormPlanGuardPath(cfg.repo))) return no("Safety settings check failed: the form-plan rules the shell allow-list hook loads (scripts/hooks/runner_form_plan_guard.py) are missing.", null);
+  if (!isFile(runnerApplyGuardPath(cfg.repo))) return no("Safety settings check failed: the apply run's rules the shell allow-list hook loads (scripts/hooks/runner_apply_guard.py) are missing.", null);
   if (!isFile(path.join(cfg.repo, "jobfinder", "employer.py"))) return no("Safety settings check failed: the current-employer rule the shell allow-list hook loads (jobfinder/employer.py) is missing.", null);
   if (!isFile(path.join(cfg.repo, "jobfinder", "platforms.py"))) return no("Safety settings check failed: the host lists the shell allow-list hook loads (jobfinder/platforms.py) are missing.", null);
   if (!isFile(path.join(cfg.repo, "jobfinder", "archetypes.py"))) return no("Safety settings check failed: the archetype rule the shell allow-list hook loads (jobfinder/archetypes.py) is missing.", null);
+  if (kind === "apply" && !isFile(applyGuardPath(cfg.repo))) return no("Safety settings check failed: the click hook (scripts/hooks/apply_guard.py) is missing.", null);
   const local = checkLocalSettings(cfg.repo);
   if (!local.ok) return no(`Safety settings check failed: ${local.reason}.`, null);
   const repoReal = workspaceRepoReal(cfg);

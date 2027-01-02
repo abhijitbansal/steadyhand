@@ -43,6 +43,11 @@ if (process.env.JF_RUN_FORM_PLAN) {
   fs.mkdirSync(path.join(dir, "form-plans"), { recursive: true });
   fs.writeFileSync(path.join(dir, "form-plans", process.env.JF_RUN_JOB + "-" + process.env.JF_RUN_FORM_PLAN + ".json"), JSON.stringify({ argv: process.argv.slice(2), env: process.env, pid: process.pid }));
 }
+if (process.env.JF_RUN_APPLY) {
+  // One record per apply run, the same way.
+  fs.mkdirSync(path.join(dir, "applies"), { recursive: true });
+  fs.writeFileSync(path.join(dir, "applies", process.env.JF_RUN_JOB + "-" + process.env.JF_RUN_APPLY + ".json"), JSON.stringify({ argv: process.argv.slice(2), env: process.env, pid: process.pid }));
+}
 fs.writeFileSync(path.join(dir, "argv.json"), JSON.stringify(process.argv.slice(2))); // last: "started" means everything is written
 if (cfg.grandchild) {
   // A process that outlives its parent unless the whole group is signalled (stands in for uv, Chrome, an MCP server).
@@ -99,6 +104,8 @@ export function rig(): Rig {
   copyFileSync(path.join(REPO_ROOT, "scripts", "hooks", "runner_bash_guard.py"), path.join(repo, "scripts", "hooks", "runner_bash_guard.py"));
   copyFileSync(path.join(REPO_ROOT, "scripts", "hooks", "runner_find_guard.py"), path.join(repo, "scripts", "hooks", "runner_find_guard.py")); // the hook loads the find-jobs rules from beside itself
   copyFileSync(path.join(REPO_ROOT, "scripts", "hooks", "runner_form_plan_guard.py"), path.join(repo, "scripts", "hooks", "runner_form_plan_guard.py")); // and the form-plan rules
+  copyFileSync(path.join(REPO_ROOT, "scripts", "hooks", "runner_apply_guard.py"), path.join(repo, "scripts", "hooks", "runner_apply_guard.py")); // and the apply run's
+  copyFileSync(path.join(REPO_ROOT, "scripts", "hooks", "apply_guard.py"), path.join(repo, "scripts", "hooks", "apply_guard.py")); // the project settings wire it for every browser call
   mkdirSync(path.join(repo, "jobfinder"), { recursive: true });
   copyFileSync(path.join(REPO_ROOT, "jobfinder", "employer.py"), path.join(repo, "jobfinder", "employer.py")); // the hook loads the one current-employer predicate from here
   copyFileSync(path.join(REPO_ROOT, "jobfinder", "archetypes.py"), path.join(repo, "jobfinder", "archetypes.py")); // and the archetype rule
@@ -212,6 +219,43 @@ export function formPlanJf(options: { jobs?: readonly string[]; statusOf?: (job:
     return options.other ? options.other(args, opts) : { code: 0, stdout: "", stderr: "" };
   };
   return { runner, requests, statuses };
+}
+
+/** What the fake `claude` saw of one apply run, and whether it has started. */
+export const applyRecord = (r: Rig, job: string, n: number): { argv: string[]; env: Record<string, string>; pid: number } => JSON.parse(r.read(path.join("applies", `${job}-${n}.json`)));
+export const applyStarted = (r: Rig, job: string, n: number): boolean => existsSync(path.join(r.dir, "applies", `${job}-${n}.json`));
+
+/** The state file of an apply run as `jf apply-run new` writes it (jobfinder/applyrun.py), with `change` over it. */
+export function writeApplyState(r: Rig, job: string, n: number, change: Record<string, unknown> = {}): void {
+  const file = path.join(path.dirname(r.cfg.pairTokenFile), "runs", `apply-${job}-${n}.json`);
+  const before = existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as object) : { v: 1, job, n, state: "working", reason: null, page: 0, seen: "", asked: 0, tab: null, rev: 0, scan: "", pending: null };
+  writeFileSync(file, JSON.stringify({ ...before, ...change }), { mode: 0o600 });
+}
+
+export interface ApplyJf { runner: JfRunner; calls: { args: string[]; stdin: string | undefined; via: string | undefined }[] }
+
+/** A `jf` for the apply tests: `apply-run new` mints the next number and writes the state file, `set-state` changes it, `clear` removes it; `local-data` lists the jobs. The real `jf` is never run. */
+export function applyJf(r: Rig, options: { jobs?: readonly string[]; statusOf?: (job: string) => string; other?: JfRunner; refuse?: string } = {}): ApplyJf {
+  const minted = new Map<string, number>();
+  const calls: ApplyJf["calls"] = [];
+  const runner: JfRunner = async (args, opts) => {
+    if (args[0] === "apply-run") calls.push({ args: [...args], stdin: opts?.stdin, via: opts?.via });
+    const [, sub, job, n, word] = args;
+    if (args[0] === "apply-run" && sub === "new") {
+      if (options.refuse !== undefined) return { code: 2, stdout: "", stderr: `error: ${options.refuse}\n` };
+      const next = (minted.get(job) ?? 0) + 1;
+      minted.set(job, next);
+      writeApplyState(r, job, next);
+      return { code: 0, stdout: `${next}\n`, stderr: "" };
+    }
+    if (args[0] === "apply-run" && sub === "set-state") {
+      writeApplyState(r, job, Number(n), { state: word, ...(args.includes("--tab") ? { tab: Number(args[args.indexOf("--tab") + 1]) } : {}) });
+      return { code: 0, stdout: "", stderr: "" };
+    }
+    if (args[0] === "local-data") return { code: 0, stdout: localDataJobs((options.jobs ?? [JOB]).map((id) => ({ id, status: options.statusOf?.(id) ?? "tailored" }))), stderr: "" };
+    return options.other ? options.other(args, opts) : { code: 0, stdout: "", stderr: "" };
+  };
+  return { runner, calls };
 }
 
 /** Waits until no run is running (with several runs at once, the status of one is not the answer). */

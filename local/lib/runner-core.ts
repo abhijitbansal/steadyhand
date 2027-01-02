@@ -19,9 +19,9 @@ import { answerRequest, checkAfterRun, COULD_NOT_START, documentsBeingDrafted, D
 import { PID_FILE, recordChild, reservePidFile, runCleanups, signalGroup, terminate, unlistRun } from "./runner-pidfile";
 import { ensurePosting, needsPosting } from "./runner-posting";
 import { ensurePursuing } from "./runner-pursuing";
-import { draftFiles, linkJobOf, openLog, parseResultEvent, RESULT_LINE, resultMarker, runEnv, saveDoctorResult, STDERR_TAIL_BYTES, tailOf, withoutDenialInputs } from "./runner-run-io";
+import { applySaid, draftFiles, linkJobOf, openLog, parseResultEvent, RESULT_LINE, resultMarker, runEnv, saveDoctorResult, STDERR_TAIL_BYTES, tailOf, withoutDenialInputs } from "./runner-run-io";
 import { cancelledStatus, chainOrigin, emailSeeds, entryDropped, failEntry, nextEntry, onlySharedRuns, queueBlock, startRefusal, tailorRefusal, takePanelSlot } from "./runner-start-rules";
-import { type ActiveRun, type ErrorWord, forgetAvailability, IDLE, isLaneKind, type LaneEntry, type LaneKind, laneNumber, LANES, MAX_QUEUE, newRunId, type Outcome, type QueueEntry, recordFinished, type RunChain, runsDir, runsOf, type RunState, type RunStatus, type RunVia, type StartHooks, type StartResult, state } from "./runner-state";
+import { type ActiveRun, type ErrorWord, forgetAvailability, IDLE, isLaneKind, isSideKind, type LaneEntry, type LaneKind, laneNumber, LANES, MAX_QUEUE, newRunId, type Outcome, type QueueEntry, recordFinished, type RunChain, runsDir, runsOf, type RunState, type RunStatus, type RunVia, type StartHooks, type StartResult, state } from "./runner-state";
 import { queuedStatus, TAIL_HIDDEN } from "./runner-status";
 
 /** How long a queue head held back only by a tracker write waits before it looks again (a write that ends drains the queue at once). */
@@ -44,7 +44,7 @@ function finish(run: ActiveRun, cfg: LocalConfig, started: string, code: number 
     : null;
   // A Check email run that moved a tailored job on: `jf set-status` cleared that job's plan folder, so a plan run of it must not go on billing into a folder that is gone.
   // `cancelFormPlanOfJob` lives in runner.ts, which imports this module, so it is loaded when needed. The stop is at the run's end, not at the move (the run's own `jf` calls are outside this code).
-  if (checkEmail?.status_change?.from === "tailored") void import("./runner").then((runner) => runner.cancelFormPlanOfJob(job), () => undefined);
+  if (checkEmail?.status_change?.from === "tailored") void import("./runner").then((runner) => { runner.cancelFormPlanOfJob(job); runner.stopApplyRunOfJob(job); }, () => undefined);
   // The counts of a find run are the candidate file's, read after the run's scratch files are gone (the file stays); the model's line gives a flag and cleaned notes.
   const find = kind === "find-jobs" && run.options.mode
     ? summariseFind({
@@ -59,13 +59,17 @@ function finish(run: ActiveRun, cfg: LocalConfig, started: string, code: number 
   else if (kind === "doctor" && ended) outcome = saveDoctorResult(cfg, doctorBlock) ? "ok" : "failed";
   else if (kind === "answer" && ended) outcome = resultMarker(result.text, "ANSWER_RESULT");
   else if (kind === "form-plan" && ended) outcome = resultMarker(result.text, "FORM_PLAN_RESULT");
+  else if (kind === "apply") {
+    run.said = applySaid(result);
+    outcome = ended && run.said === "finished" ? "ok" : "unknown";
+  }
   let next: RunState = code === 0 && !result.isError ? "done" : "failed";
   let error: ErrorWord = null;
   if (spawnFailed) error = "could-not-start";
   else if (timedOut) error = "timeout";
   else if (/budget/i.test(result.subtype)) error = "budget";
   else if (next === "failed" && !wasCancelled) error = "claude-error";
-  if (isLaneKind(kind) && next === "done" && outcome !== "ok") {
+  if (isSideKind(kind) && next === "done" && outcome !== "ok") {
     next = "failed"; // a run that says failed, or that says nothing the runner can read, has no draft or plan to trust (the files still decide what is shown)
     error = outcome === "failed" ? "reported-failure" : "no-result";
   }
@@ -88,6 +92,7 @@ function finish(run: ActiveRun, cfg: LocalConfig, started: string, code: number 
 
 /** The run is over: its final status is kept with the newest finished ones, and the run leaves the map that holds the runner busy. */
 function endRun(run: ActiveRun, status: RunStatus): void {
+  if (run.onEnd !== undefined) return run.onEnd(status); // an apply run: runner-apply.ts
   if (isLaneKind(run.kind)) {
     endLaneRun(run, status.state, status.error); // a lane keeps no status, no finished entry and runs no index
     return;
@@ -137,7 +142,7 @@ async function readyJob(job: string, found: { status: string; jd_empty?: boolean
 /** The child has closed. A find run's folder is closed first (jf runs, so this waits), still holding the runner; then the status is set. */
 async function settle(run: ActiveRun, cfg: LocalConfig, started: string, code: number | null, resultEvent: Record<string, unknown> | null, stderr: string, spawnFailed: boolean): Promise<void> {
   if (runsOf(run.kind).get(run.runId) !== run) return; // the runner was reset (tests) while this child was ending
-  if (isLaneKind(run.kind)) {
+  if (isSideKind(run.kind)) {
     finish(run, cfg, started, code, resultEvent, stderr, spawnFailed); // no folder to close, no chain, and the main queue is not its business
     return;
   }
@@ -252,7 +257,7 @@ function retryEnd(run: ActiveRun, cfg: LocalConfig, started: string, code: numbe
   }
 }
 
-function launch(run: ActiveRun, cfg: LocalConfig, bin: string): void {
+export function launch(run: ActiveRun, cfg: LocalConfig, bin: string): void {
   const { kind, job } = run;
   const started = new Date().toISOString();
   const argv = buildArgv({
@@ -290,6 +295,7 @@ function launch(run: ActiveRun, cfg: LocalConfig, bin: string): void {
     // detached: the child gets its own process group (and session), so one signal reaches everything it started.
     // Server shutdown does not rely on the shared group any more: the signal handlers below kill this group.
     child = spawn(bin, argv, { cwd: cfg.repo, env: runEnv(cfg, run, counter) as NodeJS.ProcessEnv, stdio: ["ignore", "pipe", "pipe"], detached: true });
+    child.on("error", () => undefined); // a claude that cannot run has no pid, so the next line throws before `watch` listens: without a listener the event would end the server
     run.child = child;
     recordChild(child, run);
     watch(run, cfg, child, logFd, closeLog, started);
@@ -300,7 +306,7 @@ function launch(run: ActiveRun, cfg: LocalConfig, bin: string): void {
     runCleanups([() => unlistRun(run), () => removeCounterFile(counter?.file ?? null), closeLog]);
     throw error;
   }
-  if (isLaneKind(kind)) return; // a lane keeps no status entry: nothing but `answerRun` and `formPlanRun` show it
+  if (isSideKind(kind)) return; // a side run keeps no status entry: nothing but `answerRun`, `formPlanRun` and `applyRunStatus` show it
   state.statuses.set(run.runId, {
     ...IDLE, state: "running", kind, job, started_at: started, via: run.via, find_mode: run.options.mode ?? null, search: run.handoff, run_id: run.runId, entry_id: run.entryId, target: run.target, ...linkJobOf(run),
   });
@@ -333,7 +339,7 @@ function watch(run: ActiveRun, cfg: LocalConfig, child: ChildProcess, logFd: num
     else if (event !== undefined) steps = stepper.push(event, Math.floor((nowMs - startedMs) / 1000));
     run.lastEventAt = new Date(nowMs).toISOString();
     if (steps.length > 0) run.steps = appendSteps(run.steps, steps);
-    if (isLaneKind(run.kind)) return; // no status entry to refresh
+    if (isSideKind(run.kind)) return; // no status entry to refresh
     const current = state.statuses.get(run.runId);
     if (state.runs.get(run.runId) !== run || current?.state !== "running") return;
     state.statuses.set(run.runId, { ...current, steps: run.steps.steps, steps_dropped: run.steps.dropped, last_event_at: run.lastEventAt });
@@ -501,6 +507,7 @@ async function startHead(entry: QueueEntry): Promise<void> {
 async function startRunAs(cfg: LocalConfig, kindRaw: unknown, jobRaw: unknown, via: RunVia, startOptions: StartOptions, chain?: RunChain, hooks: StartHooks = {}): Promise<StartResult> {
   const kind = RUN_KINDS.find((k) => k === kindRaw);
   if (!kind) return { ok: false, code: 400, error: "kind is not an allowed value" };
+  if (kind === "apply") return { ok: false, code: 400, error: "an apply run is started by startApplyRun" };
   if (isLaneKind(kind)) return chain === undefined ? startLaneRun(kind, cfg, jobRaw, via, startOptions, hooks) : { ok: false, code: 400, error: `${kind === "answer" ? "an answer" : "a form-plan"} run is no follow-on` };
   const needsJob = KINDS[kind].needsJob;
   if (needsJob && (typeof jobRaw !== "string" || !JOB_REF.test(jobRaw))) return { ok: false, code: 400, error: "job is not a valid job reference" };

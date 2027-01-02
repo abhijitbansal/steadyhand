@@ -14,7 +14,7 @@ export const finished = (attach) => Boolean(attach?.done) && !attach.refusal;
  */
 export function primaryStep(app) {
   const { fill, record, match } = app.state;
-  if (watchShown(app)) return null;
+  if (watchShown(app) || app.state.applyRun.stage === "live") return null; // a live Apply run holds the primary action, as the banner does
   if (record.done || isRecorded(match?.job)) return null;
   if (match?.job?.status === "pursue") return "docs";
   return finished(fill.attach) || record.confirmed ? "record" : "fill";

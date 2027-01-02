@@ -3,11 +3,12 @@
 // chrome.storage.session (bindings.js); those hold ids and URLs only. The one thing in session storage that holds answer
 // values is the record snapshot Fill and attach leaves (bindings.js): it goes when the tab closes or leaves the page (under
 // a submission watch: leaves the site, or the watch runs out), and it never holds a pay or copy-only answer. The worker talks to nothing but the paired local manager, and only to answer
-// the Apply button's jf-open-job message (open-job.js) and hold the /pair page's pair message for the panel (pair-message.js).
+// the Apply buttons' jf-open-job and jf-apply-run messages (open-job.js) and hold the /pair page's pair message for the panel (pair-message.js).
 
 import { clearSession, getSessions, sweepExpired } from "./bindings.js";
+import { answerMode, isHoldMessage } from "./hold-control.js";
 import { bindingKey } from "./match.js";
-import { isOpenJobMessage, openJob } from "./open-job.js";
+import { askRun, isApplyRunMessage, isOpenJobMessage, openJob } from "./open-job.js";
 import { acceptPair, isPairMessage } from "./pair-message.js";
 import { purgeExpiredPending } from "./settings.js";
 import { getWatchers, judgeNavigation, setCandidate } from "./watch.js";
@@ -56,6 +57,14 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
   onNavigated(tabId, changeInfo ?? {}, tab).catch(swallow);
 });
 
+// hold.js asks at the start of every page of an Apply run whether to hold it (hold-control.js). Only a content script of this extension
+// gets an answer, and one that cannot be worked out is "hold".
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (!isHoldMessage(message) || sender?.id !== chrome.runtime.id || !sender.tab) return false;
+  answerMode(chrome, sender).then(sendResponse, () => sendResponse({ mode: "on", text: "" }));
+  return true; // the answer is asynchronous
+});
+
 // The local manager's Apply button and /pair page (externally_connectable allows pages on 127.0.0.1 only; openJob checks the
 // exact origin, acceptPair the exact /pair page). A pair message is only held as a pending pair for the panel to confirm.
 // Any other message shape gets no answer at all.
@@ -66,8 +75,9 @@ chrome.runtime.onMessageExternal.addListener((message, sender, sendResponse) => 
     swept.then(() => acceptPair(message, sender, { storage: chrome.storage.session })).then(sendResponse, () => sendResponse({ ok: false, reason: "failed" }));
     return true; // the answer is asynchronous
   }
-  if (!isOpenJobMessage(message)) return false;
-  openJob(message, sender, { chrome, fetch: (...args) => fetch(...args) })
+  const isRun = isApplyRunMessage(message);
+  if (!isRun && !isOpenJobMessage(message)) return false;
+  (isRun ? askRun(message, sender, { chrome, now: () => Date.now() }) : openJob(message, sender, { chrome, fetch: (...args) => fetch(...args) }))
     .then(sendResponse, () => sendResponse({ ok: false, reason: "failed" }));
   return true; // the answer is asynchronous
 });

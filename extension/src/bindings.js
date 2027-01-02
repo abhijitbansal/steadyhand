@@ -3,6 +3,8 @@
 //   tabSessions (chrome.storage.session): tabId -> { key, state }, set when a fill or record started on that tab
 //   autoScan    (chrome.storage.session): tabId -> true, set on a tab the local manager's Apply button opened; the panel
 //                                        scans it once (never fills) and the flag is then used up
+//   applyAsk    (chrome.storage.session): { job, tabId, windowId, at }, the one job "Apply with Claude" was pressed for on the
+//                                        manager's job page; the panel of that window takes it and shows its Start
 //   recordSnapshots (chrome.storage.session): tabId -> the record rows at the end of "Fill and attach" (see below)
 //   submitWatch (chrome.storage.session): tabId -> the submission watch of that tab (watch.js); ids and times only
 // The flags and picks hold ids and URLs only. The one exception is the record snapshot above: field labels and answer
@@ -13,7 +15,7 @@
 // No token is ever written here (the token and server URL are in settings.js).
 
 import { snapshotRows } from "./record.js";
-import { AUTO_SCAN, BINDINGS, FORM_PLANS, SESSIONS, SNAPSHOTS, WATCHERS, readMap, withStorageLock, without } from "./tab-storage.js";
+import { APPLY_ASK, AUTO_SCAN, BINDINGS, FORM_PLANS, SESSIONS, SNAPSHOTS, WATCHERS, readMap, withStorageLock, without } from "./tab-storage.js";
 import { getWatchers, isExpired } from "./watch.js";
 
 export const MAX_BINDINGS = 200;
@@ -64,6 +66,27 @@ export const takeAutoScan = (session, tabId) => withStorageLock(async () => {
   return true;
 });
 
+/** How long a start pressed on the job page waits for the panel to be opened. */
+export const APPLY_ASK_TTL_MS = 10 * 60_000;
+
+export const putApplyAsk = (session, { job, tabId, windowId, at }) => withStorageLock(() => session.set({ [APPLY_ASK]: { job, tabId, windowId, at } }));
+
+const isAskOf = (ask, windowId) => typeof ask.job === "string" && ask.windowId === windowId;
+
+export const hasApplyAsk = async (session, windowId) => isAskOf(await readMap(session, APPLY_ASK), windowId);
+
+/** The waiting start of this window, once: read and removed. An old one goes unused; another window's stays for its own panel. */
+export const takeApplyAsk = (session, windowId, now) => withStorageLock(async () => {
+  const ask = await readMap(session, APPLY_ASK);
+  const old = Object.keys(ask).length > 0 && !(now - ask.at >= 0 && now - ask.at <= APPLY_ASK_TTL_MS);
+  if (!old && !isAskOf(ask, windowId)) return null;
+  await session.remove(APPLY_ASK);
+  return old ? null : ask;
+});
+
+/** Calls `onChange()` when a start was pressed on the job page while the panel is open. */
+export const watchApplyAsk = (session, onChange) => session.onChanged?.addListener((changes) => { if (changes && APPLY_ASK in changes) onChange(); });
+
 const getSnapshots = (session) => readMap(session, SNAPSHOTS);
 
 /** The snapshot with its first `count` rows, and a note of how many (and which) rows did not fit when some did not. */
@@ -97,6 +120,8 @@ export function saveRecordSnapshot(session, tabId, snapshot) {
     ats: String(snapshot.ats ?? ""),
     filledLabels: (Array.isArray(snapshot.filledLabels) ? snapshot.filledLabels : []).filter((l) => typeof l === "string"),
     uploadedNames: (Array.isArray(snapshot.uploadedNames) ? snapshot.uploadedNames : []).filter((n) => typeof n === "string"),
+    // An Apply run filled this tab (apply-run-record.js): its rows carry their page, and `hidden` names the questions whose answer is never kept.
+    ...(snapshot.run ? { run: { hidden: (Array.isArray(snapshot.run.hidden) ? snapshot.run.hidden : []).filter((n) => typeof n === "string") } } : {}),
   };
   let count = Math.min(prepared.length, MAX_SNAPSHOT_ROWS);
   let kept = withRows(base, prepared, count);

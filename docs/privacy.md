@@ -44,7 +44,7 @@ Claude is the AI behind every skill and every headless run. You use it through C
 What reaches Claude is whatever the agent reads or writes in that session:
 
 - **Interactive skills** (`/jf-start`, `/jf-find-jobs`, `/jf-score`, `/jf-tailor`, `/jf-apply` and the rest): the files the agent opens (your fact sheet, resumes, the job's files, your answer bank for standing answers), the web pages and mail it reads, and what you type.
-- **Headless runs** (started by the manager or the Chrome panel): only the files in that run's list. A tailor run reads your fact sheet, your resumes and one job. A find run reads your comp-free search criteria and its own scratch files, never your fact sheet. Plan with Claude and Draft answer read one form or one question, your fact sheet and the job's posting. The exact lists are in `docs/local/README.md`.
+- **Headless runs** (started by the manager or the Chrome panel): only the files in that run's list. A tailor run reads your fact sheet, your resumes and one job. A find run reads your comp-free search criteria and its own scratch files, never your fact sheet. Plan with Claude and Draft answer read one form or one question, your fact sheet and the job's posting. Apply with Claude is the one run with a browser: it sees the application page in Chrome as it fills it, the saved answers that page asks for, what you answer in the panel, and the resume and cover letter it attaches. It reads neither your fact sheet nor your answer bank, and the panel keeps it away from a page that shows pay you typed (`docs/local/apply-run.md` lists the limits of that). The exact lists are in `docs/local/README.md`.
 - **Your salary figure and pay floors, not by default.** They live in a file no agent reads, and project settings deny the reads. The figure reaches Claude only if you set the comp entry's policy to `fill` and an apply session resolves a pay field. Leave it `always-ask` to keep it out. Text a headless run is given is masked: money becomes `[amount]`, and a request that holds your salary figure is withheld whole.
 
 Claude does not send anything on your behalf. It creates Gmail drafts and never sends.
@@ -67,7 +67,7 @@ The Gmail connector is optional. You add it to Claude Code yourself.
 
 ## What the Chrome extension sees
 
-It reads an application page only when you press a button on it (Scan, Fill and attach, Plan with Claude, Add this page as a job). It sends what it reads only to your own manager on `127.0.0.1`. From there, text goes to Claude only if you started a billed run (for example Plan with Claude), and then in the masked form described above.
+It reads an application page only when you press a button on it (Scan, Fill and attach, Plan with Claude, Add this page as a job), and, after you press Start under Apply with Claude, for as long as that run goes on. It sends what it reads only to your own manager on `127.0.0.1`. From there, text goes to Claude only if you started a billed run (for example Plan with Claude), and then in the masked form described above. Apply with Claude differs: Claude works on the page itself, so it sees what the page shows.
 
 ## What GitHub sees
 

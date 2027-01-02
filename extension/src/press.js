@@ -13,6 +13,8 @@
  * link; a submit, reset or image button, and a <button> with no type inside a form (that is a submit button); a checkbox; a button or option whose
  * text or aria-label says submit, apply, next, send or review; an answer that is a consent ("I agree"), whatever its question is called; anything with a role that is not an answer (checkbox, switch, link, tab); and anything inside
  * a <label> that names another control, because the browser presses that control too. That, the question and the option's words are checked again just before the click.
+ * pressConfirmed(doc, item, value) gives one legal answer the applicant confirmed in the panel: the item says `confirmed: true` and carries the
+ * exact wording they read, which must still be the page's. It is the one way a consent or a checkbox is ever pressed, and only for Yes.
  * readOptions(doc, field) opens a list, reads it and closes it; it has no way to press an option.
  * holdSubmit(doc) cancels any submit event while a fill or a reading of lists runs, in case the page answers a press by sending the form.
  */
@@ -57,14 +59,14 @@
    * again before the click, because the page has run since, and so is `still`: why the field or its option is no longer the planned one, or "".
    * "" when pressed (or when the page took the press already and removed or hid the element).
    */
-  function press(win, el, own, still) {
+  function press(win, el, own, still, confirmed) {
     state.presses += 1;
     ["pointerdown", "mousedown", "pointerup", "mouseup"].forEach(function (type) {
       var Ctor = type.indexOf("pointer") === 0 && win.PointerEvent ? win.PointerEvent : win.MouseEvent;
       el.dispatchEvent(new Ctor(type, { bubbles: true, cancelable: true, composed: true, button: 0 }));
     });
     if (!el.isConnected) return "";
-    var reason = unsafe(el, own) || still();
+    var reason = unsafe(el, own, confirmed) || still();
     if (!reason) el.click();
     return reason === UNUSABLE ? "" : reason;
   }
@@ -78,15 +80,20 @@
     return false;
   }
 
-  /** Why this element is never pressed, or "". */
-  function unsafe(el, own) {
+  function isCheckbox(el) {
+    return el.tagName === "INPUT" ? dom.attr(el, "type").trim().toLowerCase() === "checkbox" : dom.attr(el, "role").trim().toLowerCase() === "checkbox";
+  }
+
+  /** Why this element is never pressed, or "". `confirmed`: the applicant confirmed this field's answer, so the field's own checkbox may be. */
+  function unsafe(el, own, confirmed) {
+    var ownBox = confirmed === true && own.length === 1 && own[0] === el && isCheckbox(el);
     if (dom.unusableReason(el, null)) return UNUSABLE;
     if (el.closest("a,[role=link]")) return "it is inside a link";
-    if (!PRESSABLE_ROLES[dom.attr(el, "role").trim().toLowerCase()] || el.closest(NEVER_INSIDE)) return NOT_AN_OPTION;
+    if (!ownBox && (!PRESSABLE_ROLES[dom.attr(el, "role").trim().toLowerCase()] || el.closest(NEVER_INSIDE))) return NOT_AN_OPTION;
     if (pressesAnother(el, own)) return "pressing it would press another control too";
     if (el.tagName === "INPUT") {
       var type = (dom.attr(el, "type") || "text").trim().toLowerCase();
-      return type === "radio" || type === "text" || type === "search" ? "" : NOT_AN_OPTION;
+      return ownBox || type === "radio" || type === "text" || type === "search" ? "" : NOT_AN_OPTION;
     }
     var button = el.closest("button");
     if (button && button.type !== "button" && (button.form || button.hasAttribute("type"))) return COULD_SEND;
@@ -264,10 +271,13 @@
     var stopped = false;
     jf.running = true;
     try {
+      if (jf.hold) jf.hold.pass([control], LATE_MS + WAIT_MS); // an Apply run holds the page, and reading a list changes no answer
       var options = await openList(doc, field);
       texts = options.map(function (option) { return dom.clean(dom.textOf(option), 300).text; }).filter(Boolean);
+      if (jf.hold) jf.hold.pass([control].concat(listOf(doc, control) || []));
       await closeList(doc, control);
     } finally {
+      if (jf.hold) jf.hold.pass([]);
       jf.running = false;
       stopped = release();
     }
@@ -319,6 +329,82 @@
     });
   }
 
+  // ---- a legal answer the applicant confirmed ---------------------------------------------------------------
+
+  /** Why the question is not the one the applicant read and confirmed, or "". */
+  function confirmedProblem(doc, item) {
+    if (typeof item.question !== "string" || item.question === "") return "the whole question was not shown";
+    var target = jf.planTarget(doc, item);
+    return target.reason || (jf.fullQuestion(doc, item.id) === item.question ? "" : "the question changed since you confirmed it");
+  }
+
+  /** Presses one confirmed answer. The hold lets these elements through for a moment (hold.js). */
+  function pressThrough(doc, item, el, own, still) {
+    var reason = unsafe(el, own, true);
+    if (reason) return reason;
+    if (jf.hold) jf.hold.pass([el]);
+    return press(doc.defaultView, el, own, still, true);
+  }
+
+  /** The one answer with exactly these words, or null: never a near one, and never one of two that read the same. */
+  function exactAnswer(doc, answers, value) {
+    var same = answers.filter(function (el) { return dom.fold(wordsOf(doc, el)) === dom.fold(value); });
+    return same.length === 1 ? same[0] : null;
+  }
+
+  async function giveFromList(doc, item, value) {
+    var control = jf.planTarget(doc, item).els[0];
+    if (jf.hold) jf.hold.pass([control], LATE_MS + WAIT_MS);
+    var option = exactAnswer(doc, await openList(doc, item), value);
+    var reason = option ? pressThrough(doc, item, option, [control], function () { return targetFor(doc, item).reason; }) : NOT_AN_OPTION;
+    if (jf.hold) jf.hold.pass([control].concat(listOf(doc, control) || []));
+    await closeList(doc, control);
+    return reason;
+  }
+
+  function giveConfirmed(doc, item, value) {
+    var els = jf.planTarget(doc, item).els;
+    var still = function () { return confirmedProblem(doc, item); };
+    if (DROPDOWNS[item.widget]) return giveFromList(doc, item, value);
+    if (item.widget === "select") {
+      if (jf.hold) jf.hold.pass(els);
+      return jf.chooseConfirmed(doc.defaultView, els[0], value);
+    }
+    if (item.widget === "checkbox") return dom.fold(value) !== "yes" ? "a checkbox is only ticked for Yes" : isKept(doc, item, value) ? "" : pressThrough(doc, item, els[0], els, still);
+    if (item.widget !== "radio") return "this field is not a choice";
+    var option = exactAnswer(doc, answersOf(doc, item, els), value);
+    return option ? pressThrough(doc, item, option, els, still) : NOT_AN_OPTION;
+  }
+
+  function isKept(doc, item, value) {
+    return dom.fold(String(jf.readBack(doc, [item.id])[item.id])) === (item.widget === "checkbox" ? "true" : dom.fold(value));
+  }
+
+  /**
+   * Gives the one answer the applicant confirmed. `item`: { id, label, widget, action: "confirm", confirmed: true, question } with `question` the
+   * text fullQuestion gave when they read it. Resolves to "" when the page shows the answer afterwards, else why not.
+   */
+  async function pressConfirmed(doc, item, value) {
+    if (dom.isLinkedInPage(doc)) return "linkedin";
+    if (!item || item.action !== "confirm" || item.confirmed !== true) return "the answer was not confirmed";
+    if (typeof value !== "string" || dom.fold(value) === "") return "there is no answer to give";
+    if (jf.running) return "the page is being filled";
+    var reason = confirmedProblem(doc, item);
+    if (reason) return reason;
+    var release = holdSubmit(doc);
+    jf.running = true;
+    try {
+      reason = await giveConfirmed(doc, item, value);
+      if (!reason) await wait(doc.defaultView, HOLD_MS); // the page may draw it again, or send the form
+    } finally {
+      jf.running = false;
+      release();
+    }
+    if (reason) return reason;
+    if (jf.hold) jf.hold.keep(jf.planTarget(doc, item).els);
+    return isKept(doc, item, value) ? "" : "the page did not keep the answer";
+  }
+
   function wordsOf(doc, el) {
     return el.tagName === "INPUT" ? dom.radioLabel(el, dom.labelForMap(doc)) : dom.collapse(dom.textOf(el) || dom.attr(el, "aria-label"));
   }
@@ -351,6 +437,7 @@
   }
 
   jf.pressOption = pressOption;
+  jf.pressConfirmed = pressConfirmed;
   jf.openList = openList;
   jf.readOptions = readOptions;
   jf.listOptions = listOptions;

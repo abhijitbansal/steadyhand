@@ -125,7 +125,8 @@
     return el.selectedIndex === 0 && !chosen.defaultSelected ? null : chosen;
   }
 
-  function fillSelect(win, el, item, overwrite) {
+  /** `confirmed`: the applicant confirmed this answer for this wording (press.js pressConfirmed), so a consent among them may be chosen. */
+  function fillSelect(win, el, item, overwrite, confirmed) {
     if (el.tagName !== "SELECT" || el.multiple) return "not a single-choice select";
     var wanted = candidates(item).map(dom.fold);
     for (var w = 0; w < wanted.length; w++) {
@@ -134,7 +135,7 @@
         if (option.disabled || option.value === "" || dom.fold(option.textContent) !== wanted[w]) continue;
         var held = overwrite ? null : heldOption(el);
         if (held) return dom.fold(held.textContent) === wanted[w] ? "" : ALREADY_FILLED;
-        if (jf.givesConsent(option.textContent, Array.prototype.map.call(el.options, function (one) { return one.textContent; }))) return "that answer is a consent: give it yourself";
+        if (confirmed !== true && jf.givesConsent(option.textContent, Array.prototype.map.call(el.options, function (one) { return one.textContent; }))) return "that answer is a consent: give it yourself";
         el.selectedIndex = i;
         notify(win, el);
         return "";
@@ -230,7 +231,7 @@
     if (typeof item.label !== "string") return false;
     var wantedLabel = dom.clean(item.label).text;
     var entry = ctx.fields().filter(function (f) { return els.some(function (el) { return f.els.indexOf(el) !== -1; }); })[0];
-    if (!entry || entry.widget !== item.widget || entry.label !== wantedLabel) return false;
+    if (!entry || entry.widget !== item.widget || dom.clean(entry.label).text !== wantedLabel) return false;
     // every tagged element must belong to that field (a page-planted id on another radio is not ours); one that is no longer usable is simply not scanned
     return els.every(function (el) { return entry.els.indexOf(el) !== -1 || dom.unusableReason(el, ctx.cache) !== ""; });
   }
@@ -551,5 +552,6 @@
   root.__jf.drawnAnswer = drawnAnswer;
   root.__jf.rememberPick = rememberPick;
   root.__jf.keepPick = keepPick;
+  root.__jf.chooseConfirmed = function (win, el, value) { return fillSelect(win, el, { value: value }, true, true); };
   root.__jf.ownBlock = ownBlock;
 })(typeof globalThis !== "undefined" ? globalThis : this);

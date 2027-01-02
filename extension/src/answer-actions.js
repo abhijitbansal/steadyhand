@@ -13,7 +13,7 @@
 
 import { ApiError } from "./api.js";
 import { ANSWER_POLL_FAILURES, ANSWER_POLL_MS, MAX_QUESTION_CHARS, answerChars, canDraft, isFreeText } from "./answer-flow.js";
-import { LINKEDIN_TEXT, describeFailure } from "./fill-actions.js";
+import { LINKEDIN_TEXT, SUBMIT_STOPPED, describeFailure } from "./fill-actions.js";
 import { isLinkedInUrl } from "./match.js";
 import { getRecordSnapshot, saveRecordSnapshot } from "./bindings.js";
 import { fieldKeys, recordRows } from "./record-flow.js";
@@ -234,6 +234,7 @@ export function createAnswerActions(app, { pageFor }) {
       await page.ensure(); // the click's own permission request, if the page has not been granted yet
       await assertCurrent(app, snap, CHANGED, { live: true });
       const result = await page.apply([{ ...hit.item, action: "fill", value: text }], true);
+      if (result.submitStopped === true) entry.error = SUBMIT_STOPPED;
       if (Array.isArray(result.filled) && result.filled.includes(hit.item.id)) {
         // Generated and guarded only when the manager's last answer said `own: false` (Claude's text, judged by every rule) and the text put in is
         // exactly that answer's text. Anything else is the applicant's: recorded as user.

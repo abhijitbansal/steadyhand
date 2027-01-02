@@ -280,12 +280,12 @@ class _Checker:
             add("key-changed-after-release")
         options = target.get("options")
         scanned = isinstance(options, list) and bool(options)
-        if widget in OPTION_WIDGETS:  # a select or radio names the scanned option it means; with none scanned Fill cannot pick one, so the row is `copy`
+        if fillplan.picks_option(target):  # a select, radio or read dropdown names the scanned option it means; a select or radio with none scanned cannot be picked from, so the row is `copy`
             if not scanned or not isinstance(row.get("option"), str) or row["option"] not in options:
                 add("option-not-offered")
         elif "option" in row:
             add("option-not-offered")
-        if widget in COMBO_WIDGETS:
+        if widget in COMBO_WIDGETS and not fillplan.picks_option(target):
             if not _proposals_ok(row.get("proposals")):
                 add("bad-proposals")
         elif "proposals" in row:
@@ -384,11 +384,11 @@ def _hints(folder: Path) -> dict[str, dict]:
     return {item["id"]: item for item in data if isinstance(item, dict) and isinstance(item.get("id"), str)}
 
 
-def _conflict(row: dict, widget, hint: dict | None) -> dict | None:
+def _conflict(row: dict, field: dict, hint: dict | None) -> dict | None:
     """`{hint_key, hint_option?}` when `hint.json` had an exact `fill` for this field and the bank row chose another key or option."""
     if row.get("action") != "bank" or hint is None or hint.get("action") != "fill" or not isinstance(hint.get("key"), str):
         return None
-    option = hint.get("chosen_option") if widget in OPTION_WIDGETS and isinstance(hint.get("chosen_option"), str) else None
+    option = hint.get("chosen_option") if fillplan.picks_option(field) and isinstance(hint.get("chosen_option"), str) else None
     differs = row.get("key") != hint["key"] or (option is not None and isinstance(row.get("option"), str) and row["option"] != option)
     if not differs:
         return None
@@ -435,7 +435,7 @@ def plan_status(root: Path, job: str, n: int) -> dict:
     rows = []
     for item in result.rows:
         plain = _plain_row(item, checker.mask(), ("bad-question", item["id"]) in result.findings)
-        conflict = _conflict(item, result.fields.get(item["id"], {}).get("widget"), hints.get(item["id"]))
+        conflict = _conflict(item, result.fields.get(item["id"], {}), hints.get(item["id"]))
         rows.append({**plain, "conflict": conflict} if conflict else plain)
     grouped: dict[str, list[str]] = {}
     for rule, ident in result.findings:

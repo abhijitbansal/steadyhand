@@ -11,8 +11,9 @@ import { isRecorded } from "./record-flow.js";
 import { button, el } from "./ui.js";
 import { copyButton } from "./view-review.js";
 
-const CONFIRM_TEXT = "Claude reads this form with your job posting, your answer bank and your fact sheet, and plans every field. It uses your Claude usage and takes a minute or two. Nothing goes into the page until you press Fill with plan.";
+const CONFIRM_TEXT = "Claude reads this form with your job posting, your answer bank and your fact sheet, and plans every field. The panel opens each dropdown for a moment to read its options. It uses your Claude usage and takes a minute or two. Nothing goes into the page until you press Fill with plan.";
 const INTRO_TEXT = "Claude plans the whole form: your bank's exact answers, drafts for free-text questions, questions for you. Nothing goes into the page until you press Fill with plan, and nothing is submitted.";
+const REST_TEXT = "Only the fields that are still empty and not yours are planned. A draft you did not use, or an answer you did not save, is planned again.";
 const TAG = { bank: "Bank answer", copy: "Copy only", draft: "Draft", ask: "Your answer", attach: "Attach", yours: "Yours" };
 const OUTCOME_TAG = { filled: "Filled", "not-filled": "Not filled", pending: "Waiting", yours: "Yours to give" };
 
@@ -164,17 +165,28 @@ function summary(report) {
     `Filled ${count("filled")} · Not filled ${count("not-filled")} · Waiting for you ${count("pending")} · Yours to give ${count("yours")}`);
 }
 
+/** Required and still empty: first, because the form will not go without them. */
+function neededBlock(report) {
+  const needed = report.rows.filter((entry) => entry.needed === true);
+  if (needed.length === 0) return null;
+  return el("div", { "data-role": "form-plan-needed" },
+    el("p", { class: "error" }, "Required and still empty:"),
+    el("ul", {}, needed.map((entry) => el("li", {}, entry.label || "(no label)", entry.why ? `: ${entry.why}` : ""))));
+}
+
 /** The report of the last Fill with plan: what it says to the applicant first, then the counts. The rows carry their own outcome. */
 function reportBlock(fp) {
   if (!fp.report) return null;
   return el("div", { "data-role": "form-plan-report" },
     el("p", { "data-role": "form-plan-done", class: "notice" }, DONE_TEXT),
+    neededBlock(fp.report),
     summary(fp.report));
 }
 
 function confirmBlock(app, fp) {
   return el("div", { "data-role": "form-plan-confirm", role: "group", "aria-label": "Confirm Plan with Claude" },
     el("p", {}, CONFIRM_TEXT),
+    fp.rest ? el("p", { "data-role": "form-plan-rest" }, REST_TEXT) : null,
     el("div", { class: "row" },
       button("Yes, plan it", "confirm-plan", () => app.actions.startPlan(), { class: "primary", disabled: fp.busy }),
       button("Not now", "cancel-plan-ask", () => app.actions.cancelAsk(), { disabled: fp.busy })));
@@ -202,5 +214,6 @@ export function renderFormPlan(app) {
     status ? findings(status) : null,
     showRows ? el("ul", { "data-role": "form-plan-rows", class: "plan" }, status.rows.map((row) => planRow(app, fp, row, reported))) : null,
     showRows ? button("Fill with plan", "fill-plan", () => app.actions.fillWithPlan(), { class: "primary", disabled: status.state !== "ready" || fp.busy || fp.filling || fill.busy }) : null,
-    reportBlock(fp));
+    reportBlock(fp),
+    fp.report && !fp.confirm && !active ? button("Plan the rest", "plan-rest", () => app.actions.askPlan({ rest: true }), { class: "quiet", disabled: planning || fp.filling || fill.busy }) : null);
 }

@@ -8,7 +8,7 @@
 // optional permission for THAT origin only (scheme + host, never <all_urls>) and retries once. The local manager's own
 // hosts are never requested: a host permission there would make Chrome drop the Origin header the server checks.
 
-export const PAGE_FILES = ["src/dom.js", "src/labels.js", "src/fill.js", "src/combo.js", "src/attach.js"];
+export const PAGE_FILES = ["src/dom.js", "src/question.js", "src/labels.js", "src/fill.js", "src/press.js", "src/combo.js", "src/attach.js"];
 const PERMISSION_ERROR = /cannot access|must request permission|missing host permission|extension manifest must request/i;
 const LOOPBACK = /^(localhost|.*\.localhost|127(\.\d{1,3}){3}|\[?::1\]?)$/i;
 
@@ -142,6 +142,10 @@ export function createPage(api, tab, opts = {}) {
     /** items: [{ id, action }]. Outlines suggest/manual/copy fields; replaces any earlier outlines. */
     highlight: (items) => run((list) => globalThis.__jf.highlight(document, list), [items]),
     clearHighlights: () => run(() => globalThis.__jf.clearHighlights(document)),
+    /** What the dropdown of a scanned field offers: { options (or null), changed, submitStopped }. Opens its list and closes it again; it can press no option. */
+    readOptions: (field) => run((one) => globalThis.__jf.readOptions(document, one), [field]),
+    /** Holds submits for a moment after the last list was read; true when the page tried to send the form. */
+    settle: () => run(() => globalThis.__jf.settle(document)),
     readBack: (ids) => run((list) => globalThis.__jf.readBack(document, list), [ids]),
     /** { id: { accept, multiple, name, domId, aria, automationId, owner, hasFile, hiddenNoTwin } } for the ids that are file inputs. Attributes only. */
     fileInfo: (ids) => run((list) => globalThis.__jf.fileInfo(document, list), [ids]),

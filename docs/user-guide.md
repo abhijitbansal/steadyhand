@@ -332,7 +332,7 @@ Steps:
 4. The launcher also prints the extension pairing token (also stored in `<config>/jf-local/pair-token`, where `<config>` is `$JF_CONFIG_DIR`, else `$XDG_CONFIG_HOME`, else `~/.config`). Do not paste it into notes, chats or commits.
 5. If the checkout is on `main`, `master` or a detached HEAD, the launcher first runs a read-only `git fetch origin`, then switches to a new branch `jobs/<yyyy-mm-dd>-local`. It never commits, pushes or opens a PR. `--no-branch` skips this, but then the Commit page refuses until you are on a branch.
 6. Load the extension: open `chrome://extensions`, turn on Developer mode, press Load unpacked, choose the `extension/` folder. There is no build step. Chrome 123 or newer is required.
-7. On the extension's details page set Site access to "On click" or "On specific sites" (least privilege).
+7. Leave Site access on the extension's details page as it is. The extension asks for no site at install; the page lists the sites you allowed, one at a time, when the panel asked.
 8. Pair, either way:
    - One click: in Chrome open `http://127.0.0.1:<port>/pair` (not `localhost`), press Show if you want to see the token, then press **Pair the extension**. The panel asks "Pair with 127.0.0.1:<port>?". Press **Pair**. **Not now** drops it. The request lasts 10 minutes, and a second press within 5 seconds is refused.
    - Manual: open the panel, More, **Connection**. Enter Server (`http://127.0.0.1:4827`) and Token, press **Save and test**.
@@ -497,7 +497,7 @@ What the panel will and will not do:
 - Fills plain text, textarea, select and radio fields with exact `fill`-policy matches. Never overwrites a value already on the page (use **Overwrite** on a skipped row if you want that).
 - Never fills checkboxes, consents, comp, or `fill-if-preauthorised`, `never-fill` and `always-ask` answers. These are copy-only.
 - A fuzzy ("Suggested match") answer is never typed for you.
-- It never clicks anything on the page and never submits.
+- It presses only the answer it planned: a radio, a Yes / No button or a dropdown option. It never presses Submit, Next, a link or a checkbox.
 
 Forms in an iframe:
 
@@ -532,11 +532,12 @@ Notes:
 
 Forms word the same question many ways: a resume slot may say "CV" or nothing, a dropdown may offer "Yes, I am authorized" where your bank says "Yes". For those forms Claude can plan the whole page before anything is typed. Billed (a headless form-plan run, `/jf-form-plan-headless`: $1.50 and 20 turns). Panel only, for a `tailored` job, never on LinkedIn.
 
-1. In the panel, step 3, press **Plan with Claude**, then **Yes, plan it**. The panel reads the form (it writes nothing) and sends every field and file slot to the manager (up to 150 fields and 20 file slots). Press **Cancel plan** to stop it.
+1. In the panel, step 3, press **Plan with Claude**, then **Yes, plan it**. The panel reads the form, opens each dropdown once to read what it offers and closes it again (the form flickers for a few seconds; nothing is chosen), and sends every field and file slot to the manager (up to 150 fields and 20 file slots). It never opens a pay, consent or self-identification dropdown. Press **Cancel plan** to stop it.
 2. Wait. The plan shows row by row: what Claude would fill from your answer bank, what it would copy, what it drafts, what it asks you, what it attaches and what stays yours (every checkbox, consent, pay and sensitive question is always yours).
 3. Answer its questions and read its drafts. Approve each draft you want used; a draft you edit needs a fresh approval, and an edit is checked like a Draft answer (4.4a).
-4. Press **Fill with plan**. It attaches the files first, then types, picks and puts in the rows of the checked plan, and reports each row. It never clicks anything on the page, never ticks a checkbox and never submits.
-5. Review the page, submit it yourself, then record it (4.5).
+4. Press **Fill with plan**. It attaches the files first, then types, picks and puts in the rows of the checked plan, and reports each row. It presses only the planned answers, never ticks a checkbox and never submits. An answer the page dropped is tried once more by itself. Required fields that are still empty are listed first.
+5. New questions, or the next step of the form? Press **Plan the rest**, then **Yes, plan it**. It plans only the fields that are still empty and not yours. It is a new billed plan and counts against the same daily limit; it never starts by itself.
+6. Review the page, submit it yourself, then record it (4.5).
 
 Notes:
 
@@ -873,7 +874,8 @@ Every manager link in the panel (the matched job's name, **Open in manager** bes
 | **Fill and attach** | Attaches resume and cover letter, rescans, fills exact matches, stops. | Files attach only when the job is `tailored`, readiness is clear, and (when the site is on) the link is live; otherwise the rest still runs and the panel says why. Refused on LinkedIn. |
 | **Allow <host>** | Shown when the page embeds a large form frame from a host that is not a known application system ("This page embeds a form from <host>"). Asks Chrome for access to that one site, then scans again. | Never offered for a small frame, a LinkedIn frame or a non-`https` address; never asks for all sites. Known application systems are asked for by Fill and attach itself. |
 | **Plan with Claude** | Two-step: **Yes, plan it**. Starts a billed form-plan run (4.4b) that plans every field and file slot; shows the plan row by row. **Cancel plan** stops it, **Plan again** redoes a plan that failed its check. | Only for a `tailored` job whose upload gate is clear. Never on LinkedIn. A form of more than 150 fields or 20 file slots is refused. Counts against `JF_EXT_FORM_PLANS_PER_DAY`. A form with a label that holds a withheld value is refused whole. |
-| **Fill with plan** | Attaches the files the plan names, then types, picks and puts in the rows of the checked plan, and reports each row. Clicks nothing, ticks nothing, submits nothing. | Enabled only for a plan whose state is `ready` (questions answered, drafts approved). A field the page no longer has is skipped as stale and nothing is typed there. |
+| **Fill with plan** | Attaches the files the plan names, then types, picks and puts in the rows of the checked plan, and reports each row. Presses only the planned answers, ticks nothing, submits nothing. | Enabled only for a plan whose state is `ready` (questions answered, drafts approved). A field the page no longer has is skipped as stale and nothing is typed there. |
+| **Plan the rest** | Shown after Fill with plan. The same two steps as Plan with Claude, for the fields that are still empty and not yours: new questions, or the next step of a form. | Says so and starts nothing when no such field is left. Counts against `JF_EXT_FORM_PLANS_PER_DAY`. |
 | **Skip the cover letter (resume only)** | Attaches only the resume. | none |
 | **Scan page and plan** / **Rescan page** | Read-only scan of fields. Does not touch file inputs. | Works on LinkedIn (read-only). |
 | **Fill N exact match(es)** | Fills exact matches without attaching files. | Refused on LinkedIn. Not offered at zero matches. |
@@ -929,7 +931,7 @@ The job page **Apply** button asks the extension to open the application in a ne
 
 ### Never in the extension
 
-- No Submit, no clicks on the page, no checkboxes or consents, no comp answers.
+- No Submit, no presses on the page beyond the planned answer options, no checkboxes or consents, no comp answers.
 - Never starts Check email or the Doctor.
 - Never commits or pushes.
 - Talks only to the paired `http://127.0.0.1:<port>`.

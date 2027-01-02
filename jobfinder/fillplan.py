@@ -27,6 +27,19 @@ from . import bank, private_answers
 COMBO_WIDGETS = frozenset({"react-select", "typeahead"})
 FILLABLE_WIDGETS = frozenset({"text", "textarea", "select", "radio"}) | COMBO_WIDGETS
 OPTION_WIDGETS = frozenset({"select", "radio"})
+
+
+def picks_option(field: dict) -> bool:
+    """Whether an answer to this field is one of its own scanned options: a select or radio, or a dropdown whose list the panel opened and read."""
+    options = field.get("options")
+    return field.get("widget") in OPTION_WIDGETS or (field.get("widget") in COMBO_WIDGETS and isinstance(options, list) and bool(options))
+
+
+def choose(field: dict, entry: bank.Entry, ats: str | None) -> str | None:
+    """The scanned option a banked value means, or None. A dropdown takes exact texts only: the page presses what this names."""
+    return bank._choose_option(entry, ats, field.get("options") or [], nearest=field.get("widget") not in COMBO_WIDGETS)
+
+
 FIELD_KEYS = ("id", "label", "widget", "options")
 MAX_LABEL_CHARS = 1000
 EXIT_OK, EXIT_BAD_INPUT = 0, 2
@@ -84,6 +97,8 @@ def _plan_one(field: dict, ats: str | None, the_bank: bank.Bank) -> dict:
         return _item(field, "copy", key, reason=f"policy {result['policy']}: copy from the bank, never autofilled")
     if widget not in FILLABLE_WIDGETS:
         return _item(field, "copy", key, reason=f"widget {widget or '(none)'} is not autofilled: copy the answer")
+    if is_combo and needs_options:
+        result = {**result, "chosen_option": choose(field, entry, ats)}
     if needs_options and result["chosen_option"] is None:
         return _item(field, "copy", key, reason="no offered options to choose from: copy the answer")
     if is_combo:

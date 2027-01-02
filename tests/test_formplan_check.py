@@ -330,6 +330,26 @@ def test_rule_ask_not_allowed_on_a_dropdown_a_radio_or_a_type_ahead(root, capsys
     assert check(root, capsys)[0] == 0
 
 
+@pytest.mark.parametrize("widget", ["react-select", "typeahead"])
+def test_a_dropdown_whose_options_the_panel_read_is_judged_like_a_select(root, capsys, monkeypatch, widget):
+    make_request(root, monkeypatch, fields=[field("d1", "City", widget, options=["Springfield", "Boston"])], slots=[])
+    write_plan(root, [row("d1", "bank", key="home-city", option="Springfield")])
+    assert check(root, capsys)[0] == 0
+    write_plan(root, [row("d1", "bank", key="home-city", option="Shelbyville")])  # made up: the list does not offer it
+    only(root, capsys, ["option-not-offered: d1"])
+    write_plan(root, [row("d1", "bank", key="home-city", option="Springfield", proposals=["Springfield"])])
+    only(root, capsys, ["bad-proposals: d1"])
+
+
+@pytest.mark.parametrize("label", ["Please accept our SMS messages", "Gender", "I certify that my answers are true", "May we share your information with other organizations?"])
+@pytest.mark.parametrize("widget", ["radio", "react-select"])
+def test_a_consent_or_self_identification_question_with_options_is_yours(root, capsys, monkeypatch, label, widget):
+    """These questions reached a plan as "Yes" or a machine name while the panel could not read them; named, they stay the applicant's."""
+    make_request(root, monkeypatch, fields=[field("d1", label, widget, options=["Yes", "No"])], slots=[])
+    write_plan(root, [row("d1", "bank", key="work-auth", option="Yes")])
+    only(root, capsys, ["must-be-yours: d1"])
+
+
 def test_the_command_file_names_every_plan_rule_and_limits_ask_to_text(  # drift pin: the run reads these words, not the code
 ):
     from pathlib import Path

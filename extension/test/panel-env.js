@@ -90,6 +90,7 @@ export function makeEnv(options = {}) {
     shims.set(frame.frameId, installFileShim(dom.window, options.fileShim ?? {}));
     frameDocs.set(frame.frameId, { url: frame.url, dom });
   }
+  for (const { dom } of frameDocs.values()) dom.window.__jf = { holdMs: 50 }; // combo.js waits a second after the last press on a real page
   for (const iframe of page.window.document.querySelectorAll("iframe")) {
     const hit = Object.entries(options.frameSizes ?? {}).find(([part]) => (iframe.getAttribute("src") ?? "").includes(part));
     const [width, height] = hit ? hit[1] : [600, 800];

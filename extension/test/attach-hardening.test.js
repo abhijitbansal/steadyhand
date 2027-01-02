@@ -115,7 +115,7 @@ describe("a node swapped in while attaching is checked like the one that was sca
   it.each([
     ["a disabled replacement", (page) => fresh(page, { disabled: "" }), "disabled"],
     ["a replacement that does not accept the file", (page) => fresh(page, { accept: ".docx" }), "not-accepted"],
-    ["a replacement the page re-used for another question", (page) => fresh(page, { id: "other", name: "resume" }), "stale-field"],
+    ["a replacement the page re-used for another question", (page) => fresh(page, { id: "other", name: "resume", "aria-label": "Writing sample" }), "stale-field"],
     ["a replacement that already holds a different file", (page) => {
       const next = fresh(page);
       Object.defineProperty(next, "files", { value: [new page.win.File(["x"], "other.pdf")] });

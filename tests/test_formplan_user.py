@@ -320,6 +320,20 @@ def test_resolve_typeahead_with_only_the_banked_texts_is_a_bank_row(planned, mon
     assert by_id["f4"]["option_texts"] == [COMBO_VALUE, "Springfield"] and by_id["f4"]["source"] == "bank"
 
 
+def test_resolve_a_dropdown_whose_options_were_read_carries_that_one_option(root, monkeypatch, capsys):
+    make_request(root, monkeypatch, fields=[field("d1", "Where?", "react-select", options=["Springfield", "$90,000 office", "$95,000 office"])], slots=[])
+    shown = json.loads((folder(root) / "request.json").read_text(encoding="utf-8"))["fields"][0]["options"]
+    assert shown[1:] == ["[amount] office (option 1)", "[amount] office (option 2)"] or "90,000" not in json.dumps(shown)
+    capsys.readouterr()
+    write_plan(root, [row("d1", "bank", key="home-city", option=shown[2])])
+    item = rows_by_id(resolve(root, capsys)[1])["d1"]
+    assert item["chosen_option"] == "$95,000 office" and item["option_texts"] == ["$95,000 office"]  # the page's own text, and no other wording
+    assert item["source"] == "claude-option"
+    write_plan(root, [row("d1", "bank", key="home-city", option="Springfield")])
+    item = rows_by_id(resolve(root, capsys)[1])["d1"]
+    assert item["option_texts"] == ["Springfield"] and item["source"] == "bank"
+
+
 def conflict_rows():
     return change(clean_rows(), f3=row("f3", "bank", key="work-auth", option="No"))  # the exact hint was Yes
 

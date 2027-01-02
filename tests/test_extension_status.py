@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from jobfinder import cli, extension_status
+from jobfinder import cli, extension_cmd, extension_status
 
 REPO = Path(__file__).resolve().parent.parent
 EXT_ID = "jneidhmajmifnaibcpkpmnnkkdfknlmo"
@@ -350,3 +350,10 @@ def test_one_differing_file_reads_as_singular(monkeypatch, capsys, tmp_path):
     monkeypatch.setattr(extension_status, "code_status", lambda repo, fetch: {"state": "differs", "differing_files": 1, "fetched": False})
     _, out = run_status(monkeypatch, capsys, tmp_path, {EXT_ID: entry(REPO / "extension")})
     assert "in 1 file " in out
+
+
+def test_nothing_tells_the_person_to_set_site_access(monkeypatch, capsys, tmp_path):
+    """Chrome lists the sites the person allowed one by one, with no On click choice, so there is nothing to set."""
+    run_status(monkeypatch, capsys, tmp_path, {EXT_ID: entry(REPO / "extension", withholding_permissions=False)})
+    notes = extension_status._notes(read(tmp_path / "Chrome", REPO / "extension"), {"fetched": True})
+    assert notes and not [text for text in (*notes, *extension_cmd.STEPS) if "site access" in text.lower()]

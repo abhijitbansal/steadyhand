@@ -37,6 +37,7 @@ export function isFreeText(item, field, { onLinkedIn = false } = {}) {
   if (!item || !field || item.action !== "manual" || onLinkedIn) return false;
   const label = String(item.label || field.label || "");
   if (isPayLabel(label.toLowerCase()) || isSensitive(label) || isSensitive(String(field.label ?? ""))) return false;
+  if ([field.names, field.context].some((text) => isPayLabel(String(text ?? "").toLowerCase())) || isSensitive(String(field.names ?? ""))) return false; // "Amount" under "Expected salary"
   if (answerChars(field) === null) return false;
   if (field.widget === "textarea") return true;
   return field.widget === "text" && typeof field.label === "string" && field.label.length >= LONG_LABEL_CHARS;

@@ -127,14 +127,14 @@ function keptReport(report) {
   if (!report || !Array.isArray(report.rows)) return null;
   const rows = report.rows.slice(0, MAX_REPORT_ROWS).filter((row) => row && typeof row.id === "string").map((row) => ({
     id: text(row.id, 100), label: text(row.label, MAX_REPORT_TEXT), plan: text(row.plan, 20), source: row.source === null || row.source === undefined ? null : text(row.source, 20),
-    reason: text(row.reason, MAX_REPORT_TEXT), outcome: text(row.outcome, 20), why: text(row.why, MAX_REPORT_TEXT),
+    reason: text(row.reason, MAX_REPORT_TEXT), outcome: text(row.outcome, 20), why: text(row.why, MAX_REPORT_TEXT), needed: row.needed === true,
   }));
   return { rows };
 }
 
 /**
  * Plan with Claude, kept for the tab so the report survives a panel reopen: which plan ({ job, n }), the page it was made for, the inventory the
- * panel sent (id, label and widget of each field, the file inputs too: form-plan-rows.js compares the page with it) and the report of the last
+ * panel sent (id, label and widget of each field, the file inputs too: form-plan-rows.js compares the page with it), the labels of what the plans left to the applicant, and the report of the last
  * Fill with plan. Never the executable plan, which carries bank values, nor an answer or a draft: the manager keeps those and the panel asks again.
  * Session storage only; the newest MAX_FORM_PLANS tabs are kept. A tab that closes, or whose record is made, drops it (dropUpdate).
  */
@@ -144,6 +144,7 @@ export function saveFormPlan(session, tabId, entry) {
   const kept = {
     job: entry.job, n, url: text(entry.url, 2000),
     planned: (Array.isArray(entry.planned) ? entry.planned : []).slice(0, MAX_PLANNED_FIELDS).filter((f) => f && typeof f.id === "string").map((f) => ({ id: text(f.id, 100), label: text(f.label, 1000), widget: text(f.widget, 30) })),
+    left: (Array.isArray(entry.left) ? entry.left : []).slice(-MAX_PLANNED_FIELDS).filter((one) => one && typeof one.label === "string").map((one) => ({ label: text(one.label, 1000), widget: text(one.widget, 30), action: one.action === "copy" ? "copy" : "yours", key: typeof one.key === "string" ? text(one.key, 200) : null })),
     report: keptReport(entry.report),
   };
   return withStorageLock(async () => {

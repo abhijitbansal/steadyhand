@@ -27,6 +27,10 @@ export const SKIP_WORDS = Object.freeze({
   notKept: "the page did not keep the answer",
   unusable: "the field is hidden, disabled or read-only",
   tooLong: "the answer is longer than the field allows",
+  cannotTell: "it may already hold an answer that cannot be read: check it yourself",
+  running: "another fill was still running on this page: press Fill with plan again",
+  consent: "that answer is a consent: give it yourself",
+  unsafePress: "its answer could not be pressed safely: pick it yourself",
   other: "the field could not be filled",
   waitingAnswer: "waiting for your answer",
   waitingApproval: "waiting for you to use this answer",
@@ -112,6 +116,10 @@ function wordsFor(reason) {
   if (text === "linkedin") return SKIP_WORDS.linkedin;
   if (/^no (enabled radio )?option matches|^no option text/.test(text)) return SKIP_WORDS.noOption;
   if (text === "the dropdown did not keep the answer") return SKIP_WORDS.notKept;
+  if (/^it may already hold an answer/.test(text)) return SKIP_WORDS.cannotTell;
+  if (/^another fill is still running/.test(text)) return SKIP_WORDS.running;
+  if (/is a consent: give it yourself$/.test(text)) return SKIP_WORDS.consent;
+  if (/^pressing it /.test(text)) return SKIP_WORDS.unsafePress;
   if (/^field is /.test(text)) return SKIP_WORDS.unusable;
   if (text === "value is longer than the field allows") return SKIP_WORDS.tooLong;
   if (/never autofilled|^not a |^plan says radio|^action is /.test(text)) return SKIP_WORDS.refusedWidget;
@@ -135,6 +143,43 @@ function attachWords(reason) {
   return SKIP_WORDS.notAttached;
 }
 
+const isEmpty = (held) => (Array.isArray(held) ? held : [held]).every((value) => !hasText(value));
+
+// A question may gain a remark ("This field is required") after the plan that left it: it is still the applicant's.
+const REMARK = /^\s*(?:[*✱]|this (?:field|question)|required|please|is required|invalid|error|must)/i;
+const isSame = (one, field) => one.label === field.label || (one.label !== "" && field.label.startsWith(one.label) && REMARK.test(field.label.slice(one.label.length)));
+
+/**
+ * What the plans of this tab left to the applicant: `left` and the rows of one more plan, as { label, widget, action: "yours" | "copy", key }. Words
+ * and bank keys only. It outlives the plan it came from, so that Plan the rest neither plans such a field again nor lets a copy-only answer into the kept answers.
+ */
+export function leftToApplicant(left, planRows, plannedFields) {
+  const fields = new Map((Array.isArray(plannedFields) ? plannedFields : []).map((field) => [field.id, field]));
+  const added = (Array.isArray(planRows) ? planRows : []).filter((row) => row && (row.action === "yours" || row.action === "copy") && fields.has(row.id))
+    .map((row) => ({ label: fields.get(row.id).label, widget: fields.get(row.id).widget, action: row.action, key: typeof row.key === "string" ? row.key : null }));
+  return [...(Array.isArray(left) ? left : []).filter((one) => !added.some((other) => one.label === other.label && one.widget === other.widget)), ...added];
+}
+
+/** The copy-only fields among `left` as plan items for the page now: the record snapshot withholds what the applicant pastes there (record.js snapshotRows). */
+export function copyItems(left, fields) {
+  const copies = (Array.isArray(left) ? left : []).filter((one) => one.action === "copy");
+  return fields.flatMap((field) => {
+    const hit = copies.find((one) => isSame(one, field));
+    return hit ? [{ id: field.id, label: field.label, widget: field.widget, action: "copy", key: hit.key }] : [];
+  });
+}
+
+/**
+ * The fields Plan the rest sends: empty on the page now, and not left to the applicant by a plan of this tab (`left`). A field no plan knows (a new
+ * question, the next step of the form) is in. A file slot the last plan had (`plannedFields`) is out.
+ */
+export function restOf(fields, readBack, left, plannedFields) {
+  const found = resolvePlanned(fields, plannedFields);
+  const yours = new Set(fields.filter((field) => (Array.isArray(left) ? left : []).some((one) => isSame(one, field))).map((field) => field.id));
+  const hadSlot = new Set([...found.values()].filter((field) => field.widget === "file").map((field) => field.id));
+  return fields.filter((field) => !yours.has(field.id) && !hadSlot.has(field.id) && isEmpty(readBack?.[field.id]));
+}
+
 /** The page's own skip reasons by field id: applyPlan's list and combo.js's (the first one wins). */
 function skipMap(skipped, comboResults) {
   const map = new Map();
@@ -153,7 +198,8 @@ function attachedName(exec, held) {
 }
 
 /**
- * One report row per plan row, in plan order: { id, label, plan, source, reason, outcome, why }.
+ * One report row per plan row, in plan order: { id, label, plan, source, reason, outcome, why, needed }.
+ *   needed   the form marks the field required and it is still empty.
  *   plan     the plan's own action (bank, copy, draft, ask, attach, yours); reason is the plan's reason as Claude wrote it.
  *   source   where an executable row's answer came from (bank, claude-option, user, generated, file), else null.
  *   outcome  yours (the plan leaves it to the applicant), pending (a question with no answer yet, a draft not approved),
@@ -187,6 +233,7 @@ export function reportRows(planRows, execRows, fields, readBack, skipped, comboR
       reason: hasText(plan.reason) ? plan.reason : "",
       outcome,
       why,
+      needed: field?.required === true && outcome !== "filled" && isEmpty(held[field.id]), // the form will not go without it
     });
     if (!field) return done("not-filled", SKIP_WORDS.stale); // whatever the action: the row was made for another page
     if (plan.action === "yours" || plan.action === "copy") return done("yours");

@@ -11,8 +11,8 @@ This is the one narrow exception to "no bulk reader of bank values". The run's f
 - The key must be a non-comp `fill`-policy entry that holds a value, in the bank as readers see it (`bank.load_guarded`: the comp entry, an
   entry holding the comp figure in any spelling, and a missing private answers file are all handled there). A value that equals the comp
   figure is refused again here.
-- A select or radio with scanned options first gets `jf`'s own match (`bank._choose_option`, the one `fill-plan` uses): a hit is written as
-  `option` with no value. A react-select or typeahead lists its options only once opened, so it always gets the value.
+- A select, a radio or a dropdown with scanned options first gets `jf`'s own match (`fillplan.choose`, the one `fill-plan` uses): a hit is written as
+  `option` with no value. A react-select or typeahead whose options the panel could not read gets the value.
 - At most 30 rows, `value` and `option` rows together, are ever written under one plan number: an `option` row names the option that
   equals (or is nearest to) the bank value, so it gives the value away too.
 - Cumulative: `values.json` only grows. A field that has a row keeps its first key for good; a later call naming another key for it
@@ -28,7 +28,7 @@ import json
 import os
 from pathlib import Path
 
-from . import bank, localdata, store
+from . import bank, fillplan, localdata, store
 from .formplan import EXIT_OK, check_job_status, job_dir, must_be_yours, number, plan_dir, write_whole
 from .formplan_request import MAX_BODY_BYTES, REQUEST_FILE, _load_bank
 
@@ -111,9 +111,8 @@ def _no_options_to_pick(field: dict) -> bool:
 
 
 def _new_row(field: dict, key: str, entry: bank.Entry, ats: str | None) -> dict:
-    options = field.get("options")
-    if field.get("widget") in OPTION_WIDGETS:  # `_no_options_to_pick` fields never get here
-        chosen = bank._choose_option(entry, ats, options)  # the match `fill-plan` makes: ats_options, folded equality, then nearest unless fallback=ask
+    if fillplan.picks_option(field):  # `_no_options_to_pick` fields never get here
+        chosen = fillplan.choose(field, entry, ats)  # the match `fill-plan` makes: ats_options, folded equality, then (never for a dropdown) nearest unless fallback=ask
         if chosen is not None:
             return {"field_id": field["id"], "key": key, "option": chosen}
     return {"field_id": field["id"], "key": key, "value": entry.value}

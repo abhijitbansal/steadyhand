@@ -3,56 +3,43 @@
 // plan says through the same executors as Fill and attach. The panel decides nothing about the plan: the manager checks it, the page scripts refuse what they
 // refuse, and the report says what went in and why the rest did not.
 //
-//   askPlan        the first press: reads the form (no write) and shows the confirmation. Sends nothing.
-//   startPlan      the confirmation's own button: starts the plan. The server refuses it without confirm: true and caps the starts at its own daily limit.
+//   askPlan        the first press: reads the form (no write) and shows the confirmation. Sends nothing. With `rest` (Plan the rest, after a fill) only the
+//                  fields that are still empty and not the applicant's are planned; it is the same confirmation, route and daily limit, and never starts by itself.
+//   startPlan      the confirmation's own button: opens each dropdown once to read its options (form-plan-options.js; nothing is chosen), then starts the plan. The server refuses it without confirm: true and caps the starts at its own daily limit.
 //   cancelAsk      Not now.  cancelPlan  stops a waiting or running plan.
 //   setTyped / editDraft / cancelEdit   what the applicant is typing: kept in the panel, sent by nothing until a Save press (a text edit costs one answer check).
 //   saveAnswer, saveDraftEdit, useDraft, chooseOption, saveToBank   one stored change each, on a press.
-//   fillWithPlan   the one write to the page: values from the manager, the attach path first (then a wait and a rescan, as Fill and attach does), one apply
-//                  (plain fields and dropdowns) from the fresh scan, a read-back, the report.
+//   fillWithPlan   the one write to the page (form-plan-fill.js).
 //   formPlanSync   restores the plan for this tab after a reopen: the stored inventory and report, the answers and approvals from the manager.
 //
-// Nothing here clicks, submits or presses a key on the page, and nothing runs on a LinkedIn page. The executable plan carries bank values: it lives in a local
-// variable for the length of one Fill and is never stored (bindings.js keeps the inventory and the report of words only).
+// Nothing here writes to the page, and nothing runs on a LinkedIn page.
 
 import { ApiError } from "./api.js";
 import { ANSWER_POLL_FAILURES, ANSWER_POLL_MS } from "./answer-flow.js";
-import { ATTACH_SETTLE_MS } from "./attach-actions.js";
-import { canSaveToBank } from "./bank-save-actions.js";
-import { dropFormPlan, endWatch, getFormPlan, markSession, saveFormPlan, saveRecordSnapshot } from "./bindings.js";
-import { LINKEDIN_TEXT, READ_BACK_DELAY_MS, describeFailure } from "./fill-actions.js";
-import { GATE_TEXT, MAX_PLAN_ANSWER, MAX_PLAN_DRAFT_EDIT, NO_FIELDS_TEXT, PLAN_ACTIVE, TOO_MANY_TEXT, buildInventory, pageKey } from "./form-plan-flow.js";
-import { copyItems, overlayPlanned, plannedByName } from "./form-plan-record.js";
-import { SKIP_WORDS, reportRows, toFillPlan } from "./form-plan-rows.js";
+import { canSaveToBank, isApplicantsOwn } from "./bank-save-actions.js";
+import { dropFormPlan, getFormPlan, saveFormPlan } from "./bindings.js";
+import { LINKEDIN_TEXT, SUBMIT_STOPPED, describeFailure } from "./fill-actions.js";
+import { createFormPlanFill, sentence } from "./form-plan-fill.js";
+import { GATE_TEXT, MAX_PLAN_ANSWER, MAX_PLAN_DRAFT_EDIT, NO_FIELDS_TEXT, NO_REST_TEXT, PLAN_ACTIVE, TOO_MANY_TEXT, buildInventory, pageKey } from "./form-plan-flow.js";
+import { withDropdownOptions } from "./form-plan-options.js";
+import { restOf } from "./form-plan-rows.js";
 import { isLinkedInUrl, normalizeUrl } from "./match.js";
-import { retargetRows } from "./plan-match.js";
-import { fieldKeys, planAts, planFields, recordRows } from "./record-flow.js";
-import { snapshotRows } from "./record.js";
+import { planAts } from "./record-flow.js";
 import { TabChanged, assertCurrent, setNotice, takeSnapshot } from "./snapshot.js";
 
-const CHANGED = "The tab changed. Nothing was filled.";
 const ASK_CHANGED = "The tab changed. The form was not planned.";
-const VERIFY_CHANGED = "The tab changed before the read-back finished. Check the filled fields yourself.";
-const VERIFY_FAILED = "The fields were filled, but the read-back could not verify them. Check them yourself.";
-const SNAPSHOT_FAILED = "The fields were filled, but this browser would not keep a copy of the answers for the record step. Mark applied will read the form as it is then.";
-const SNAPSHOT_COPY_ONLY_FAILED = "The fields were filled, but the copy-only check of the answers could not run, so no copy was kept for the record step. Mark applied will read the form as it is then.";
 const GONE_TEXT = "The manager no longer has this plan. Plan again.";
 const RUNNING_TEXT = "A plan for this form was already being made, so it is shown here.";
+const READING_TEXT = "Reading what each dropdown offers. The lists open and close by themselves; nothing is chosen.";
+const CHANGED_TEXT = "The page changed an answer while its list was open. Check:";
 const OTHER_TAB_TEXT = "A plan for this job is being made in another tab. Wait for it to finish, then plan this form.";
-const READ_BACK_ATTEMPTS = 2;
 
 /** The plan of one tab and job: what the manager said (status), the inventory this panel sent (planned), the last report, and what the applicant is typing. */
 export const emptyFormPlan = () => ({
-  loaded: false, busy: false, filling: false, cancelled: false, error: "", message: "", confirm: false, pending: null,
-  job: "", n: 0, tabId: 0, url: "", status: null, planned: [], report: null, failures: 0,
+  loaded: false, busy: false, filling: false, cancelled: false, error: "", message: "", confirm: false, rest: false, pending: null,
+  job: "", n: 0, tabId: 0, url: "", status: null, planned: [], left: [], report: null, failures: 0,
   typed: new Map(), editing: new Set(), rowBusy: new Set(), rowError: new Map(), rowNote: new Map(),
 });
-
-/** The server's own sentence for a refusal, else a fixed one. */
-function sentence(error, what) {
-  if (error instanceof ApiError && error.kind === "http" && typeof error.body?.error === "string" && error.body.error !== "") return error.body.error;
-  return describeFailure(error, what);
-}
 
 export function createFormPlanActions(app, { openForm }) {
   const { state, deps } = app;
@@ -64,7 +51,7 @@ export function createFormPlanActions(app, { openForm }) {
   async function persist(fp) {
     if (!fp.tabId || fp.n < 1) return;
     try {
-      await saveFormPlan(deps.chrome.storage.session, fp.tabId, { job: fp.job, n: fp.n, url: fp.url, planned: fp.planned, report: fp.report });
+      await saveFormPlan(deps.chrome.storage.session, fp.tabId, { job: fp.job, n: fp.n, url: fp.url, planned: fp.planned, left: fp.left, report: fp.report });
     } catch {
       // the plan works without it
     }
@@ -118,7 +105,7 @@ export function createFormPlanActions(app, { openForm }) {
   /** Makes a started plan (or one the manager already had for the job) this tab's plan, keeps its inventory and starts polling it. */
   function adoptPlan(fp, snap, plan, planned) {
     Object.assign(fp, {
-      job: snap.job.id, n: plan.n, tabId: snap.tabId, url: pageKey(snap.url), status: plan, planned, report: null, failures: 0,
+      job: snap.job.id, n: plan.n, tabId: snap.tabId, url: pageKey(snap.url), status: plan, planned, left: fp.rest ? fp.left : [], report: null, failures: 0,
       confirm: false, pending: null, cancelled: false, typed: new Map(), editing: new Set(), rowError: new Map(), rowNote: new Map(),
     });
     void persist(fp);
@@ -126,7 +113,7 @@ export function createFormPlanActions(app, { openForm }) {
   }
 
   /** The first press: reads the form on this click (no write), builds the inventory and shows the confirmation. A form with nothing to plan says so and goes no further. */
-  async function askPlan() {
+  async function askPlan({ rest = false } = {}) {
     const fp = state.formPlan;
     if (!state.match || !state.tab || fp.busy || state.fill.busy || PLAN_ACTIVE.has(fp.status?.state)) return;
     const snap = takeSnapshot(app);
@@ -139,15 +126,16 @@ export function createFormPlanActions(app, { openForm }) {
     redraw();
     try {
       const page = await openForm(snap); // first: the permission request stays next to the click; this also finds the frame the form lives in
-      const fields = await page.scan();
+      let fields = await page.scan();
+      if (rest) fields = restOf(fields, await page.readBack(fields.map((field) => field.id)), fp.left, fp.planned);
       await assertCurrent(app, snap, ASK_CHANGED);
       const files = fields.filter((field) => field.widget === "file");
       const info = files.length === 0 ? {} : await page.fileInfo(files.map((field) => field.id));
       await assertCurrent(app, snap, ASK_CHANGED);
       const inventory = buildInventory(fields, info);
       if (inventory.tooMany) fp.error = TOO_MANY_TEXT;
-      else if (!inventory.plannable) fp.message = NO_FIELDS_TEXT;
-      else Object.assign(fp, { pending: inventory, confirm: true });
+      else if (!inventory.plannable || (rest && inventory.planned.every((field) => isApplicantsOwn(field.label)))) fp.message = rest ? NO_REST_TEXT : NO_FIELDS_TEXT;
+      else Object.assign(fp, { pending: inventory, confirm: true, rest });
     } catch (error) {
       if (error instanceof TabChanged) setNotice(app, "tab-changed", error.message, error.unprocessed);
       else fp.error = describeFailure(error, "Could not read the form");
@@ -174,12 +162,18 @@ export function createFormPlanActions(app, { openForm }) {
       Object.assign(fp, { confirm: false, pending: null, error: isLinkedInUrl(snap.url) ? LINKEDIN_TEXT : GATE_TEXT });
       return redraw();
     }
-    Object.assign(fp, { busy: true, error: "", message: "" });
+    Object.assign(fp, { busy: true, error: "", message: READING_TEXT });
+    snap.fill.busy = true; // no fill may run while the lists open and close
     redraw();
     try {
-      await assertCurrent(app, snap, ASK_CHANGED, { live: true });
-      const answer = await app.client.formPlan(snap.job.id, { ats: planAts(snap.job, snap.url), url: normalizeUrl(snap.url), ...body });
+      const page = await openForm(snap); // first: a permission request must stay next to the click
+      const onPage = () => assertCurrent(app, snap, ASK_CHANGED, { live: true });
+      await onPage();
+      const read = await withDropdownOptions(page, body.fields, planned, onPage);
+      await onPage();
+      const answer = await app.client.formPlan(snap.job.id, { ats: planAts(snap.job, snap.url), url: normalizeUrl(snap.url), ...body, fields: read.fields });
       adoptPlan(fp, snap, answer.plan, planned);
+      fp.error = [read.submitStopped ? SUBMIT_STOPPED : "", read.changed.length > 0 ? `${CHANGED_TEXT} ${read.changed.join("; ")}.` : ""].filter(Boolean).join(" ");
     } catch (error) {
       Object.assign(fp, { confirm: false, pending: null });
       const running = error instanceof ApiError && error.status === 409 && error.body?.code === "running" && Number.isInteger(error.body?.n) ? error.body.n : 0;
@@ -194,6 +188,8 @@ export function createFormPlanActions(app, { openForm }) {
         } else fp.error = OTHER_TAB_TEXT;
       } else fp.error = sentence(error, "Could not start the plan");
     } finally {
+      if (fp.message === READING_TEXT) fp.message = "";
+      snap.fill.busy = false;
       fp.busy = false;
       redraw();
     }
@@ -333,125 +329,6 @@ export function createFormPlanActions(app, { openForm }) {
     }
   }
 
-  // ---- Fill with plan ------------------------------------------------------------------------------------------------------------------------------
-
-  /** The record step's copy of the form after the fill (the "Looks submitted" tap records from it), as Fill and attach keeps one; and the watch for a confirmation page. */
-  async function keepSnapshot(snap, fields, seen, base) {
-    const { fill } = snap;
-    const names = fieldKeys([], fields);
-    // What Fill and attach withholds is the exact jf fill-plan's copy-only matches, whatever Claude planned for the field: ask the same route, on this scan.
-    // When it cannot be asked nothing is kept (a copy-only answer must not reach the record), and Mark applied reads the form as it is then.
-    let exact;
-    try {
-      const asked = planFields(fields);
-      exact = asked.length === 0 ? [] : await app.client.fillPlan(snap.job.id, planAts(snap.job, snap.url), asked);
-    } catch {
-      return addError(state.formPlan, SNAPSHOT_COPY_ONLY_FAILED);
-    }
-    if (!Array.isArray(exact)) return addError(state.formPlan, SNAPSHOT_COPY_ONLY_FAILED); // the route answers a list: anything else says nothing about what is copy-only
-    const plan = overlayPlanned(copyItems(state.formPlan.status?.rows, fields, state.formPlan.planned), fill.plannedItems, fields);
-    // The items carry this scan's field ids (the request was made from it), so a copy-only item is tied to its scanned field and withholds by that field's own label: the route's echoed
-    // label is cleaned of control and bidi characters and may not equal the scanned one. An item with no id on this scan keeps its own key and label.
-    const scanned = new Map(fields.map((field) => [field.id, field]));
-    const copyOnly = exact.filter((item) => item && item.action === "copy").map((item) => (scanned.has(item.id) ? { ...item, label: scanned.get(item.id).label } : item));
-    const withheld = [...plan, ...copyOnly]; // the overlay turns a typed copy row into a fill row
-    const rows = snapshotRows(recordRows(plan, seen, fields, fill.written, fill.generated), withheld);
-    const filledLabels = [...new Set(fields.filter((field) => fill.written.has(names.get(field.id))).map((field) => field.label))];
-    try {
-      await saveRecordSnapshot(deps.chrome.storage.session, snap.tabId, { job: snap.job.id, tabUrl: normalizeUrl(snap.url), how: state.match?.how ?? "", ats: snap.record.form.ats, rows, filledLabels, uploadedNames: [...fill.uploaded] });
-    } catch {
-      return addError(state.formPlan, SNAPSHOT_FAILED);
-    }
-    await app.actions.watchStart(snap, base);
-  }
-
-  const addError = (fp, text) => { fp.error = fp.error ? `${fp.error} ${text}` : text; };
-
-  /** Reads every field back (twice at most while some answer the page did not keep) and builds the report against the plan and the inventory it was made for. */
-  async function readReport(snap, page, fields, rows, applied, attachInfo) {
-    const fp = state.formPlan;
-    let seen = {};
-    let report = [];
-    for (let attempt = 0; attempt < READ_BACK_ATTEMPTS; attempt += 1) {
-      await deps.sleep(READ_BACK_DELAY_MS);
-      await assertCurrent(app, snap, VERIFY_CHANGED, { live: true });
-      seen = await page.readBack(fields.map((field) => field.id));
-      report = reportRows(fp.status.rows, rows, fields, seen, applied.skipped, null, fp.planned, attachInfo);
-      if (!report.some((entry) => entry.why === SKIP_WORDS.notKept)) break;
-    }
-    return { seen, report };
-  }
-
-  /** The one write to the page, on the applicant's press: values from the manager, the attach path, a rescan, one apply, the read-back and the report. */
-  async function fillWithPlan() {
-    const fp = state.formPlan;
-    if (!state.match || !state.tab || fp.busy || fp.filling || state.fill.busy || fp.status?.state !== "ready" || fp.n < 1) return;
-    const snap = takeSnapshot(app);
-    if (isLinkedInUrl(snap.url)) { // every write entry point refuses here
-      fp.error = LINKEDIN_TEXT;
-      return redraw();
-    }
-    const fill = snap.fill;
-    Object.assign(fp, { filling: true, error: "" });
-    fill.busy = true;
-    fill.error = "";
-    state.notice = null;
-    app.rerender("job");
-    redraw();
-    try {
-      const page = await openForm(snap); // first: the permission requests must stay next to the click; this also finds the frame the form lives in
-      const { rows } = await app.client.formPlanValues(snap.job.id, fp.n); // bank values for the rows of this one checked plan: held in this function only
-      await assertCurrent(app, snap, CHANGED);
-      await endWatch(deps.chrome.storage.session, snap.tabId).catch(() => undefined); // an older snapshot and watch are not this fill's
-      await markSession(deps.chrome.storage.session, snap.tabId, snap.key, "in-progress");
-      const base = await app.actions.watchBaseline(snap); // what the page shows before anything is written
-      let fields = await page.scan();
-      await assertCurrent(app, snap, CHANGED);
-      // Attach first, as Fill and attach does: an ATS may parse the resume and rewrite fields, so the answers go in after it settled, from a fresh scan.
-      // Each planned field (an answer's or a file slot's) is found on the scan in hand by its widget and label, never by its id; a field that is gone or
-      // not unique by that pair is stale and nothing goes into it.
-      const attachRows = rows.filter((row) => row.action === "attach");
-      let attachInfo = null; // why a file did not go in, for the report: this fill's own attach result, never an older one
-      if (attachRows.length > 0) {
-        try {
-          const attached = await app.actions.attachPlanned(snap, page, fields, attachRows, state.match?.how ?? "", fp.planned);
-          attachInfo = { review: attached.review, refusal: attached.refusal !== null };
-          if (attached.attached.length > 0) {
-            await deps.sleep(ATTACH_SETTLE_MS); // the page may parse the resume and fill fields
-            await assertCurrent(app, snap, CHANGED, { live: true });
-            fields = await page.scan();
-            await assertCurrent(app, snap, CHANGED);
-          }
-        } catch (error) {
-          if (error instanceof TabChanged) throw error;
-          addError(fp, describeFailure(error, "Attaching failed"));
-        }
-      }
-      const items = toFillPlan(rows, fields, fp.planned);
-      await assertCurrent(app, snap, CHANGED, { live: true }); // nothing is written to a page the applicant has left
-      const applied = items.length === 0 ? { filled: [], skipped: [] } : await page.apply(items, false);
-      const names = fieldKeys([], fields);
-      for (const id of Array.isArray(applied.filled) ? applied.filled : []) if (names.has(id)) fill.written.add(names.get(id)); // provenance, before the read-back may fail
-      fill.plannedItems = plannedByName(items, retargetRows(rows, fields, fp.planned), fields); // digests of the typed texts, never the texts; rows carry the ids the fields have now
-      try {
-        const { seen, report } = await readReport(snap, page, fields, rows, applied, attachInfo);
-        fp.report = { rows: report };
-        await persist(fp);
-        await keepSnapshot(snap, fields, seen, base);
-      } catch (error) {
-        if (error instanceof TabChanged) throw error;
-        addError(fp, VERIFY_FAILED);
-      }
-    } catch (error) {
-      if (error instanceof TabChanged) setNotice(app, "tab-changed", error.message, error.unprocessed);
-      else addError(fp, sentence(error, "Fill with plan failed"));
-    } finally {
-      fill.busy = false;
-      fp.filling = false;
-      redraw();
-    }
-  }
-
   // ---- after a reopen ------------------------------------------------------------------------------------------------------------------------------
 
   async function restoreStatus(fp) {
@@ -478,7 +355,7 @@ export function createFormPlanActions(app, { openForm }) {
       return;
     }
     if (state.formPlan !== fp || !kept || kept.job !== state.match.job.id || kept.url !== pageKey(state.tab.url)) return;
-    Object.assign(fp, { job: kept.job, n: kept.n, tabId: state.tab.id, url: kept.url, planned: kept.planned, report: kept.report });
+    Object.assign(fp, { job: kept.job, n: kept.n, tabId: state.tab.id, url: kept.url, planned: kept.planned, left: kept.left ?? [], report: kept.report });
     void restoreStatus(fp);
   }
 
@@ -486,6 +363,8 @@ export function createFormPlanActions(app, { openForm }) {
     for (const cancel of cancels) cancel();
     cancels.clear();
   }
+
+  const { fillWithPlan } = createFormPlanFill(app, { openForm, redraw, persist });
 
   return { askPlan, cancelAsk, startPlan, cancelPlan, setTyped, editDraft, cancelEdit, saveAnswer, saveDraftEdit, useDraft, chooseOption, savePlanToBank, fillWithPlan, formPlanSync, formPlanStop };
 }

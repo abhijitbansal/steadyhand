@@ -55,11 +55,12 @@ bulk, and nothing may add another bulk reader.
   `jf bank remove` refuse it). The page holds a shown value only until Hide, a save or leaving it.
 
 What the plan run itself sees of the bank: a value only per field and only for option fields, in `values.json` from
-`jf form-plan values`. A select or radio gets one only after `jf`'s own option match failed (a match gives the option text and
-no value). A react-select or typeahead always gets one (its options show only once opened, and the run proposes up to five
-wordings; `combo.js` still commits only a live option of exactly that text). A text field never gets one. At most 30 rows a
+`jf form-plan values`. A field with options gets one only after `jf`'s own option match failed (a match gives the option text and
+no value). On the confirmed Plan press the panel opens each react-select or typeahead once, reads its options and closes it, holding any submit meanwhile and naming an answer the page changed by itself, so it
+counts as a field with options; one whose list cannot be read gets the value, and the run proposes up to five wordings
+(`combo.js` still commits only a live option of exactly that text). A text field never gets one. At most 30 rows a
 plan, and a field keeps its first key for good. `hint.json`, which `jf form-plan request` writes from `jf`'s own exact label
-matches, also tells the run the chosen option text and key of every select or radio that exact plan fills, with no cap, so the
+matches, also tells the run the chosen option text and key of every field with options that exact plan fills, with no cap, so the
 30-row cap bounds `values.json` only and not what the run learns.
 
 Other bank routes and rules:
@@ -116,16 +117,40 @@ The pairing token appears only in `jf local`'s own output and on the authenticat
 
 ## What the extension may and may not do
 
-The extension never submits an application, never clicks anything on the page, and never fills checkboxes, consents, comp or
-preauthorised-only answers (copy-only).
+The extension never submits an application, and never fills checkboxes, consents, comp or preauthorised-only answers (copy-only).
+
+**Presses.** `extension/src/press.js` is the only code that presses anything on the page. It presses an enabled, visible answer of the planned
+field (a radio, a button of its Yes / No group, an option in its own open list) or the dropdown that lists them, after checking that
+the field still asks the planned question. It refuses, whatever the plan says: everything on LinkedIn; anything inside a link; a submit, reset or
+image button, and a `<button>` with no type inside a form; a checkbox; text that says submit, apply, next or review. While a fill runs,
+any submit event of the page is cancelled and the panel says so; a page that sends its form by script with no submit event is not caught
+by that, which is why the refusals come first. `extension/test/press.test.js` tests each refusal and `extension/test/safety.test.js`
+pins every press to that file.
 
 **Dropdowns.** A react-select or typeahead dropdown with an exact `fill` match is filled on Fill, Overwrite or Fill and attach
-by `extension/src/combo.js`. It types one of the plan's `option_texts` (from `jf fill-plan`: the entry's `ats_options` texts,
-then its value) into that dropdown's own text box, presses ArrowDown until the highlighted option's text equals that text
-exactly (never a nearest or substring match), then Enter, and reads the committed value back. It may send only a keydown of
-Enter, ArrowDown or Escape to that text box, never a click, mouse, pointer or touch event, and never on LinkedIn. A script's
-key has no default action, so the browser never submits on it, but the keydown bubbles to the page's own handlers, so Enter is
-sent only while the menu is open on the exact option. `extension/test/safety.test.js` pins it to that one file.
+by `extension/src/combo.js`. It opens the list and presses the option whose text equals one of the plan's `option_texts` (from
+`jf fill-plan`: the entry's `ats_options` texts, then its value) exactly, never a nearest or substring match (`fillplan.choose` also takes only an exact option for a dropdown; a plain select may still take the nearest); a dial code after a country
+("United States +1") is not part of the name. When the open list does not show it, each text is typed into the dropdown's own text box, for a
+list that loads or filters as you type. Then the committed value is read back. A list that takes several answers gets one while it is
+empty. The only key it sends is Escape, to close a list. Lever's "Current location" keeps only a place picked from its own unmarked list, so the
+panel reports it as not kept and the applicant picks it.
+
+**What is left alone.** An option inside the label of another control is not pressed, because the browser would press that control too. A list is
+used only for the dropdown that opened it. When a dropdown shows text in its own block that is not its question, help, error or placeholder, keeps a
+value in a hidden box, or one button of a Yes / No group stands out in a way the script does not know, the field is left as it is and listed for the
+applicant ("it may already hold an answer"). The option's words and the question are compared with the plan again just before the click. A page that tried to send the form is not pressed again by the automatic second try. Only one fill runs
+on a page at a time, and submits stay held for a second after the last press or write.
+
+**Questions.** A field takes the nearest question before it in the smallest block that holds no other field. A `<label>` around the field wins over
+anything farther out, a label that names another control is never borrowed, and plain text is believed over a class that names a section. Every
+other name of the field (group names, `aria-label`, the texts just before it) goes into its `context`, because a pay, consent or self-identification
+question may be called "Amount" or "Choose one": the checks read the label and the context. A label that says nothing by itself ("Amount", "Min",
+"Choose one") also takes the field before it in the same block, any sentence before it, and a heading outside the form. A field with a name of its own
+("Email") takes none of these, so the job ad above the form does not count for it. Consent
+and gender words that stand only in the answers of a bare label count too, and an answer that is itself a consent ("I agree") is never pressed. In the record, a
+field with a pay word in another of its own names gets "(pay)" after its label, so its value is withheld like any pay answer. Under a heading or help
+text that names pay, a bare label is withheld whatever it holds, and a field with a name of its own only when its value looks like a sum. `extension/src/question.js` and `jobfinder/forms.py` must agree:
+`tests/fixtures/forms/question_traps.html` holds both to the same answers.
 
 **Uploads.** It uploads files only on the applicant's "Fill and attach" or "Fill with plan" click, only the job's resume PDF
 and cover letter from its folder, only when the job is `tailored`, its readiness is clear and, when the site is on, its

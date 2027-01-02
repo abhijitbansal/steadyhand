@@ -4,7 +4,9 @@
 // the page changes, and the manager's answer never carries it back.
 
 import { describeFailure } from "./fill-actions.js";
-import { isPayLabel, isSensitive } from "./record.js";
+import { EXTRA_PAY, isPayLabel, isSensitive } from "./record.js";
+
+export { EXTRA_PAY };
 
 /** Widgets whose answer is one line or paragraph of text the bank can hold and a later Fill can type or pick. */
 const SAVABLE_WIDGETS = new Set(["text", "textarea", "select", "radio", "react-select", "typeahead"]);
@@ -16,10 +18,7 @@ const MAX_VALUE = 2000;
  * SMS opt-ins, signatures) and self-identification, which the bank's own eeo entries answer. The manager refuses the same words
  * (local/lib/bank-add-labels.ts APPLICANT_ONLY): keep the two in step.
  */
-export const APPLICANT_ONLY = /\b(?:consent\w*|agree\w*|acknowledg\w*|certif(?:y|ies|ied|ication)|attest\w*|declar\w*|i confirm|confirm (?:that|the above)|accept\w*|authori[sz]e|terms|privacy (?:notice|policy|statement)|criminal|crimes?|convict\w*|charged|charges|indict\w*|offen[cs]es?|felon\w*|misdemeanou?r\w*|arrest\w*|guilty|no contest|nolo|plead\w*|sued|lawsuits?|litigation|legal proceedings?|bankrupt\w*|credit (?:check|history|report)|background (?:check|screen)\w*|drug (?:test|screen)\w*|non-?compete|non-?solicit\w*|restrictive covenant|post-?employment|arbitrat\w*|conflicts? of interest|relatives?|family members?|related to (?:anyone|someone|any(?: of)? (?:our )?employees?|an? (?:current )?employee)|terminat\w*|fired|dismiss\w*|resign\w*|signature|signed|to sign|password|disab\w*|accommodat\w*|veterans?|military|gender|sex|sexual|orientation|transgender|lgbt\w*|race|racial|ethnic\w*|national origin|identify as|hispanic|latin[oax]|pronouns?|religio\w*|pregnan\w*|marital|married|age(?![-\w])|how old|sms|whatsapp|opt[- ]?in|text (?:me|messages?|updates))\b/i;
-
-/** Pay words the record's redaction list does not need but Save to bank must refuse (the manager refuses the same). */
-export const EXTRA_PAY = /\b(?:(?:desired|expected|current|target|total) tc|tc expectations?|total comp\w*|stipends?|(?:desired|expected|compensation|salary|total|benefits?|relocation|pay) packages?|remun\w*|(?:hourly|daily|day|bill(?:ing)?|pay|contract|consulting)[- ]rates?|rate expectations?|bonus\w*|(?<!diversity, )(?<!diversity )equity(?! and inclusion)|stock (?:options?|grants?|units?|comp\w*)|rsus?|commission\w*)\b/i;
+export const APPLICANT_ONLY = /\b(?:shar(?:e|ing) (?:my|your)\b[^?.]{0,60}\b(?:information|info|data|details|resume|cv|profile)\b[^?.]{0,40}\bwith|consent\w*|agree\w*|acknowledg\w*|certif(?:y|ies|ied|ication)|attest\w*|declar\w*|i confirm|confirm (?:that|the above)|(?:may|can|could) we (?:share|keep|retain|store|process|use)|process(?:ing)? (?:of )?(?:my|your) (?:personal )?(?:data|information)|(?:resume|cv|application|details|data|profile|information) on file|(?:candidate|applicant|recruitment|data protection) notice|accept\w*|authori[sz]e|terms|privacy (?:notice|policy|statement)|criminal|crimes?|convict\w*|charged|charges|indict\w*|offen[cs]es?|felon\w*|misdemeanou?r\w*|arrest\w*|guilty|no contest|nolo|plead\w*|sued|lawsuits?|litigation|legal proceedings?|bankrupt\w*|credit (?:check|history|report)|background (?:check|screen)\w*|drug (?:test|screen)\w*|non-?compete|non-?solicit\w*|restrictive covenant|post-?employment|arbitrat\w*|conflicts? of interest|relatives?|family members?|related to (?:anyone|someone|any(?: of)? (?:our )?employees?|an? (?:current )?employee)|terminat\w*|fired|dismiss\w*|resign\w*|signature|signed|to sign|password|disab\w*|accommodat\w*|veterans?|military|gender|sex|sexual|orientation|transgender|lgbt\w*|race|racial|ethnic\w*|national origin|identify as|hispanic|latin[oax]|pronouns?|religio\w*|pregnan\w*|marital|married|age(?![-\w])|how old|sms|whatsapp|opt[- ]?in|text (?:me|messages?|updates))\b/i;
 
 /**
  * A plan row the applicant may answer into the bank: no entry matched (an ambiguous match is left alone: a new entry would only add to
@@ -36,7 +35,16 @@ export function canSaveToBank(item) {
   if (/^ambiguous\b/i.test(String(item.reason ?? ""))) return false;
   const label = normaliseLabel(item.label);
   if (label === "" || label.length > MAX_LABEL) return false;
-  return !isPayLabel(label.toLowerCase()) && !EXTRA_PAY.test(label) && !isSensitive(label) && !APPLICANT_ONLY.test(label) && !AI_USE.test(label);
+  return !isApplicantsOwn(label);
+}
+
+/** The page calls the scanned field a question that is the applicant's, under another name than its label ("Amount" under "Expected salary"). */
+export const isTheirsByName = (field) => isApplicantsOwn(field?.names) || isPayLabel(String(field?.context ?? "").toLowerCase()) || EXTRA_PAY.test(String(field?.context ?? ""));
+
+/** A question only the applicant answers: pay, a sensitive identifier, a consent or attestation, self-identification, AI use (the manager's isProtectedLabel, jf's is_withheld_label). */
+export function isApplicantsOwn(text) {
+  const label = normaliseLabel(text ?? "");
+  return isPayLabel(label.toLowerCase()) || EXTRA_PAY.test(label) || isSensitive(label) || APPLICANT_ONLY.test(label) || AI_USE.test(label);
 }
 
 export const emptyBankSave = () => ({ drafts: new Map(), busy: "", error: new Map(), saved: new Map() });
@@ -53,7 +61,7 @@ export function createBankSaveActions(app) {
     const bank = save();
     const item = state.fill.plan.find((entry) => entry.id === id);
     const value = (bank.drafts.get(id) ?? "").trim();
-    if (!canSaveToBank(item) || value === "" || bank.busy || !app.client) return;
+    if (!canSaveToBank(item) || isTheirsByName(state.fill.fields.find((field) => field.id === id)) || value === "" || bank.busy || !app.client) return;
     bank.busy = id;
     bank.error.delete(id);
     app.rerender("review");

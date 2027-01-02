@@ -5,7 +5,6 @@
 // Provenance is kept by field name (record-flow.js fieldKeys with the scanned labels), the way `written` is: Mark applied scans again and ids are
 // renumbered by every scan, a name is not. The map never holds more than the items of one fill, in the panel's memory.
 
-import { resolvePlanned } from "./plan-match.js";
 import { fieldKeys } from "./record-flow.js";
 import { textDigest } from "./record.js";
 
@@ -50,15 +49,4 @@ export function overlayPlanned(plan, planned, fields) {
   const merged = list.map((item) => over(item.id) ?? item);
   for (const field of fields) if (!seen.has(field.id) && !list.some((item) => item.id === field.id)) { const added = over(field.id); if (added) merged.push(added); }
   return merged;
-}
-
-/**
- * The plan rows that leave an answer to the applicant to copy (action `copy`) as plan items for the page now, so the record snapshot withholds what
- * the applicant pastes there (record.js snapshotRows). A row's field is found by widget and label (plan-match.js) and the item carries the id it has now;
- * a row whose field changed since the plan, is gone or is not unique gives no item.
- */
-export function copyItems(planRows, fields, plannedFields) {
-  const found = resolvePlanned(fields, plannedFields);
-  return (Array.isArray(planRows) ? planRows : []).filter((row) => row && row.action === "copy" && found.has(row.id))
-    .map((row) => ({ id: found.get(row.id).id, label: found.get(row.id).label, widget: found.get(row.id).widget, action: "copy", key: typeof row.key === "string" ? row.key : null }));
 }

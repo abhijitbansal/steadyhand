@@ -2,7 +2,7 @@
 // for copy-only answers and suggestions), the fields filled, skipped or not kept by the page, and the upload fields the
 // extension left alone. Text from the page and the manager goes in as text only (ui.js).
 
-import { canSaveToBank } from "./bank-save-actions.js";
+import { canSaveToBank, isTheirsByName } from "./bank-save-actions.js";
 import { fieldKeys } from "./record-flow.js";
 import { el, button, step, textList } from "./ui.js";
 import { renderAnswer } from "./view-answer.js";
@@ -48,7 +48,7 @@ function copyCell(app, item) {
 
 /** An answer box and Save to bank on a question no bank entry matched (owner request 2026-11-28). The typed text is the applicant's own. */
 function bankSaveCell(app, item) {
-  if (!canSaveToBank(item)) return null;
+  if (!canSaveToBank(item) || isTheirsByName(app.state.fill.fields.find((field) => field.id === item.id))) return null;
   const bank = app.state.fill.bankSave;
   const busy = bank?.busy === item.id;
   const error = bank?.error.get(item.id) ?? "";

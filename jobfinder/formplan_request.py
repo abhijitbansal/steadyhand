@@ -43,7 +43,6 @@ WITHHELD = localdata.WITHHELD
 FIELD_KEYS = frozenset({"id", "label", "widget", "required", "options", "maxLength", "context"})
 SLOT_KEYS = frozenset({"id", "label", "accept", "hints", "has_file"})
 TOP_KEYS = frozenset({"url", "ats", "fields", "slots"})
-VALUE_WIDGETS = frozenset({"select", "radio"})  # the only widgets whose chosen option the hint keeps
 SENTENCES = {
     "body": "the form inventory is not readable JSON of the expected shape",
     "size": f"the form inventory is over {MAX_BODY_BYTES // 1024} KB",
@@ -233,7 +232,7 @@ def _load_bank(root: Path) -> bank.Bank:
 
 
 def build_hint(fields: list[dict], ats: str | None, the_bank: bank.Bank) -> list[dict]:
-    """`fillplan.plan` on the masked fields, values and `option_texts` removed; `chosen_option` only for a select or radio."""
+    """`fillplan.plan` on the masked fields, values and `option_texts` removed; `chosen_option` only for a field whose own options were scanned."""
     plain = [{"id": f["id"], "label": f["label"], "widget": f["widget"], "options": f["options"]} for f in fields]
     try:
         planned = fillplan.plan(plain, ats, bank=the_bank)
@@ -241,8 +240,8 @@ def build_hint(fields: list[dict], ats: str | None, the_bank: bank.Bank) -> list
         raise _refuse("body") from None  # the planner's message quotes a field id
     return [
         {"id": item["id"], "action": item["action"], "key": item["key"],
-         "chosen_option": item["chosen_option"] if item["widget"] in VALUE_WIDGETS else None, "reason": item["reason"]}
-        for item in planned
+         "chosen_option": item["chosen_option"] if fillplan.picks_option(field) else None, "reason": item["reason"]}
+        for field, item in zip(plain, planned)
     ]
 
 

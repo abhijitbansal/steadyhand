@@ -47,7 +47,10 @@ _SENSITIVE = [
 ]
 
 _APPLICANT_ONLY = re.compile(
-    r"\b(?:consent\w*|agree\w*|acknowledg\w*|certif(?:y|ies|ied|ication)|attest\w*|declar\w*|i confirm|confirm (?:that|the above)"
+    r"\b(?:shar(?:e|ing) (?:my|your)\b[^?.]{0,60}\b(?:information|info|data|details|resume|cv|profile)\b[^?.]{0,40}\bwith"
+    r"|consent\w*|agree\w*|acknowledg\w*|certif(?:y|ies|ied|ication)|attest\w*|declar\w*|i confirm|confirm (?:that|the above)"
+    r"|(?:may|can|could) we (?:share|keep|retain|store|process|use)|process(?:ing)? (?:of )?(?:my|your) (?:personal )?(?:data|information)"
+    r"|(?:resume|cv|application|details|data|profile|information) on file|(?:candidate|applicant|recruitment|data protection) notice"
     r"|accept\w*|authori[sz]e|terms|privacy (?:notice|policy|statement)|criminal|crimes?|convict\w*|charged|charges|indict\w*"
     r"|offen[cs]es?|felon\w*|misdemeanou?r\w*|arrest\w*|guilty|no contest|nolo|plead\w*|sued|lawsuits?|litigation"
     r"|legal proceedings?|bankrupt\w*|credit (?:check|history|report)|background (?:check|screen)\w*|drug (?:test|screen)\w*"

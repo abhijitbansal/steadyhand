@@ -12,7 +12,7 @@
 import { ApiError } from "./api.js";
 import { endWatch, markSession, saveRecordSnapshot } from "./bindings.js";
 import { STALE_PLAN_WORDS, assignmentsFromPlan, classifySlot, planAttachments, uploadSpec } from "./attach-slots.js";
-import { LINKEDIN_TEXT, describeFailure, failureDetail, markWritten } from "./fill-actions.js";
+import { LINKEDIN_TEXT, SUBMIT_STOPPED, describeFailure, failureDetail, markWritten } from "./fill-actions.js";
 import { isLinkedInUrl, normalizeUrl } from "./match.js";
 import { resolvePlanned, retargetRows } from "./plan-match.js";
 import { coverModeFor, fieldKeys, isRecorded, planAts, planFields, recordRows } from "./record-flow.js";
@@ -182,6 +182,7 @@ export function createAttachActions(app, { openForm, render, flagFields, verify 
       skipped: skipped.map((entry) => ({ id: entry.id, label: labelOf(entry.id), reason: entry.reason })),
     });
     markWritten(fill, filledIds); // after fields and plan are this scan's: the names are made from them
+    if (result.submitStopped === true) addError(fill, SUBMIT_STOPPED);
     return { filledIds, alreadyCount: alreadyIds.length, needCount: plan.filter((item) => item.action !== "fill").length, attachedCount: attached.length };
   }
 

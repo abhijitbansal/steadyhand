@@ -23,11 +23,11 @@ describe("scan and plan", () => {
     expect(env.callsTo("/api/ext/fillplan")).toEqual([]);
   });
 
-  it("injects dom.js, labels.js, fill.js, combo.js, attach.js in that order into the top frame, isolated world", async () => {
+  it("injects dom.js, question.js, labels.js, fill.js, combo.js, attach.js in that order into the top frame, isolated world", async () => {
     const env = await scanned();
     expect(env.injections.length).toBeGreaterThan(0);
     for (const injection of env.injections) {
-      expect(injection.files).toEqual(["src/dom.js", "src/labels.js", "src/fill.js", "src/combo.js", "src/attach.js"]);
+      expect(injection.files).toEqual(["src/dom.js", "src/question.js", "src/labels.js", "src/fill.js", "src/press.js", "src/combo.js", "src/attach.js"]);
       expect(injection.target).toEqual({ tabId: 11, frameIds: [0] });
       expect(injection.world).toBeUndefined();
     }
@@ -216,6 +216,19 @@ describe("fill", () => {
     expect(skipped.textContent).toMatch(/already/i);
     click(skipped.querySelector("button[data-action=overwrite]"));
     await vi.waitFor(() => expect(env.pageValue("first")).toBe("Jordan"));
+  });
+
+  it("a page that tries to send the form while answers go in: the send is stopped and the panel says so", async () => {
+    const env = await scanned();
+    const { window } = env.page;
+    const first = window.document.getElementById("first") ?? window.document.querySelector("[name=first]");
+    const sent = [];
+    window.document.addEventListener("submit", () => sent.push("submit"));
+    first.addEventListener("change", () => first.dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true })));
+    click(env.q("button[data-action=fill]"));
+    await vi.waitFor(() => expect(env.q("[data-role=fill-error]")?.textContent ?? "").toMatch(/tried to send the form.*stopped/i));
+    expect(sent).toEqual([]);
+    expect(env.pageValue("first")).toBe("Jordan");
   });
 
   it("overwrite touches only the chosen field", async () => {

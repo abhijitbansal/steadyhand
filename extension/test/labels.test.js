@@ -18,6 +18,9 @@ const PYTHON_ONLY = {
   workday_like_step: ["Save and Continue"],
   // The new Greenhouse job board: the visible "Attach" button is not a field; both uploads are named by their group's heading.
   greenhouse_board_upload: ["Submit application"],
+  ashby_entry: ["Submit Application"],
+  lever_cards: ["Submit application"],
+  question_traps: [],
 };
 
 describe("scanForm against the Python label extraction (golden files)", () => {
@@ -39,7 +42,7 @@ describe("scanForm against the Python label extraction (golden files)", () => {
     const fields = jf.scanForm(doc);
     const widgets = Object.fromEntries(fields.map((f) => [f.label, f.widget]));
     expect(widgets).toMatchObject({
-      "First Name": "text", Email: "text", Phone: "text", "Phone country flyout": "unknown",
+      "First Name": "text", Email: "text", Phone: "text", "Phone country flyout": "react-select",
       Country: "react-select", "Are you legally authorized to work in this country?": "typeahead",
       "How did you hear about this role?": "select", "Resume/CV": "file", "Cover letter": "textarea",
       "Will you now or in the future require sponsorship?": "radio",
@@ -53,14 +56,14 @@ describe("scanForm against the Python label extraction (golden files)", () => {
     expect(byLabel(fields, "Country").required).toBe(true);
   });
 
-  it("workday_like_step: date groups are one field, custom checkbox is a checkbox, buttons are unknown", () => {
+  it("workday_like_step: date groups are one field, custom checkbox is a checkbox, a button that opens a list is a dropdown", () => {
     const { jf, doc } = loadPage(fixture("workday_like_step"));
     const fields = jf.scanForm(doc);
     expect(byLabel(fields, "From").widget).toBe("date");
     expect(byLabel(fields, "From").required).toBe(true);
     expect(byLabel(fields, "To").required).toBe(false);
     expect(byLabel(fields, "I currently work here").widget).toBe("checkbox");
-    expect(byLabel(fields, "Country").widget).toBe("unknown");
+    expect(byLabel(fields, "Country").widget).toBe("react-select");
     expect(byLabel(fields, "Job Title").required).toBe(true);
     expect(fields.filter((f) => f.label === "Month" || f.label === "Year")).toEqual([]);
   });
@@ -72,8 +75,46 @@ describe("scanForm against the Python label extraction (golden files)", () => {
     expect(byLabel(fields, "Why this role?").widget).toBe("textarea");
     expect(byLabel(fields, "Location").widget).toBe("typeahead");
     const group = byLabel(fields, "Are you legally authorized to work in the United States?");
-    expect(group).toMatchObject({ widget: "unknown", required: true, options: ["Yes", "No"] });
+    expect(group).toMatchObject({ widget: "radio", required: true, options: ["Yes", "No"] });
     expect(doc.querySelectorAll("button[data-jf-id]").length).toBe(0); // buttons are never tagged: nothing to click
+  });
+});
+
+describe("the question in a field's own block (Ashby and Lever markup)", () => {
+  const ask = (name, text) => `<div class="application-label">${text}</div><div><textarea name="${name}"></textarea></div>`;
+
+  it("names the fields, and a Yes / No group is one radio field with its state checkbox inside", () => {
+    const { jf, doc } = loadPage(fixture("ashby_entry"));
+    const fields = jf.scanForm(doc);
+    expect(byLabel(fields, "Are you authorized to work lawfully in the United States?")).toMatchObject({ widget: "radio", required: true, options: ["Yes", "No"] });
+    expect(byLabel(fields, "May we share your information with other organizations?")).toMatchObject({ widget: "radio", required: false });
+    expect(byLabel(fields, "Gender").options).toEqual(["Male", "Female"]);
+    expect(fields.filter((f) => f.widget === "checkbox")).toEqual([]);
+  });
+  it("never takes a neighbour's question: a block with two fields names neither", () => {
+    const { fields } = scan(`<section><div class="application-label">First question</div><textarea name="a1"></textarea><textarea name="a2"></textarea></section>`);
+    expect(fields.map((f) => f.label)).toEqual(["First question", "a2"]); // the first by the text right before it
+    expect(scan(`<div>${ask("a1", "One")}</div><div>${ask("a2", "Two")}</div>`).fields.map((f) => f.label)).toEqual(["One", "Two"]);
+  });
+  it("an option is never the question, and a label after the control is not one either", () => {
+    const radios = `<div><input type="radio" name="g" id="y"><label for="y">Yes</label></div><div><input type="radio" name="g" id="n"><label for="n">No</label></div>`;
+    expect(scan(`<fieldset><label for="nothing">Relocate?</label>${radios}</fieldset>`).fields[0].label).toBe("Relocate?");
+    expect(scan(`<fieldset>${radios}</fieldset>`).fields[0].label).not.toBe("No");
+    expect(scan(`<div><input name="only"><div class="error-label">Too long</div></div>`).fields[0].label).toBe("only");
+  });
+  it("hidden text and a button never name a field", () => {
+    const { fields } = scan(`<div><label style="display:none">Hidden</label><button type="button" class="label">Press</button><input name="n"></div>`);
+    expect(fields[0].label).toBe("n");
+  });
+  it("aria-label wins over the layout, and the label of a group that holds other fields loses to it", () => {
+    expect(scan(`<div><label>Seen</label><input aria-label="Said"></div>`).fields[0].label).toBe("Said");
+    const q = (n, text) => `<div><label>${text}</label><input type="radio" name="${n}" value="a"><input type="radio" name="${n}" value="b"></div>`;
+    expect(scan(`<fieldset><legend>Survey</legend>${q("g", "Age")}${q("h", "Region")}</fieldset>`).fields.map((f) => f.label)).toEqual(["Age", "Region"]);
+    expect(scan(`<div><label>Seen</label><div role="radiogroup" aria-label="Said"><input type="radio" name="g" value="a"></div></div>`).fields[0].label).toBe("Said");
+  });
+  it("a checkbox with its own label inside a group of buttons stays a field", () => {
+    const { fields } = scan(`<div role="group" aria-label="Q"><button type="button">Yes</button><button type="button">No</button><label><input type="checkbox">I agree</label></div>`);
+    expect(fields.map((f) => [f.label, f.widget])).toEqual([["Q", "radio"], ["I agree", "checkbox"]]);
   });
 });
 
@@ -178,10 +219,10 @@ describe("scanForm ids and labels", () => {
     expect(fields.map((f) => f.label)).toEqual(["Tell us why", "mystery_field"]);
   });
   it("returns plain JSON-serialisable data of the documented shape", () => {
-    const { fields } = scan(`<label>A <input required></label><select aria-label="S"><option>x</option></select>`);
+    const { fields } = scan(`<label>First name <input required></label><select aria-label="Country"><option>x</option></select>`);
     expect(JSON.parse(JSON.stringify(fields))).toEqual(fields);
     for (const f of fields) expect(Object.keys(f).sort()).toEqual(["id", "label", "options", "required", "widget"]);
-    expect(fields[0]).toEqual({ id: "jf-1", label: "A", widget: "text", required: true, options: null });
+    expect(fields[0]).toEqual({ id: "jf-1", label: "First name", widget: "text", required: true, options: null });
   });
 });
 
@@ -224,13 +265,14 @@ describe("scanForm widgets", () => {
     expect(fields.map((f) => [f.label, f.widget])).toEqual([["Wrapped", "react-select"], ["Direct", "typeahead"], ["Bare", "react-select"]]);
     expect(doc.querySelectorAll("[data-jf-id]").length).toBe(3);
   });
-  it("role=checkbox elements are checkboxes; popup buttons and unknown things are unknown", () => {
+  it("role=checkbox elements are checkboxes; a button that opens a menu is unknown, one that opens a list is a dropdown", () => {
     const { fields } = scan(`<div role="checkbox" aria-checked="false" aria-label="Custom"></div><button type="button" aria-haspopup="listbox" aria-label="Menu">Pick</button>`);
-    expect(fields.map((f) => [f.label, f.widget])).toEqual([["Custom", "checkbox"], ["Menu", "unknown"]]);
+    expect(fields.map((f) => [f.label, f.widget])).toEqual([["Custom", "checkbox"], ["Menu", "react-select"]]);
+    expect(scan(`<button type="button" aria-haspopup="menu" aria-label="More">x</button><button type="button" aria-haspopup="listbox" aria-label="State">x</button>`).fields.map((f) => f.widget)).toEqual(["unknown", "react-select"]);
   });
   it("date segments (MM / YYYY placeholders) in one group are one date field", () => {
     const { fields, doc } = scan(`<fieldset><legend>Start *</legend><input placeholder="MM" aria-label="Month"><input placeholder="YYYY" aria-label="Year"></fieldset>`);
-    expect(fields).toEqual([{ id: "jf-1", label: "Start", widget: "date", required: true, options: null }]);
+    expect(fields).toMatchObject([{ id: "jf-1", label: "Start", widget: "date", required: true, options: null }]);
     expect(doc.querySelectorAll('[data-jf-id="jf-1"]').length).toBe(2);
   });
   it("never tags or returns plain buttons and submit controls", () => {

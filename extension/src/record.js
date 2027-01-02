@@ -116,14 +116,45 @@ function attempted(item, filledIds) {
   return !!item && item.action === "fill" && FILLABLE_WIDGETS.has(item.widget) && (!filledIds || filledIds.has(item.id));
 }
 
+/** Pay words the record's redaction list does not need but Save to bank must refuse (the manager refuses the same). */
+export const EXTRA_PAY = /\b(?:(?:desired|expected|current|target|total) tc|tc expectations?|total comp\w*|stipends?|(?:desired|expected|compensation|salary|total|benefits?|relocation|pay) packages?|remun\w*|(?:hourly|daily|day|bill(?:ing)?|pay|contract|consulting)[- ]rates?|rate expectations?|bonus\w*|(?<!diversity, )(?<!diversity )equity(?! and inclusion)|stock (?:options?|grants?|units?|comp\w*)|rsus?|commission\w*)\b/i;
+
+const SUM = /[$€£¥₹]\s*\d|\d\s*k\b|\b(?:usd|eur|gbp|cad|aud|inr)\b|\d\s*(?:\/|per |an? )\s*(?:h|hr|hour|d|day|week|wk|mo|month|y|yr|year|annum)\b/i;
+const NOT_A_SUM = /^\+?[\d().\s-]{10,}$|\b(?:19[5-9]|20\d)\d\b|@|https?:|www\./i; // a phone number, a year, an address
+
+/** A sum of money. A heading or a help text that names pay is only a hint for a field with a name of its own ("Email"), so the value decides. */
+function looksLikePay(value) {
+  const text = Array.isArray(value) ? value.join(" ") : String(value);
+  if (SUM.test(text)) return true;
+  const range = /^\D*\d{4,7}\s*(?:-|–|to)\s*\d{4,7}\D*$/.test(text.replace(/,/g, "")) && !/^\d{4}-\d{2,4}$/.test(text);
+  if (!range && NOT_A_SUM.test(text)) return false;
+  return range || /\d{4,}/.test(text.replace(/(?<=\d)[,.\s](?=\d{3})/g, ""));
+}
+
+const namesPay = (text) => isPayLabel(text.toLowerCase()) || EXTRA_PAY.test(text);
+
+/**
+ * The page asks for pay here, whatever the label says: another of the field's own names does; or what stands around it does, and the label says
+ * nothing ("Amount") or the value is a sum. `after` is the question of the field just before: "Current", then "Desired".
+ */
+export function asksForPay(field, observed) {
+  if (namesPay(String(field?.names ?? ""))) return true;
+  const around = String(field?.context ?? "");
+  if (field?.generic === true && namesPay(around)) return true;
+  return [around, String(field?.after ?? "")].some((text) => COMP_LABEL.test(text.toLowerCase()) || EXTRA_PAY.test(text)) && looksLikePay(observed);
+}
+
 /** A written field that cannot be trusted to be the same field any more and holds nothing: no row at all (not "assumed"). */
 const UNCONFIRMABLE = Symbol("unconfirmable");
 
 function rowFor(field, item, observed, filledIds, unsure, generatedText) {
-  const label = oneLine(item?.label || field.label);
-  if (label === "") return null;
+  const named = oneLine(item?.label || field.label);
+  if (named === "") return null;
+  const names = String(field.names ?? "");
+  // "Amount" under "Expected salary": the label says pay from here on, so every rule that withholds or masks a pay answer by its label sees it.
+  const label = !isPayLabel(named.toLowerCase()) && asksForPay(field, observed) ? `${named} (pay)` : named;
   const type = rowType(field.widget || item?.widget);
-  if (isSensitive(label)) return observed === "" ? null : { label, type, value: REDACTED, source: "user", read_back: true };
+  if (isSensitive(label) || isSensitive(names) || (field.generic === true && isSensitive(String(field.context ?? "")))) return observed === "" ? null : { label, type, value: REDACTED, source: "user", read_back: true };
   const key = typeof item?.key === "string" && item.key !== "" ? { canonical_key: item.key } : {};
   // A drafted answer the applicant put in this field (Draft answer, Put in field) and left as it was: recorded as generated and guarded; edited, it is theirs (user).
   // The same for a draft typed by Fill with plan: its item carries the manager's `source` for the text (`generated` while it is Claude's text, `user` once it is the applicant's).

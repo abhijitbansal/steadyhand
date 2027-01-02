@@ -184,7 +184,7 @@ It plans one scanned application form. The panel starts it; the manager has no b
 - Every row Fill may type is a bank value `jf` read itself, a scanned option text, the applicant's own answer, a guarded draft
   the applicant approved or, for a react-select or typeahead, one of the run's proposed wordings. `jf form-plan check` judges
   those by shape only (one to five strings of at most 200 characters); `status` leaves them out, so the panel does not show
-  them; `combo.js` types them one after another into that dropdown's own text box and commits only an option whose text equals
+  them; `combo.js` looks for them in the open list, then by typing them into that dropdown's own text box, and presses only an option whose text equals
   one exactly.
 - An `ask` row is for a text or textarea field only (`ask-not-allowed` on any other widget). A checkbox, a consent,
   attestation, terms, signature, SMS, self-identification, criminal-history or pay label or `context` (the help text that

@@ -17,6 +17,9 @@ const GESTURE = /user gesture/i;
 /** Shown where a write was refused on a LinkedIn page (Fill, Overwrite, Fill and attach). The page scripts refuse as well. */
 export const LINKEDIN_TEXT = "This is a LinkedIn page, so nothing is filled or attached here. Use the job's Apply button to open the company's own application page.";
 
+/** Shown when the page sent a submit event while answers were going in: press.js cancelled it. */
+export const SUBMIT_STOPPED = "The page tried to send the form while it was being filled. The extension stopped that. Check the page before you go on.";
+
 export const READ_BACK_DELAY_MS = 300;
 const READ_BACK_ATTEMPTS = 2;
 const FILL_CHANGED = "The tab changed. Nothing was filled.";
@@ -266,6 +269,7 @@ export function createFillActions(app) {
         if (error instanceof TabChanged) throw error;
         fill.error = VERIFY_FAILED; // the page was written; only what came after it failed
       }
+      if (result.submitStopped === true) fill.error = [SUBMIT_STOPPED, fill.error].filter(Boolean).join(" ");
     } catch (error) {
       if (error instanceof TabChanged) setNotice(app, "tab-changed", error.message, error.unprocessed);
       else fill.error = describeFailure(error, "Fill failed");

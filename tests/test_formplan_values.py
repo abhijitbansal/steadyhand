@@ -103,13 +103,19 @@ def test_select_or_radio_without_scanned_options_gets_nothing(root, monkeypatch)
     assert stored(root) == [{"field_id": "f3", "key": "home-city", "value": COMBO_VALUE}]  # the type-ahead still gets its value: it lists its options only once opened
 
 
-def test_typeahead_always_gets_value(root, monkeypatch):
-    fields = [field("f1", "City", "typeahead"), field("f2", "City too", "react-select", options=["Springfield Metropolitan Area", "Other"])]
+def test_typeahead_with_no_options_read_gets_value(root, monkeypatch):
+    fields = [field("f1", "City", "typeahead"), field("f2", "City too", "react-select", options=[])]
     assert plan_and_run(root, monkeypatch, fields, [bank_row("f1", "home-city"), bank_row("f2", "home-city")]) == 0
     assert stored(root) == [
         {"field_id": "f1", "key": "home-city", "value": COMBO_VALUE},
         {"field_id": "f2", "key": "home-city", "value": COMBO_VALUE},
     ]
+
+
+def test_dropdown_matched_by_jf_gets_option_not_value(root, monkeypatch):
+    fields = [field("f1", "City", "react-select", options=["Springfield", "Other"]), field("f2", "Where do you work?", "typeahead", options=["Hybrid", "Onsite"])]
+    assert plan_and_run(root, monkeypatch, fields, [bank_row("f1", "home-city"), bank_row("f2", "ask-fallback")]) == 0
+    assert stored(root) == [{"field_id": "f1", "key": "home-city", "option": "Springfield"}, {"field_id": "f2", "key": "ask-fallback", "value": "Remote"}]
 
 
 def test_comp_key_never_written(root, monkeypatch, capsys):

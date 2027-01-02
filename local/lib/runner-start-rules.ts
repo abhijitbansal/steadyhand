@@ -6,10 +6,10 @@ import { EXTENSION_TAILOR_STATUSES, KINDS, type RunKind, RUN_PARALLEL, TAILOR_PA
 import { type EmailSeeds, parseEmailSeeds } from "./runner-email";
 import { needsPosting } from "./runner-posting";
 import { linkJobOf } from "./runner-run-io";
-import { type ActiveRun, IDLE, type QueueEntry, recordFinished, type RunStatus, type RunVia, sharesRunner, state, trackedJob } from "./runner-state";
+import { type ActiveRun, APPLY_HOLDS_DOCUMENTS, applyActive, IDLE, type QueueEntry, recordFinished, type RunStatus, type RunVia, sharesRunner, state, trackedJob } from "./runner-state";
 import { busyMessage, queuedStatus, workingOn } from "./runner-status";
 
-const WRITE_PENDING = "A change is still being saved; try again in a moment.";
+export const WRITE_PENDING = "A change is still being saved; try again in a moment.";
 
 /** The alerts search a run's chain began with, and the door that started it, or null: the search itself, and a scoring run the runner started after one. A links run and a hand-started scoring run have none to hand on. */
 export function chainOrigin(run: ActiveRun): ActiveRun["origin"] {
@@ -73,6 +73,7 @@ interface Refusal { message: string; wait: boolean }
  */
 export function startRefusal(kind: RunKind, job: string, ahead = false, linkJob?: string): Refusal | null {
   const runs = [...state.runs.values()];
+  if (kind === "tailor" && applyActive(job)) return { message: APPLY_HOLDS_DOCUMENTS, wait: false }; // it uploads the documents this run would replace
   // A follow-on that is about to start (the scoring run of a search: its placeholder is shown, its run is not made yet) holds back every
   // direct start exactly as it holds back the queue: it goes first, or the search would end unscored.
   if (!ahead && chainPending()) return { message: CHAIN_PENDING, wait: kind === "tailor" };

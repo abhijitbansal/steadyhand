@@ -440,6 +440,7 @@ describe("the kept snapshot when a label repeats on the current page", () => {
 
 describe("what the record says about a drafted answer", () => {
   const markApplied = async (s) => {
+    await vi.waitFor(() => expect(box(s.env).textContent).toContain("Put in the field.")); // the put is over (it holds submits a moment after writing)
     setChecked(s.env.q("input[name=confirm]"), true);
     click(s.env.q("button[data-action=record]"));
     await vi.waitFor(() => expect(s.env.callsTo("/api/ext/record")).toHaveLength(1));
@@ -491,6 +492,7 @@ describe("what the record says about a drafted answer", () => {
     const s = await ready();
     click(box(s.env).querySelector("[data-action=put-answer]"));
     await vi.waitFor(() => expect(s.env.pageValue("why")).toBe(DRAFT));
+    await vi.waitFor(() => expect(box(s.env).textContent).toContain("Put in the field."));
     await editAndCheck(s, EDITED);
     click(box(s.env).querySelector("[data-action=put-answer]"));
     await vi.waitFor(() => expect(s.env.pageValue("why")).toBe(EDITED));

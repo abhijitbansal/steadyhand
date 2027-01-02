@@ -4,10 +4,10 @@ import { chmodSync, lstatSync, mkdirSync, openSync, readdirSync, statSync, write
 import { homedir } from "node:os";
 import { type LocalConfig } from "./config";
 import { childEnv, maskOutput } from "./jf";
-import { DOCTOR_QUERY, emailStatusTargets, type RunKind, TAILOR_DRAFT_FILES } from "./runner-config";
+import { APPLY_BASH_TIMEOUT_MS, DOCTOR_QUERY, emailStatusTargets, type RunKind, TAILOR_DRAFT_FILES } from "./runner-config";
 import { type DoctorGmail, writeDoctorLast } from "./runner-doctor";
 import { removeFile } from "./runner-process";
-import { type ActiveRun, allRuns, isFile, isLaneKind, type Outcome, runsDir, type RunStatus, type RunVia } from "./runner-state";
+import { type ActiveRun, allRuns, applyStateFile, isFile, APPLY_SAID, type ApplyReason, type Outcome, runsDir, type RunStatus, type RunVia } from "./runner-state";
 
 const DRAFT_FILES = TAILOR_DRAFT_FILES;
 const KEEP_LOGS = 10;
@@ -16,6 +16,7 @@ const KEEP_DOCTOR_LOGS = 2;
 /** The answer runs' logs are kept apart too (up to twenty runs a day), and the form-plan runs' the same way. */
 const KEEP_ANSWER_LOGS = 10;
 const KEEP_FORM_PLAN_LOGS = 10;
+const KEEP_APPLY_LOGS = 10;
 /** What is kept of a child's stderr: the last bytes, written to the log when the run ends. */
 export const STDERR_TAIL_BYTES = 4096;
 const TAIL_LINES = 6;
@@ -47,7 +48,11 @@ export function runEnv(cfg: LocalConfig, run: ActiveRun, counter: { nonce: strin
   const answer: Record<string, string> = run.kind === "answer" && run.options.answer !== undefined ? { JF_RUN_ANSWER: String(run.options.answer) } : {};
   // form-plan: which plan of the job this run makes; the hook allows only that number's files and commands. The form is in the request file, never here.
   const formPlan: Record<string, string> = run.kind === "form-plan" && run.options.formPlan !== undefined ? { JF_RUN_FORM_PLAN: String(run.options.formPlan) } : {};
-  return { ...env, JF_RUN_KIND: run.kind, JF_RUN_JOB: run.job, ...email, ...find, ...doctor, ...answer, ...formPlan };
+  // apply: which run of the job this is, and the state file the hook and `jf apply-run` read. Claude can read neither the file nor its folder. Both Bash limits: one wait is nine minutes.
+  const apply: Record<string, string> = run.kind === "apply" && run.options.apply !== undefined
+    ? { JF_RUN_APPLY: String(run.options.apply), JF_RUN_APPLY_STATE: applyStateFile(cfg, run.job, run.options.apply), BASH_DEFAULT_TIMEOUT_MS: String(APPLY_BASH_TIMEOUT_MS), BASH_MAX_TIMEOUT_MS: String(APPLY_BASH_TIMEOUT_MS) }
+    : {};
+  return { ...env, JF_RUN_KIND: run.kind, JF_RUN_JOB: run.job, ...email, ...find, ...doctor, ...answer, ...formPlan, ...apply };
 }
 
 /**
@@ -72,16 +77,17 @@ function prepareLogDir(cfg: LocalConfig, kind: RunKind): string {
   const dir = runsDir(cfg);
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   chmodSync(dir, 0o700); // mkdir's mode is subject to the umask and ignored for an existing directory
-  const all = readdirSync(dir).filter((n) => /^(tailor|check-email|find-jobs|doctor|answer|form-plan)-.+\.log$/.test(n));
+  const all = readdirSync(dir).filter((n) => /^(tailor|check-email|find-jobs|doctor|answer|form-plan|apply)-.+\.log$/.test(n));
   const active = new Set(allRuns().map((run) => run.logName).filter((name): name is string => name !== null));
-  const own = (name: string): boolean => name.startsWith("doctor-") || name.startsWith("answer-") || name.startsWith("form-plan-");
+  const own = (name: string): boolean => name.startsWith("doctor-") || name.startsWith("answer-") || name.startsWith("form-plan-") || name.startsWith("apply-");
   const doctor = kind === "doctor";
   const answer = kind === "answer";
   const formPlan = kind === "form-plan";
-  trimLogs(dir, all.filter((n) => !own(n)), doctor || answer || formPlan ? KEEP_LOGS : KEEP_LOGS - 1, active);
+  trimLogs(dir, all.filter((n) => !own(n)), doctor || answer || formPlan || kind === "apply" ? KEEP_LOGS : KEEP_LOGS - 1, active);
   trimLogs(dir, all.filter((n) => n.startsWith("doctor-")), doctor ? KEEP_DOCTOR_LOGS - 1 : KEEP_DOCTOR_LOGS, active);
   trimLogs(dir, all.filter((n) => n.startsWith("answer-")), answer ? KEEP_ANSWER_LOGS - 1 : KEEP_ANSWER_LOGS, active); // twenty a day must not push a tailor or find log out of the ten
   trimLogs(dir, all.filter((n) => n.startsWith("form-plan-")), formPlan ? KEEP_FORM_PLAN_LOGS - 1 : KEEP_FORM_PLAN_LOGS, active);
+  trimLogs(dir, all.filter((n) => n.startsWith("apply-")), kind === "apply" ? KEEP_APPLY_LOGS - 1 : KEEP_APPLY_LOGS, active);
   return dir;
 }
 
@@ -89,7 +95,7 @@ function prepareLogDir(cfg: LocalConfig, kind: RunKind): string {
 export function openLog(cfg: LocalConfig, kind: RunKind, job: string, via: RunVia, laneN?: number): { fd: number; name: string } {
   const dir = prepareLogDir(cfg, kind);
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-  const name = isLaneKind(kind) && laneN !== undefined ? `${kind}-${job}-${laneN}-${stamp}.log` : `${kind}-${job}-${stamp}.log`;
+  const name = laneN !== undefined ? `${kind}-${job}-${laneN}-${stamp}.log` : `${kind}-${job}-${stamp}.log`;
   const file = path.join(dir, name);
   const fd = openSync(file, "wx", 0o600);
   chmodSync(file, 0o600);
@@ -110,6 +116,14 @@ export function resultMarker(text: string, word = "TAILOR_RESULT"): Outcome {
   const marks = [...text.matchAll(new RegExp(`^${word}: (ok|failed)\\b`, "gm"))];
   const last = marks.at(-1)?.[1];
   return last === "ok" ? "ok" : last === "failed" ? "failed" : "unknown";
+}
+
+/** What the end of an apply run says, as one fixed word: a limit, `finished`, or the reason its last line names. Null for anything else: the model's own words go nowhere. */
+export function applySaid({ subtype, text, isError }: ClaudeResult): ApplyReason | null {
+  if (/budget|max_turns/i.test(subtype)) return "limit";
+  const last = isError ? undefined : [...text.matchAll(/^APPLY_RUN_RESULT: (?:ok|stopped ([a-z-]{1,20}))[ \t]*$/gm)].at(-1);
+  if (last === undefined) return null;
+  return last[1] === undefined ? "finished" : (APPLY_SAID.find((word) => word === last[1]) ?? null);
 }
 
 /**

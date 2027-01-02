@@ -202,6 +202,52 @@ export const HELP_SECTIONS = [
     ],
   },
   {
+    id: "applyrun",
+    title: "Apply with Claude",
+    shows: "Above the numbered steps, for a job whose documents are approved. Claude opens the form in a new tab, attaches the job's files, fills your saved answers and asks you the rest here. While it works the page is held: Claude cannot press Submit, and questions that are yours stay untouched. Keep the panel open: Claude can act only while the panel reports that the page is held.",
+    buttons: [
+      {
+        name: "Apply with Claude",
+        does: "Asks Chrome for access to the form's site, then starts the run. If you know people at the company, their names are shown first. After a run that stopped early the button reads Apply again with Claude, and you choose between finishing by hand and starting again.",
+        disabledWhen: "While another step of the panel is busy. The manager refuses a job that is not tailored, one over the daily limit and, when the case-study site is on, one whose case-study link is not live. The panel shows its reason.",
+        never: "Never submits the application, never fills pay, terms or passwords, and never starts on LinkedIn.",
+      },
+      {
+        name: "Use this, Use and remember, Skip",
+        does: "Answers a question Claude asks. Use and remember also saves the answer for later forms. Draft answer, under a long question, asks Claude for a text; it is used only after you press Use this. All questions shown together are sent together.",
+        disabledWhen: "While the answer is empty, and while another press is being handled.",
+        never: "Never offers to remember pay, legal or personal questions.",
+      },
+      {
+        name: "Confirm for this form",
+        does: "Selects your saved legal answer on the page, after you have read the form's full wording in the panel. I'll do it myself leaves the question to you.",
+        disabledWhen: "While another press is being handled. A question that is too long to show whole has no Confirm button.",
+        never: "Never selects a legal answer without this press, and never lets Claude select one.",
+      },
+      {
+        name: "I need the page",
+        does: "Pauses Claude, waits five seconds and gives you the page: for a cookie banner, an Apply button or Save and Continue. Press I'm done when Claude may go on. A sign-in page is unlocked for you without this press.",
+        disabledWhen: "Until the form's tab is open, and while another press is being handled.",
+        never: "Never lets Claude act while you have the page, and never lets it go on while a pay field has an answer.",
+      },
+      {
+        name: "Stop",
+        does: "Ends the run. What Claude filled stays on the page, and the page is released five seconds later.",
+        disabledWhen: "Once the run is stopping.",
+      },
+      {
+        name: "Release the page",
+        does: "Appears when the local manager does not answer. It gives you the page although Claude may still be working in that tab.",
+        never: "Never appears while the manager answers.",
+      },
+      {
+        name: "Allow <host>",
+        does: "Appears when the form comes from a second site inside the page. Pressing it asks Chrome for that one site and holds the form there too.",
+        never: "Never asks for all sites.",
+      },
+    ],
+  },
+  {
     id: "fill",
     title: "Fill and attach",
     shows: "Step 3. The one solid button, and the quiet scan and fill buttons below it. After a run it reports what was attached, what was filled, what was already on the page, and how many answers still need you. It always ends with: Not submitted. Review, then press Submit yourself.",
@@ -210,7 +256,7 @@ export const HELP_SECTIONS = [
         name: "Fill and attach",
         does: "In one press: attaches the job's resume PDF and cover letter to the page's upload fields, fills the answers that match your answer bank exactly (without overwriting anything already there), outlines what is left, and stops. On a form with several steps, press it again on each step.",
         disabledWhen: "While a run is going, and when the job is already recorded as applied.",
-        never: "Never presses Submit or any other button on the page, and never fills checkboxes, consents, pay or answers marked for you to give. It uploads only the job's resume PDF and cover letter, only when the job is tailored, its record is complete and, when the case-study site is on, its case-study link is live (otherwise it attaches nothing and says why), and never on LinkedIn.",
+        never: "Never presses Submit or anything but a planned answer option, and never fills checkboxes, consents, pay or answers marked for you to give. It uploads only the job's resume PDF and cover letter, only when the job is tailored, its record is complete and, when the case-study site is on, its case-study link is live (otherwise it attaches nothing and says why), and never on LinkedIn.",
       },
       {
         name: "Allow <host>",
@@ -231,15 +277,15 @@ export const HELP_SECTIONS = [
       },
       {
         name: "Fill N exact matches",
-        does: "After a scan, fills only the fields whose label matches an answer exactly, and reads them back. It appears when there is at least one such field. A dropdown that lists its options only when opened (react-select, typeahead) is filled by typing the answer into its box, moving the highlight onto the option whose text is exactly that answer, and pressing Enter; when no option matches, or the page does not keep it, the box is cleared and the field is listed with a Copy button.",
+        does: "After a scan, fills only the fields whose label matches an answer exactly, and reads them back. It appears when there is at least one such field. A dropdown that lists its options only when opened (react-select, typeahead) is filled by opening it and pressing the option with exactly that text.",
         disabledWhen: "While a scan or fill is going.",
-        never: "Never fills a fuzzy match, a copy-only answer, a checkbox or a consent, never picks a dropdown option that only resembles the answer, never clicks (Enter, ArrowDown and Escape in a dropdown's own box are the only keys it sends), and never writes on LinkedIn.",
+        never: "Never fills a fuzzy match, a copy-only answer, a checkbox or a consent, never picks a dropdown option that only resembles the answer, never presses Submit, Next, a link or a checkbox, and never writes on LinkedIn.",
       },
       {
         name: "Plan with Claude",
-        does: "Under the Fill and attach buttons, for a job whose documents are approved (tailored). The first press reads the form on the page (it writes nothing) and asks; Yes, plan it starts a Claude run on the manager that plans every field from the job posting, your answer bank and your fact sheet: the bank's exact answers, a draft for each free-text question, a question for you where nothing fits, the resume and cover letter upload fields, and what stays yours. It uses your Claude usage, and a daily limit of plans started from the panel applies. Each row then offers what you can do with it: type your answer and press Save answer (or Save to bank to keep it), press Use this answer on a draft (or Edit it first), or switch between your bank entry and Claude's suggestion when they differ. Every change is stored by the manager on your press, never as you type. When the plan is ready, Fill with plan does the page work in one press: it fetches the plan's values from the manager, attaches the resume and cover letter the plan names through the same upload gate (first, as Fill and attach does, then waits and reads the form again), types the answers and picks the dropdown options the page still has, reads every field back and reports each row: filled, not filled and why, waiting for you, or yours to give. A draft is recorded as Claude's (generated) only while you left it unchanged; an answer you typed or edited is recorded as yours.",
+        does: "Under the Fill and attach buttons, for a job whose documents are approved (tailored). The first press reads the form on the page (it writes nothing) and asks; Yes, plan it opens each dropdown once to read its options (nothing is chosen), then starts a Claude run on the manager that plans every field from the job posting, your answer bank and your fact sheet: the bank's exact answers, a draft for each free-text question, a question for you where nothing fits, the resume and cover letter upload fields, and what stays yours. It uses your Claude usage, and a daily limit of plans started from the panel applies. Each row then offers what you can do with it: type your answer and press Save answer (or Save to bank to keep it), press Use this answer on a draft (or Edit it first), or switch between your bank entry and Claude's suggestion when they differ. Every change is stored by the manager on your press, never as you type. When the plan is ready, Fill with plan does the page work in one press: it fetches the plan's values from the manager, attaches the resume and cover letter the plan names through the same upload gate (first, as Fill and attach does, then waits and reads the form again), types the answers and picks the dropdown options the page still has, reads every field back, tries once more what the page did not keep, and reports each row (required fields that are still empty first): filled, not filled and why, waiting for you, or yours to give. A draft is recorded as Claude's (generated) only while you left it unchanged; an answer you typed or edited is recorded as yours. After a fill, Plan the rest asks again and plans only the fields that are still empty and not yours.",
         disabledWhen: "While a plan is being made (Cancel plan stops it), while a fill is going, and, for Fill with plan, until the plan is ready (not while it needs edits). Not offered, with a note, until the job's documents are approved; not offered for a recorded job; not offered at all on LinkedIn.",
-        never: "Never types into the page except on your Fill with plan press, and never presses Submit or any other button on the page, fills a checkbox, consent, pay or copy-only answer, overwrites a field that already holds a different answer, or fills a field whose question changed since the plan. It uploads only the job's resume PDF and cover letter, only through the upload gate. A plan that touched a withheld value is held and never shown, and an answer you have not approved stays waiting.",
+        never: "Never types into the page except on your Fill with plan press, and never presses Submit or anything but a planned answer option, fills a checkbox, consent, pay or copy-only answer, overwrites a field that already holds a different answer, or fills a field whose question changed since the plan. It uploads only the job's resume PDF and cover letter, only through the upload gate. A plan that touched a withheld value is held and never shown, and an answer you have not approved stays waiting.",
       },
     ],
   },

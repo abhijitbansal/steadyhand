@@ -6,11 +6,12 @@
 
 import { ApiError, DEFAULT_SERVER, createClient, serverPort } from "./api.js";
 import { createAnswerActions } from "./answer-actions.js";
+import { createApplyRun, emptyApplyRun } from "./apply-run-actions.js";
 import { createAttachActions } from "./attach-actions.js";
 import { createBankActions, emptyBankState } from "./bank-actions.js";
 import { createBankSaveActions } from "./bank-save-actions.js";
 import { createDocsActions, emptyDocsState } from "./docs-actions.js";
-import { clearSession, endWatch, getBindings, getSessions, hasAutoScan, setBinding, takeAutoScan } from "./bindings.js";
+import { clearSession, endWatch, getBindings, getSessions, hasApplyAsk, hasAutoScan, setBinding, takeAutoScan, watchApplyAsk } from "./bindings.js";
 import { createFileActions } from "./file-actions.js";
 import { createFillActions } from "./fill-actions.js";
 import { createFindActions, emptyFindState } from "./find-actions.js";
@@ -22,6 +23,7 @@ import { PENDING_TTL_MS, loadSettings, peekPendingPair, saveSettings, takePendin
 import { TOO_LARGE_TO_OPEN } from "./docs-copy.js";
 import { setNotice } from "./snapshot.js";
 import { el, replaceContent } from "./ui.js";
+import { renderApplyRun } from "./view-apply-run.js";
 import { renderBank, renderViews } from "./view-bank.js";
 import { renderConnect, renderConnection, renderPair, renderSetup } from "./view-connect.js";
 import { renderDocs } from "./view-docs.js";
@@ -43,12 +45,12 @@ const MANAGER_FAILED = "Could not open the manager.";
 // The panel is one column: a header with the connection status, then the flow in its natural order (1 Job, 2 Documents,
 // 3 Fill and attach, 4 Review, 5 Record), then a collapsed More with the connection form and the tab manager. Until the
 // panel is connected the pairing form (setup) leads the flow instead.
-const SECTIONS = ["connect", "pair", "setup", "watch", "job", "docs", "fill", "review", "record", "bank", "connection", "find", "tabs"];
+const SECTIONS = ["connect", "pair", "setup", "watch", "applyrun", "job", "docs", "fill", "review", "record", "bank", "connection", "find", "tabs"];
 // Sections that read each other's state redraw together: the review lists what a fill left, the primary button moves from
 // Fill and attach to Record when a fill finishes, and the Documents step follows the job.
 // The Find jobs step and the Job step's "Add this page as a job" read each other's state (a page that is a candidate is not offered again).
 // The view switch (Apply | Answers) is not a numbered section: it sits under the header and redraws with the sections it switches.
-const LINKED = { connect: ["connect", "pair", "setup", "connection", "views"], views: ["views", "job", "docs", "fill", "review", "record", "bank"], job: ["job", "docs"], fill: ["fill", "review", "record"], find: ["find", "job", "docs"] };
+const LINKED = { connect: ["connect", "pair", "setup", "connection", "views"], views: ["views", "job", "docs", "fill", "review", "record", "bank"], job: ["job", "docs", "applyrun"], fill: ["fill", "review", "record"], find: ["find", "job", "docs"] };
 
 // What Fill and attach did for one job in one tab belongs to the tab and the job, not to the URL: a multi-step form changes
 // URL or hash on every step, and the cover letter attached on step 1 was still sent. `carry` is that part of the state
@@ -87,6 +89,14 @@ function connectionPhase(error) {
   return "offline";
 }
 
+/** The clock of an Apply run: a worker's timer, because Chrome slows the panel's own when it is covered (beat-worker.js). */
+function beatFromWorker(chrome, fn, ms) {
+  const worker = new Worker(chrome.runtime.getURL("src/beat-worker.js"));
+  worker.onmessage = () => void fn();
+  worker.postMessage(ms);
+  return () => worker.terminate();
+}
+
 function withDefaults(deps) {
   return {
     fetch: (...args) => globalThis.fetch(...args),
@@ -106,6 +116,7 @@ function withDefaults(deps) {
       return () => clearInterval(id);
     },
     ...deps,
+    startBeat: deps.startBeat ?? ((fn, ms) => beatFromWorker(deps.chrome, fn, ms)),
   };
 }
 
@@ -114,7 +125,7 @@ export async function mountPanel(root, rawDeps) {
   const { chrome } = deps;
   const state = {
     phase: "loading", httpStatus: 0, settings: { server: DEFAULT_SERVER, token: "" }, jobs: [], tab: null, tabs: [], bindings: {}, sessions: {},
-    pending: null, pairError: "", run: null, siteOn: true, view: "apply", bank: emptyBankState(), answers: new Map(), answersJob: "", docs: emptyDocsState(), find: emptyFindState(), key: "", match: null, search: "", pick: null, pickError: "", notice: null, contextKey: "", fill: freshFill(), record: freshRecord(null), watch: emptyWatchState(), formPlan: emptyFormPlan(),
+    pending: null, pairError: "", run: null, siteOn: true, view: "apply", bank: emptyBankState(), answers: new Map(), answersJob: "", docs: emptyDocsState(), find: emptyFindState(), key: "", match: null, search: "", pick: null, pickError: "", notice: null, contextKey: "", fill: freshFill(), record: freshRecord(null), watch: emptyWatchState(), formPlan: emptyFormPlan(), applyRun: emptyApplyRun(),
   };
   const app = { state, deps, client: null, actions: {} };
   const containers = Object.fromEntries([...SECTIONS, "views"].map((name) => [name, el("div", { "data-section": name })]));
@@ -123,7 +134,7 @@ export async function mountPanel(root, rawDeps) {
     el("header", { class: "panel-head" },
       el("div", { class: "head-title" }, el("h1", {}, "Steadyhand"), el("button", { type: "button", class: "quiet help-link", "data-help": "", "data-action": "open-help", "aria-label": "Open the help page in a new tab" }, "Help")),
       containers.connect),
-    containers.pair, containers.setup, containers.views, containers.watch, containers.job, containers.docs, containers.fill, containers.review, containers.record, containers.bank, more,
+    containers.pair, containers.setup, containers.views, containers.watch, containers.applyrun, containers.job, containers.docs, containers.fill, containers.review, containers.record, containers.bank, more,
   );
   // The help page is packaged with the extension (src/help.html). A link followed inside the side panel would replace the panel,
   // so a click on any [data-help] link (the header's Help, a step's info link) opens it in a full tab instead. The id comes from our own
@@ -175,6 +186,7 @@ export async function mountPanel(root, rawDeps) {
     setup: () => renderSetup(app),
     watch: () => (online() ? renderWatch(app) : null),
     views: () => (online() ? renderViews(app) : null),
+    applyrun: () => (online() || state.applyRun.stage === "live" ? renderApplyRun(app) : null), // a live run shows on every tab and view
     job: () => (online() && applying() ? renderJob(app) : null),
     docs: () => (matched() && applying() ? renderDocs(app) : null),
     fill: () => (matched() && applying() ? renderFill(app) : null),
@@ -328,6 +340,8 @@ export async function mountPanel(root, rawDeps) {
       failed(error);
     }
     renderAll();
+    await app.actions.applySync(); // a run that went on while the panel was closed
+    await app.actions.applyAsked(); // or one asked for on the manager's job page
     await autoScanOnce();
     await rescanIfDue();
   }
@@ -498,7 +512,7 @@ export async function mountPanel(root, rawDeps) {
   Object.assign(app.actions, { load, refresh, savePairing, acceptPendingPair, declinePendingPair, confirmPick, openMaterial, focusTab });
   const fillActions = createFillActions(app);
   Object.assign(app.actions, createWatchActions(app, { carryFor }));
-  Object.assign(app.actions, fillActions, createRecordActions(app, fillActions.internals), createAttachActions(app, fillActions.internals), createDocsActions(app), createFindActions(app), createBankActions(app), createBankSaveActions(app), createFileActions(app), createAnswerActions(app, fillActions.internals), createFormPlanActions(app, fillActions.internals));
+  Object.assign(app.actions, fillActions, createRecordActions(app, fillActions.internals), createAttachActions(app, fillActions.internals), createDocsActions(app), createFindActions(app), createBankActions(app), createBankSaveActions(app), createFileActions(app), createAnswerActions(app, fillActions.internals), createFormPlanActions(app, fillActions.internals), createApplyRun(app));
 
   const onTabUpdated = (_id, changeInfo) => {
     if (changeInfo && changeInfo.url === undefined && changeInfo.status !== "complete") return;
@@ -516,6 +530,7 @@ export async function mountPanel(root, rawDeps) {
   chrome.storage.session.onChanged?.addListener(() => void app.actions.watchSync().catch(() => undefined));
   // A pair message that arrives while the panel is open (or the request going away) redraws the prompt.
   watchPendingPair(chrome.storage.session, () => void syncPending().then(() => app.rerender("pair")));
+  watchApplyAsk(chrome.storage.session, () => void hasApplyAsk(chrome.storage.session, state.tab?.windowId).then((waits) => (waits && app.client ? refresh() : undefined)));
   const stopPolling = deps.schedulePoll(() => app.actions.watchPoll(), WATCH_POLL_MS);
   app.stop = () => {
     stopPolling();
@@ -524,6 +539,7 @@ export async function mountPanel(root, rawDeps) {
     app.actions.findStop?.(); // and the Find jobs one
     app.actions.answersStop?.(); // and the drafted answers' polls
     app.actions.formPlanStop?.(); // and the plan's poll
+    app.actions.applyStop?.(); // and the Apply run's clock: the run itself goes on, and the page stays held
   };
 
   await syncPending(); // a request that arrived while the panel was closed

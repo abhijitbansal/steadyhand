@@ -91,6 +91,16 @@
             "command": "python3 \"$CLAUDE_PROJECT_DIR\"/scripts/hooks/runner_bash_guard.py || { echo 'runner_bash_guard unavailable (python3 or the script is missing or crashed); blocking the file edit' >&2; exit 2; }"
           }
         ]
+      },
+      {
+        "matcher": "mcp__claude-in-chrome__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 30,
+            "command": "python3 \"$CLAUDE_PROJECT_DIR\"/scripts/hooks/runner_bash_guard.py || { echo 'runner_bash_guard unavailable (python3 or the script is missing or crashed); blocking the browser call' >&2; exit 2; }"
+          }
+        ]
       }
     ]
   }

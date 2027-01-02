@@ -7,7 +7,7 @@ compatibility: "Needs a browser tool (written against claude-in-chrome). The Sub
 
 # Greenhouse applications (claude-in-chrome)
 
-Fill every field that is safe to fill. Stop before the final Submit and hand over: never click `Submit application`. Never see, type or store a password. Never tick or choose truthfulness, terms, employment-agreement or other legal attestation fields: the applicant does. A plain privacy-notice acknowledgment may be ticked only under the `jf-apply-core` exception. Free text traces to the fact sheet and passes the outbound-text guard before it is typed. Read values back before hand-over and log only read-back or applicant-reported values. Hard rules live in `jf-apply-core`; widget recipes live in `jf-chrome-form-widgets`. This file adds Greenhouse facts only.
+Fill every field that is safe to fill. Stop before the final Submit and hand over: never click `Submit application`. Never see, type or store a password. Never tick or choose truthfulness, terms, employment-agreement or other legal attestation fields: the applicant does (`jf-apply-core` rule 3 lists four it may select after the applicant says yes to this form's wording). A plain privacy-notice acknowledgment may be ticked only under the `jf-apply-core` exception. Free text traces to the fact sheet and passes the outbound-text guard before it is typed. Read values back before hand-over and log only read-back or applicant-reported values. Hard rules live in `jf-apply-core`; widget recipes live in `jf-chrome-form-widgets`. This file adds Greenhouse facts only.
 
 ## When
 

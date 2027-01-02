@@ -554,7 +554,23 @@ def form_plan_warnings(root: Path, job_dir: Path) -> list[str]:
     return found
 
 
-def _validate_warnings(root: Path) -> list[str]:
+def apply_run_warnings(root: Path, job_dir: Path) -> list[str]:
+    """A file of `apply-runs/<n>/` that is not valid JSON, named by path only. A warning for the reasons `form_plan_warnings` gives."""
+    runs = job_dir / "apply-runs"
+    if runs.is_symlink() or not runs.is_dir():
+        return []
+    found = []
+    for path in sorted(runs.glob("*/*.json")):
+        try:
+            if path.is_symlink():
+                raise ValueError("link")
+            json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            found.append(f"{path.relative_to(root).as_posix()}: not valid JSON; stop the apply run, then delete {runs.relative_to(root).as_posix()}")
+    return found
+
+
+def _validate_warnings(root: Path, job: str | None = None) -> list[str]:
     """Findings that do not fail `jf validate`. Unreadable job files are skipped here; validate_tree already reports them."""
     warnings: list[str] = [w for w in [private_answers_warning(root), floors_warning(root)] if w]
     from .linktokens import site_url  # linktokens imports store, which imports this module
@@ -573,6 +589,7 @@ def _validate_warnings(root: Path) -> list[str]:
                 warnings += leftover_case_links(root, job_md.parent, meta, "tailored")
         warnings += temp_warnings(root, job_md.parent)
         warnings += form_plan_warnings(root, job_md.parent)
+        warnings += apply_run_warnings(root, job_md.parent)
     return warnings
 
 

@@ -318,3 +318,26 @@ describe("the extension stays 127.0.0.1-only", () => {
     expect(manifest.externally_connectable.matches).toEqual(["http://127.0.0.1/*"]);
   });
 });
+
+describe("the apply run", () => {
+  it("each call names the run, and only the start says it was confirmed", async () => {
+    const f = fakeFetch(() => jsonResponse({ ok: true }));
+    const api = createClient(BASE, TOKEN, f);
+    await api.applyRun("j");
+    await api.applyRunStatus();
+    await api.applyRunScan("j", 1, 2, { url: "https://x.test/a", ats: null, fields: [], slots: [] });
+    await api.applyRunAnswer("j", 1, 3, [{ id: "jf-1", skip: true }]);
+    await api.applyRunState("j", 1, { state: "working", tab: 7, hold: "scan-1" });
+    await api.applyRunCancel("j", 1);
+    await api.applyRunCancel("j", 1, "tab-closed");
+    expect(f.calls.map((c) => [c.url.replace(`${BASE}/api/ext/`, ""), JSON.parse(c.init.body)])).toEqual([
+      ["apply-run", { job: "j", confirm: true }],
+      ["apply-run-status", {}],
+      ["apply-run-scan", { job: "j", n: 1, page: 2, url: "https://x.test/a", ats: null, fields: [], slots: [] }],
+      ["apply-run-answer", { job: "j", n: 1, k: 3, answers: [{ id: "jf-1", skip: true }] }],
+      ["apply-run-state", { job: "j", n: 1, state: "working", tab: 7, hold: "scan-1" }],
+      ["apply-run-cancel", { job: "j", n: 1 }],
+      ["apply-run-cancel", { job: "j", n: 1, reason: "tab-closed" }],
+    ]);
+  });
+});

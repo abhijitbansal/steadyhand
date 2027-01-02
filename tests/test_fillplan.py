@@ -399,6 +399,14 @@ def test_combo_with_scanned_options_and_no_match_is_copy():
     assert item["action"] == "copy" and item["value"] is None and item["option_texts"] is None
 
 
+def test_a_dropdown_never_takes_the_nearest_option_and_a_select_still_does():
+    options = ["United Statess", "Canada"]
+    label = "What country would you be working from"
+    assert one(_country_bank(), field(label, "select", options), "ashby")["chosen_option"] == "United Statess"
+    item = one(_country_bank(), field(label, "react-select", options), "ashby")
+    assert item["action"] == "copy" and item["chosen_option"] is None and item["option_texts"] is None
+
+
 @pytest.mark.parametrize("policy", ["always-ask", "never-fill", "fill-if-preauthorised"])
 def test_combo_with_a_withheld_policy_is_copy_without_texts(policy):
     item = one(_country_bank(policy=policy), field("What country would you be working from", "react-select"))

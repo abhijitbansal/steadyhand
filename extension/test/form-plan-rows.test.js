@@ -1,5 +1,6 @@
+import { getFormPlan, saveFormPlan } from "../src/bindings.js";
 import { describe, expect, it } from "vitest";
-import { SKIP_WORDS, reportRows, toFillPlan } from "../src/form-plan-rows.js";
+import { SKIP_WORDS, copyItems, leftToApplicant, reportRows, restOf, toFillPlan } from "../src/form-plan-rows.js";
 import { loadPage } from "./helpers.js";
 
 const field = (id, label, widget, over = {}) => ({ id, label, widget, required: false, options: null, ...over });
@@ -287,5 +288,42 @@ describe("reportRows", () => {
     const exec = [bankRow("jf-5", "checkbox", { value: "true" })];
     const rows = report([plan("jf-5", "bank")], exec, { "jf-5": "true" });
     expect(rows[0]).toMatchObject({ outcome: "not-filled", why: SKIP_WORDS.refusedWidget });
+  });
+});
+
+describe("what earlier plans left to the applicant", () => {
+  const field = (id, label, widget = "text") => ({ id, label, widget });
+  const first = leftToApplicant([], [{ id: "a", action: "copy", key: "salary-expectation" }, { id: "b", action: "yours" }, { id: "c", action: "bank", key: "x" }], [field("a", "Expected salary"), field("b", "Signature"), field("c", "Name")]);
+
+  it("keeps labels and bank keys only, and survives the next plan", () => {
+    expect(first).toEqual([{ label: "Expected salary", widget: "text", action: "copy", key: "salary-expectation" }, { label: "Signature", widget: "text", action: "yours", key: null }]);
+    const second = leftToApplicant(first, [{ id: "z", action: "yours" }], [field("z", "Notice period")]);
+    expect(second.map((one) => one.label)).toEqual(["Expected salary", "Signature", "Notice period"]);
+  });
+
+  it("is never planned again, whatever id the field has now", () => {
+    const now = [field("9", "Expected salary"), field("8", "Signature"), field("7", "Team size")];
+    expect(restOf(now, {}, first, []).map((one) => one.label)).toEqual(["Team size"]);
+  });
+
+  it("gives the record only the copy-only fields, by the id they have now", () => {
+    expect(copyItems(first, [field("9", "Expected salary"), field("8", "Signature")])).toEqual([{ id: "9", label: "Expected salary", widget: "text", action: "copy", key: "salary-expectation" }]);
+  });
+
+  it("is still known after the panel is closed and opened, the newest first to stay, and holds no answer", async () => {
+    const store = {};
+    const session = { get: async (key) => (typeof key === "string" ? { [key]: store[key] } : { ...store }), set: async (items) => { Object.assign(store, structuredClone(items)); }, remove: async (key) => { delete store[key]; } };
+    const many = Array.from({ length: 400 }, (_, i) => ({ label: `Question ${i}`, widget: "text", action: "yours", key: null }));
+    await saveFormPlan(session, 7, { job: "acme", n: 1, url: "https://jobs.example.com/a", planned: [], left: [...many, { ...first[0], value: "123456" }], report: null });
+    const kept = await getFormPlan(session, 7);
+    expect(kept.left.at(-1)).toEqual(first[0]);
+    expect(JSON.stringify(store)).not.toContain("123456");
+  });
+
+  it("a remark added to the label does not make it a new question; a longer question is one", () => {
+    const left = [{ label: "Amount", widget: "text", action: "copy", key: null }];
+    const now = [field("1", "Amount This field is required"), field("2", "Amount of experience")];
+    expect(restOf(now, {}, left, []).map((one) => one.id)).toEqual(["2"]);
+    expect(copyItems(left, now).map((one) => one.id)).toEqual(["1"]);
   });
 });

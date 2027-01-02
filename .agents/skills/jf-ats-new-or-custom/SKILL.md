@@ -7,7 +7,7 @@ compatibility: "Needs a browser tool (written against claude-in-chrome). The Sub
 
 # New or custom application portals (claude-in-chrome)
 
-Fill only what is plainly safe, stop before the final Submit, and turn what you learn into a new `jf-ats-<vendor>` skill. Hard rules live in `jf-apply-core`; widget recipes live in `jf-chrome-form-widgets`. Never see, type or store a password. Never tick consent, privacy, SMS opt-in, truthfulness or legal boxes: the applicant does. Free text traces to the fact sheet and passes the outbound-text guard before it is typed. Read values back before hand-over and log only read-back or applicant-reported values.
+Fill only what is plainly safe, stop before the final Submit, and turn what you learn into a new `jf-ats-<vendor>` skill. Hard rules live in `jf-apply-core`; widget recipes live in `jf-chrome-form-widgets`. Never see, type or store a password. Never tick consent, privacy, SMS opt-in, truthfulness or legal boxes: the applicant does (`jf-apply-core` rule 3 lists four it may select after the applicant says yes to this form's wording). Free text traces to the fact sheet and passes the outbound-text guard before it is typed. Read values back before hand-over and log only read-back or applicant-reported values.
 
 ## Status of this file
 

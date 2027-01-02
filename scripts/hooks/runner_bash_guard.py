@@ -29,6 +29,8 @@ A form-plan run (one application form; `form-plan` kind) has the job id as its "
 `uv run jf form-plan values <job> <n>` or `check <job> <n>`; Read is one of 31 exact files and Write one of 21, Edit and every other tool are refused. The file lists and the full rule are in the sibling
 `scripts/hooks/runner_form_plan_guard.py`, loaded from this script's own folder.
 
+An apply run (one application form filled in Chrome; `apply` kind) is the only one with browser tools; its rules are in the sibling `scripts/hooks/runner_apply_guard.py`.
+
 Bash: a command is allowed only when it is printable ASCII, contains none of `; & | < > ` $ ( ) { } * ? [ ] ' " \\ ~ #`, and
 matches, in full, one of the kind's patterns below. The permission rules in the run's allow list are the first layer; this is the
 second, and it does not depend on how the CLI splits compound commands or expands globs and quotes. For check-email every field
@@ -75,6 +77,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -95,6 +98,7 @@ EMPLOYER_MISSING = EMPLOYER is None and employer.required(REPO)  # absent while 
 platforms = _load("jf_platforms", REPO / "jobfinder" / "platforms.py")
 find_guard = _load("jf_runner_find_guard", HERE / "runner_find_guard.py")
 form_plan_guard = _load("jf_runner_form_plan_guard", HERE / "runner_form_plan_guard.py")  # the form-plan run's numbers and file lists
+apply_guard_rules = _load("jf_runner_apply_guard", HERE / "runner_apply_guard.py")  # the apply run's browser, file and command rules (not apply_guard.py, which the project settings wire)
 _project_dir, _plain_text = find_guard.project_dir, find_guard.plain_text  # the two helpers both halves use
 
 JOB_REF = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9-]{1,120}")
@@ -313,6 +317,8 @@ def _patterns(kind: str, job: str, env) -> list[str]:
     if kind == "form-plan":
         # exactly `values` and `check` for this run's own job and number; `request`, `status`, `edit`, `resolve` and `clear` are the manager's, and no validate, no index
         return [rf"uv run jf form-plan {sub} {re.escape(job)} {form_plan_guard.number(env)}" for sub in form_plan_guard.FORM_PLAN_SUBCOMMANDS]
+    if kind == "apply":
+        return apply_guard_rules.patterns(job, env)
     return []  # doctor: no shell command at all (its tool list does not offer Bash; this is the second layer)
 
 
@@ -393,6 +399,8 @@ def _run_identity(env) -> tuple[str, str] | None:
         return (kind, job) if _answer_number(env) else None
     if kind == "form-plan":
         return (kind, job) if form_plan_guard.number(env) else None
+    if kind == "apply":
+        return (kind, job) if apply_guard_rules.number(env) else None
     if kind == "find-jobs" and find_guard.FIND_RUN_ID.fullmatch(job):
         return (kind, job)
     return (kind, job) if kind == "doctor" and DOCTOR_RUN_ID.fullmatch(job) else None
@@ -583,21 +591,40 @@ def _form_plan_denial(tool: str, payload, env, identity) -> str | None:
     return f"runner_bash_guard: {problem}" if problem else None
 
 
+def _apply_denial(tool: str, payload, env, identity) -> str | None:
+    """Bash is the three commands; the browser and file rules are in the sibling runner_apply_guard.py."""
+    if tool == "Bash":
+        return _bash_denial(payload, env, identity, None, None)
+    if _is_chrome(tool):
+        problem = apply_guard_rules.chrome_denial(tool, payload.get("tool_input"), env, identity[1], time.time(), platforms.is_linkedin_host)
+    else:
+        problem = apply_guard_rules.file_denial(tool, payload.get("tool_input") if tool == "Read" else _against_project(payload, env), env, identity[1], find_guard)
+    return f"runner_bash_guard: {problem}" if problem else None
+
+
+def _is_chrome(tool) -> bool:
+    return isinstance(tool, str) and tool.startswith(apply_guard_rules.CHROME_PREFIX)
+
+
 def denial(payload, env) -> str | None:
     """The reason to refuse this tool call, or None to let the permission rules decide."""
     if not isinstance(payload, dict):
-        return "runner_bash_guard: this hook only judges Bash, Gmail search and draft, web and file calls, and this is not a well-formed one"
+        return "runner_bash_guard: this hook only judges Bash, Gmail search and draft, web, browser and file calls, and this is not a well-formed one"
     if _has_forbidden_key(payload):
         return "runner_bash_guard: a headless call may not set run_in_background or dangerouslyDisableSandbox"
     tool = payload.get("tool_name")
-    if tool not in JUDGED_TOOLS:
-        return "runner_bash_guard: this hook only judges Bash, Gmail search and draft, web and file calls, and this is not one of them"
+    if tool not in JUDGED_TOOLS and not _is_chrome(tool):
+        return "runner_bash_guard: this hook only judges Bash, Gmail search and draft, web, browser and file calls, and this is not one of them"
     identity = _run_identity(env)
     if identity is None:
         return "runner_bash_guard: this run has no valid kind and job, so no call is allowed"
     if not _has_project_dir(env):
         return "runner_bash_guard: this run has no usable CLAUDE_PROJECT_DIR, so no call is allowed"
     kind = identity[0]
+    if kind == "apply":
+        return _apply_denial(tool, payload, env, identity)
+    if _is_chrome(tool):
+        return "runner_bash_guard: only an apply run uses the browser"
     if kind == "doctor" and env.get("JF_RUN_QUERY") != DOCTOR_QUERY:
         return "runner_bash_guard: this run has no valid query from the local manager, so no call is allowed"  # the hook does not take the manager's word for what the query is
     if kind == "answer":

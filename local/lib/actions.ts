@@ -366,13 +366,14 @@ async function validateAndIndex(lines: string[], opts: WriteOptions): Promise<Ac
 }
 
 /**
- * Stop the job's waiting or running form plan once a write that moves the job out of `tailored` has landed (`jf set-status` and `jf apply-record` clear its plan folder, and a plan run
+ * Stop the job's waiting or running form plan, and its apply run, once a write that moves the job out of `tailored` has landed (`jf set-status` and `jf apply-record` clear its plan folder, and a plan run
  * that went on would bill into a folder that is gone). The runner is loaded here, not at the top: the runner imports this module. Called only after the write succeeded, so a refused
  * move (a busy gate, a transition `jf` refuses, an error) leaves the plan alone; the run hook refuses a Write into the cleared folder, so a stop just after the write is enough.
  */
 export async function stopPlanOf(job: string): Promise<void> {
-  const { cancelFormPlanOfJob } = await import("./runner");
+  const { cancelFormPlanOfJob, stopApplyRunOfJob } = await import("./runner");
   cancelFormPlanOfJob(job);
+  stopApplyRunOfJob(job);
 }
 
 const PARTIAL = "The reminder was dismissed, but the status was not changed";

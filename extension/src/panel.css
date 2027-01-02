@@ -161,6 +161,24 @@ label.check input { width: 20px; height: 20px; flex: none; accent-color: var(--a
 [data-role=pick-list] [data-role=pick-item] { width: 100%; text-align: left; font-weight: 500; }
 .pick-hint { display: block; font-weight: 400; }
 
+/* Apply with Claude (view-apply-run.js): a run's head, its cards and its log. */
+.apply-run { padding: var(--sp-4) 0; border-bottom: 1px solid var(--line); }
+.apply-run h2 { font: 600 var(--fs-lg)/1.3 var(--serif); overflow-wrap: anywhere; }
+.apply-run h3 { font: 600 var(--fs-md)/1.4 var(--sans); margin: var(--sp-4) 0 var(--sp-2); }
+.run-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); margin-bottom: var(--sp-2); }
+.run-head h2 { flex: 1 1 7rem; min-width: 0; }
+.card { margin: var(--sp-3) 0; padding: var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--surface); }
+.card p { margin: 0 0 var(--sp-2); }
+.card .row { margin-bottom: 0; }
+.card textarea { width: 100%; min-height: 4rem; padding: var(--sp-2) var(--sp-3); font: var(--fs-base)/1.4 var(--sans); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface); color: var(--fg); resize: vertical; }
+.question-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.run-log { margin: var(--sp-3) 0; }
+.run-log li { display: flex; align-items: baseline; gap: var(--sp-2); padding: var(--sp-1) 0; border: 0; }
+.run-log .label { font-weight: 500; }
+.run-log .meta { margin-left: auto; text-align: right; }
+.mark { flex: none; color: var(--ok); }
+[data-role=apply-yours] li, [data-role=apply-open] li { border: 0; padding: 2px 0; }
+
 /* Cards: the connection form while unpaired, the Looks submitted banner, the picker's confirm box */
 details { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); padding: 0 var(--sp-3); }
 summary { display: flex; align-items: center; min-height: var(--hit); cursor: pointer; font-weight: 600; }

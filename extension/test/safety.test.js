@@ -46,7 +46,7 @@ describe("no markup injection or code evaluation anywhere in src", () => {
 describe("the apply path never clicks, submits or sends a key", () => {
   // Every file that runs in the page or decides what runs there. ui.js and the view-* files add the panel's OWN button
   // listeners, which is why they are not in this list.
-  const APPLY_PATH = ["dom.js", "labels.js", "fill.js", "combo.js", "attach.js", "page.js", "frames.js", "answer-actions.js", "attach-actions.js", "attach-slots.js", "fill-actions.js", "form-plan-actions.js", "form-plan-rows.js", "plan-match.js", "form-plan-record.js", "form-plan-flow.js", "view-form-plan.js", "record-actions.js", "watch-actions.js", "watch.js", "submission.js"];
+  const APPLY_PATH = ["dom.js", "question.js", "labels.js", "fill.js", "press.js", "combo.js", "attach.js", "page.js", "frames.js", "answer-actions.js", "attach-actions.js", "attach-slots.js", "fill-actions.js", "form-plan-actions.js", "form-plan-fill.js", "form-plan-options.js", "form-plan-rows.js", "plan-match.js", "form-plan-record.js", "form-plan-flow.js", "view-form-plan.js", "apply-run-actions.js", "apply-run-answers.js", "apply-run-flow.js", "apply-run-page.js", "apply-run-pay.js", "apply-run-record.js", "view-apply-run.js", "hold-control.js", "record-actions.js", "watch-actions.js", "watch.js", "submission.js"];
   // Event names that mean a person did something: the click family, submit, keys, and every mouse, pointer or touch event.
   const INTERACTIVE = "click|dblclick|auxclick|contextmenu|mouse[a-z]*|pointer[a-z]*|touch[a-z]*|keydown|keyup|keypress|submit|wheel";
   const FORBIDDEN = [
@@ -61,44 +61,64 @@ describe("the apply path never clicks, submits or sends a key", () => {
     ["a dispatchEvent of something that is not an event built here", /dispatchEvent\s*\(\s*(?!new\s+(?:[\w.]*Event|Ctor)\s*\(|event\s*\))/],
     ["a fire() call whose type is not a plain double-quoted word", /(?<!function\s)\bfire\s*\((?!\s*win\s*,\s*\w+\s*,\s*"[a-z]+"\s*[,)])/],
   ];
-  // Owner ruling 2026-11-28: combo.js alone may send a key, a keydown of Enter, ArrowDown or Escape to a dropdown's own text box,
-  // through its one press() function. The two rows below are judged for combo.js by the narrower checks that follow.
-  const KEY_EXCEPTION = new Set(["a mouse, pointer or keyboard event object", "a string literal naming a click, submit, key, mouse, pointer or touch event"]);
-  it.each(FORBIDDEN)("%s appears nowhere in the apply path", (name, pattern) => {
-    for (const file of APPLY_PATH) {
-      if (file === "combo.js" && KEY_EXCEPTION.has(name)) continue;
-      expect(strip(text(file)), file).not.toMatch(pattern);
-    }
+  // press.js alone may press, and only an answer option of the planned field or the dropdown that lists them. It is
+  // judged by the narrower checks that follow; every other file, combo.js included, by the whole table.
+  it.each(FORBIDDEN)("%s appears nowhere in the apply path outside press.js", (_name, pattern) => {
+    for (const file of APPLY_PATH.filter((f) => f !== "press.js")) expect(strip(text(file)), file).not.toMatch(pattern);
   });
-  describe("combo.js: the one keyboard exception, kept narrow", () => {
-    const code = () => strip(text("combo.js"));
-    it("builds no mouse, pointer, touch or wheel event, and exactly one KeyboardEvent: a keydown inside press()", () => {
-      expect(code()).not.toMatch(/\b(Mouse|Pointer|Touch|Wheel)Event\b/);
-      expect(code().match(/KeyboardEvent/g)).toHaveLength(1);
-      expect(code()).toMatch(/function press\(win, input, key\) \{[^}]*new win\.KeyboardEvent\("keydown", \{ key: key,/);
+  describe("press.js: the one place a page is pressed, kept narrow", () => {
+    const code = () => strip(text("press.js"));
+    const body = (name) => code().split(new RegExp(`function ${name}\\(`))[1].split(/\n  }\n/)[0];
+    it("calls click() once, inside press(), and never submit or requestSubmit", () => {
+      expect(code().match(/\.\s*click\b/g)).toHaveLength(1);
+      expect(body("press")).toMatch(/el\.click\(\);/);
+      expect(code()).not.toMatch(/\.\s*(submit|requestSubmit)\b|\[\s*["'`](click|submit|requestSubmit)["'`]\s*\]/);
     });
-    it("names no interactive event but that one keydown", () => {
-      const named = [...code().matchAll(new RegExp(`(["'\`])(${INTERACTIVE})\\1`, "g"))].map((m) => m[2]);
-      expect(named).toEqual(["keydown"]);
+    it("calls press() in three places only, each behind the refusals", () => {
+      expect(code().match(/(?<!function )\bpress\(/g)).toHaveLength(3);
+      expect(body("openList")).toMatch(/^[^]*var control = dropdownOf\(doc, item\);\s*if \(!control\) return \[\];[^]*if \(press\(win, control, \[control\], function \(\) \{ return jf\.planTarget\(doc, item\)\.reason; \}\)\) return \[\];/);
+      expect(body("dropdownOf")).toMatch(/isLinkedInPage\(doc\)[^]*planTarget\(doc, item\)[^]*unsafe\(target\.els\[0\], target\.els\) \? null/);
+      expect(body("pressOption")).toMatch(/isLinkedInPage\(doc\)\) return[^]*action !== "fill"\) return[^]*if \(target\.reason\) return[^]*unsafe\(el, target\.els\);[^]*if \(reason\) return reason;[^]*indexOf\(el\) === -1\) return NOT_AN_OPTION;[^]*return press\(doc\.defaultView, el, target\.els, function \(\) \{\s*return wordsOf\(doc, el\) !== text \? NOT_AN_OPTION : targetFor\(doc, item\)\.reason;\s*\}\);$/);
+      expect(body("press")).toMatch(/var reason = unsafe\(el, own, confirmed\) \|\| still\(\);\s*if \(!reason\) el\.click\(\);/); // asked again just before the click
     });
-    it("allows only Enter, ArrowDown and Escape, and press() refuses any other key", () => {
-      expect(code()).toMatch(/var KEY_CODES = \{ Enter: 13, ArrowDown: 40, Escape: 27 \};/);
-      expect(code()).toMatch(/if \(!Object\.prototype\.hasOwnProperty\.call\(KEY_CODES, key\)\) throw/);
-      const pressed = [...code().matchAll(/(?<!function )\bpress\(\s*win\s*,\s*input\s*,\s*([^)]*)\)/g)].map((m) => m[1].trim());
-      expect(new Set(pressed)).toEqual(new Set(['"ArrowDown"', '"Enter"', '"Escape"']));
+    it("presses a consent or a checkbox only through pressConfirmed, for the wording the applicant confirmed", () => {
+      expect(body("pressConfirmed")).toMatch(/^[^]*isLinkedInPage\(doc\)\) return "linkedin";\s*if \(!item \|\| item\.action !== "confirm" \|\| item\.confirmed !== true\) return [^]*var reason = confirmedProblem\(doc, item\);\s*if \(reason\) return reason;[^]*giveConfirmed\(doc, item, value\)/);
+      expect(body("confirmedProblem")).toMatch(/jf\.fullQuestion\(doc, item\.id\) === item\.question/);
+      expect(body("pressThrough")).toMatch(/var reason = unsafe\(el, own, true\);\s*if \(reason\) return reason;[^]*return press\(doc\.defaultView, el, own, still, true\);$/);
+      expect(body("unsafe")).toMatch(/var ownBox = confirmed === true && own\.length === 1 && own\[0\] === el && isCheckbox\(el\);/);
+      for (const name of ["giveConfirmed", "pressConfirmed"]) expect(code().match(new RegExp(`(?<!function )\\b${name}\\(`, "g")) ?? [], name).toHaveLength(name === "giveConfirmed" ? 1 : 0);
+      for (const name of ["pressOption", "openList", "dropdownOf"]) expect(body(name), name).not.toMatch(/, true\)|pressThrough|confirmed/);
+      for (const file of APPLY_PATH) expect(strip(text(file)).match(/\bchooseConfirmed\(/g) ?? [], file).toHaveLength(file === "press.js" ? 1 : 0);
     });
-    it("dispatches two kinds of event only: that keydown and the input event of typing", () => {
-      const dispatched = [...code().matchAll(/dispatchEvent\(\s*new win\.(\w+)\("(\w+)"/g)].map((m) => `${m[1]}:${m[2]}`);
-      expect(dispatched.sort()).toEqual(["Event:input", "KeyboardEvent:keydown"]);
-      expect(code().match(/dispatchEvent\(/g)).toHaveLength(2);
+    it("readOptions cannot reach an option: it names neither press() nor pressOption()", () => {
+      expect(body("readOptions")).not.toMatch(/\bpress/);
     });
-    it("presses Enter in one place, right after the highlight was confirmed to be the planned option", () => {
-      expect(code().match(/press\(win, input, "Enter"\)/g)).toHaveLength(1);
-      expect(code()).toMatch(/if \(!\(await highlight\(win, doc, input, texts\[i\]\)\)\) break;\s*press\(win, input, "Enter"\);/);
+    it("sends one mouse press, the focus events of entering and leaving, and one key: Escape", () => {
+      expect(code()).toMatch(/\["pointerdown", "mousedown", "pointerup", "mouseup"\]\.forEach/);
+      const events = [...code().matchAll(/new (?:win\.)?(\w+)\((type|"\w+")/g)].map((m) => `${m[1]}:${m[2].replaceAll('"', "")}`);
+      expect(events.sort()).toEqual(["Ctor:type", "FocusEvent:focusin", "FocusEvent:focusout", "KeyboardEvent:keydown"]);
+      expect(code().match(/dispatchEvent\(/g)).toHaveLength(4);
+      expect([...code().matchAll(/\bkey: "(\w+)"/g)].map((m) => m[1])).toEqual(["Escape"]);
     });
-    it("is the only file in the apply path that sends a key", () => {
-      for (const file of APPLY_PATH.filter((f) => f !== "combo.js")) expect(strip(text(file)), file).not.toMatch(/KeyboardEvent|["'`]keydown["'`]/);
+    it("names the submit event only to cancel it", () => {
+      expect(code().match(/["'`]submit["'`]/g)).toHaveLength(2);
+      expect(code()).toMatch(/addEventListener\("submit", stop, true\)[^]*removeEventListener\("submit", stop, true\)/);
     });
+  });
+  it("hold.js only cancels: it presses nothing, sends no event and writes no answer", () => {
+    const code = strip(text("hold.js"));
+    expect(code).not.toMatch(/\.\s*(click|submit|requestSubmit|focus|blur|select)\b|[\w)\]]\[\s*["'`](click|submit|requestSubmit)["'`]\s*\]/);
+    expect(code).not.toMatch(/dispatchEvent|new\s+[\w.]*Event\b|\.(value|checked|selectedIndex|files)\s*=(?!=)/);
+    expect(code).not.toMatch(/addEventListener\(\s*["'`]message|onMessage|postMessage|CustomEvent/); // nothing the page says can open it
+    expect(code.match(/preventDefault\(\)/g)).toHaveLength(1);
+  });
+  it("AGENTS.md says what may be pressed, and what never is", () => {
+    const rules = readFileSync(new URL("../../AGENTS.md", import.meta.url), "utf8");
+    expect(rules).toContain("It presses only an answer option of a planned field (a radio, a Yes / No button, an option of a dropdown) or the dropdown that lists it, only through `extension/src/press.js`, never Submit, Next, a link or a checkbox. The one exception is a legal answer of the four kinds under Consents that the applicant confirmed in the panel for that form's exact wording: that answer alone, a checkbox included.");
+  });
+  it("combo.js dispatches one kind of event itself: the input event of typing", () => {
+    expect([...strip(text("combo.js")).matchAll(/dispatchEvent\(\s*new win\.(\w+)\("(\w+)"/g)].map((m) => `${m[1]}:${m[2]}`)).toEqual(["Event:input"]);
+    expect(strip(text("combo.js")).match(/dispatchEvent\(/g)).toHaveLength(1);
   });
   it("the guard fires: the pattern table catches each deliberate violation", () => {
     const bad = [
@@ -337,7 +357,7 @@ function routeBypasses(file, code) {
     if (/\bdraftAnswer\b/.test(rest)) out.add("a draft function outside its confirm button");
   }
   // Plan with Claude: api.js defines the five routes, form-plan-actions.js is the one caller, and the start sits behind the confirmation's own button.
-  if (file !== "api.js" && file !== "form-plan-actions.js" && /\bformPlan(?:Status|Edit|Values|Cancel)\b|\.\s*formPlan\s*\(/.test(code)) out.add("a form plan route function");
+  if (file !== "api.js" && file !== "form-plan-actions.js" && !(file === "form-plan-fill.js" && !/\bformPlan(?:Status|Edit|Cancel)\b|\.\s*formPlan\s*\(/.test(code)) && /\bformPlan(?:Status|Edit|Values|Cancel)\b|\.\s*formPlan\s*\(/.test(code)) out.add("a form plan route function");
   if (file !== "form-plan-actions.js") {
     const rest = file === "view-form-plan.js" ? code.replace(/button\("Yes, plan it", "confirm-plan", \(\) => app\.actions\.startPlan\(\)/g, "") : code;
     if (/\bstartPlan\b/.test(rest)) out.add("a plan function outside its confirm button");
@@ -669,23 +689,25 @@ describe("Draft answer: asked first, started only from its confirmation, and wri
     expect(put).toMatch(/WRITABLE\.has\(hit\.item\.widget\)/);
   });
 
-  it("answer-actions.js and form-plan-actions.js are the only modules besides fill and attach that write to a page, and only through the page object", () => {
+  it("answer-actions.js and form-plan-fill.js are the only modules besides fill and attach that write to a page, and only through the page object", () => {
     const writers = sources.filter((f) => /\bpage\.(apply|attachFile)\(/.test(strip(text(f)))).sort();
-    expect(writers).toEqual(["answer-actions.js", "attach-actions.js", "fill-actions.js", "form-plan-actions.js"]);
+    expect(writers).toEqual(["answer-actions.js", "attach-actions.js", "fill-actions.js", "form-plan-fill.js"]);
   });
 });
 
 describe("Plan with Claude: asked first, started only from its confirmation, written to a page only by Fill with plan", () => {
   const actions = () => strip(text("form-plan-actions.js"));
+  const filling = () => strip(text("form-plan-fill.js"));
   const view = () => strip(text("view-form-plan.js"));
   const body = (code, name) => code.slice(code.indexOf(name)).split(/\n  }\n/)[0];
 
-  it("only form-plan-actions.js calls the five form plan routes, the start once and inside startPlan", () => {
+  it("only form-plan-actions.js and form-plan-fill.js (the values) call the five form plan routes, the start once and inside startPlan", () => {
     const code = actions();
     expect(code.match(/client\.formPlan\(/g)).toHaveLength(1);
     expect(code.match(/client\.formPlanStatus\(/g)).toHaveLength(1);
     expect(code.match(/client\.formPlanEdit\(/g)).toHaveLength(1);
-    expect(code.match(/client\.formPlanValues\(/g)).toHaveLength(1);
+    expect(code).not.toMatch(/client\.formPlanValues\(/);
+    expect(filling().match(/client\.formPlanValues\(/g)).toHaveLength(1);
     expect(code.match(/client\.formPlanCancel\(/g)).toHaveLength(1);
     expect(code).toMatch(/async function startPlan\(\) \{[\s\S]*?await app\.client\.formPlan\(/);
     const found = {};
@@ -725,7 +747,7 @@ describe("Plan with Claude: asked first, started only from its confirmation, wri
   });
 
   it("neither new file clicks, submits or dispatches a mouse event", () => {
-    for (const code of [actions(), view()]) {
+    for (const code of [actions(), filling(), view()]) {
       expect(code).not.toMatch(/\bclick\s*\(/);
       expect(code).not.toMatch(/dispatchEvent\s*\(\s*new\s+MouseEvent/);
       expect(code).not.toMatch(/\bsubmit\s*\(/);
@@ -733,15 +755,25 @@ describe("Plan with Claude: asked first, started only from its confirmation, wri
   });
 
   it("fillWithPlan refuses LinkedIn before it asks the manager or the page for anything, and writes through one apply and the attach path only", () => {
-    const fill = body(actions(), "async function fillWithPlan(");
+    const fill = body(filling(), "async function fillWithPlan(");
+    const put = body(filling(), "async function put(");
     expect(fill.indexOf("isLinkedInUrl(")).toBeGreaterThan(-1);
     expect(fill.indexOf("isLinkedInUrl(")).toBeLessThan(fill.indexOf("openForm("));
     expect(fill.indexOf("openForm(")).toBeLessThan(fill.indexOf("client.formPlanValues("));
-    expect(fill.indexOf("assertCurrent(")).toBeLessThan(fill.indexOf("page.apply("));
-    expect(fill.match(/page\.apply\(/g)).toHaveLength(1);
-    expect(fill).toMatch(/page\.apply\(items, false\)/);
-    expect(fill.match(/attachPlanned\(/g)).toHaveLength(1);
-    expect(actions()).not.toMatch(/page\.attachFile\(/);
+    expect(filling().match(/page\.apply\(/g)).toHaveLength(1);
+    expect(put).toMatch(/page\.apply\(items, false\)/);
+    expect(put.indexOf("assertCurrent(")).toBeLessThan(put.indexOf("page.apply("));
+    expect(filling().match(/(?<!function )\bput\(/g)).toHaveLength(2); // the fill, and its one retry
+    expect(filling().match(/(?<!function )\bretry\(/g)).toHaveLength(1);
+    expect(filling().match(/attachPlanned\(/g)).toHaveLength(1);
+    expect(actions() + filling()).not.toMatch(/page\.attachFile\(/);
+  });
+
+  it("a plan is never asked for or started by the code itself: askPlan is named only by its two buttons", () => {
+    for (const file of sources.filter((f) => !["form-plan-actions.js", "view-form-plan.js"].includes(f))) expect(strip(text(file)), file).not.toMatch(/\baskPlan\b/);
+    expect(actions().match(/\baskPlan\b/g)).toHaveLength(2); // its declaration and the export
+    expect(view().match(/\(\) => app\.actions\.askPlan\(/g)).toHaveLength(2);
+    expect(view().match(/\baskPlan\b/g)).toHaveLength(2);
   });
 
   it("the executable plan's values are never put in storage: bindings.js keeps the inventory (id, label, widget) and the report only", () => {

@@ -26,7 +26,6 @@ PINNED_ID = re.compile(r'^export const EXTENSION_ID = "([^"]*)";$', re.M)
 STEPS = (
     "Open chrome://extensions and turn on Developer mode (top right).",
     "Click Load unpacked and choose the extension folder printed above.",
-    "On the extension's details page set Site access to On click.",
     "With the manager running, open its Pair page and press Pair the extension.",
 )
 

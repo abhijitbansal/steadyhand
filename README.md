@@ -11,7 +11,7 @@
 ![Node 24](https://img.shields.io/badge/node-24-5FA04E.svg)
 ![Built for Claude Code](https://img.shields.io/badge/built%20for-Claude%20Code-D97757.svg)
 ![Platform: macOS | Linux](https://img.shields.io/badge/platform-macOS%20%7C%20Linux-lightgrey.svg)
-![Version 0.2.0](https://img.shields.io/badge/version-0.2.0-informational.svg)
+![Version 0.3.0](https://img.shields.io/badge/version-0.3.0-informational.svg)
 ![Status: beta](https://img.shields.io/badge/status-beta-orange.svg)
 
 [Quick start](#quick-start) · [What's new](CHANGELOG.md) · [How it works](#how-it-works) · [Your own page](#optional-your-own-case-study-page) · [Guardrails](#guardrails-what-it-never-does) · [Docs](#docs) · [Showcase site](https://abhijitbansal.github.io/steadyhand/)
@@ -38,13 +38,13 @@ Your search lives in plain files in **your own private copy** of this repository
 > **Make a private copy. Never fork.** A GitHub fork of a public repository cannot be private, and your copy will hold your
 > resume, your search and your applications. Clone it and push it to a new private repository instead (below).
 
-## What's new in 0.2.0
+## What's new in 0.3.0
 
-- **Generate reads a missing posting itself.** A job found through an alert has a link and no text. When the link is a
-  Greenhouse, Lever or Ashby posting, Generate fetches it first (`jf fetch-posting`, free, no Claude).
-- **The dashboard shows which drafts wait for you.** A new **Draft ready** stage sits between Docs ready and Needs documents.
-- **Finding an application link no longer blocks the rest.** Link searches run beside your drafts, up to four runs in all.
-- **`jf validate` is much faster** on a tracker with many tailored jobs.
+- **Apply with Claude.** Claude fills one application form in Chrome while you watch, and asks you in the panel what it does
+  not know. Pay, terms and passwords stay yours, you turn the pages, and you submit. Billed, at most $5 a form.
+- **The panel answers more of a form.** It presses the planned radio, Yes / No button or dropdown option, and reads the
+  question printed above a field on Ashby and Lever.
+- **Plan with Claude** picks from the options a dropdown really has, and can plan the rest of a form.
 
 Everything that changed, version by version: [CHANGELOG.md](CHANGELOG.md). `uv run jf --version` prints the version you have,
 and `/jf-update` brings your copy up to date.
@@ -83,7 +83,7 @@ flowchart LR
 2. **Score.** `/jf-score` rates each job 0-100 against your criteria and suggests pursue, review or skip.
 3. **Tailor.** `/jf-tailor` drafts a resume and cover note for one job from your fact sheet. A guard checks the text, and you
    read the drafts before you approve them.
-4. **Apply.** `/jf-apply` (or the Chrome side panel) fills exact answer-bank matches and attaches your files. It stops before
+4. **Apply.** `/jf-apply` (or **Apply with Claude** in the Chrome side panel) fills exact answer-bank matches and attaches your files. It stops before
    Submit. You press it.
 5. **Record.** `jf apply-record` records exactly what you sent, once you confirm it was submitted.
 6. **Follow up.** `/jf-status` shows what is overdue, due soon or waiting on you. `/jf-check-email` files replies and drafts
@@ -231,6 +231,7 @@ Every skill and command is named `jf-...`: type `/jf-` in Claude Code, or ask an
 | `jf-tailor` | skill | any agent with the tools in its compatibility line | Tailor resume and cover note for one pursued job, with leak guard, dossier and fact verification. |
 | `jf-update` | skill | any agent | Pull the latest Steadyhand updates into this private copy on a session branch, run the tests, and summarise what changed. |
 | `jf-answer-headless` | headless command (run by the local manager) | Claude Code only (the manager runs it) | Headless draft of one answer to one application question for a job (run by the local manager; writes two draft files in the job's answers folder; no… |
+| `jf-apply-headless` | headless command (run by the local manager) | Claude Code only (the manager runs it) | Headless fill of one application form in Chrome (run by the local manager from the extension's panel; fills what it is given, asks the applicant in t… |
 | `jf-check-email-job` | headless command (run by the local manager) | Claude Code only (the manager runs it) | Headless Gmail check for one job's company (run by the local manager): files messages, may draft replies, move the status and add contacts for that j… |
 | `jf-doctor` | headless command (run by the local manager) | Claude Code only (the manager runs it) | Headless check that Claude and the Gmail connector answer (run by the local manager, once a day or on a click): one Gmail search, one line back; read… |
 | `jf-find-jobs-headless` | headless command (run by the local manager) | Claude Code only (the manager runs it) | Headless job search for the local manager (one mode per run: alerts, boards, free, score, link or links); every find lands as a candidate for review,… |

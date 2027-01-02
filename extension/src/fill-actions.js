@@ -7,6 +7,7 @@ import { ApiError } from "./api.js";
 import { endWatch, markSession } from "./bindings.js";
 import { countFormFields, listEmbeddedFrames, pickFormFrame } from "./frames.js";
 import { PageAccessError, createPage, isPermissionError, originPattern } from "./page.js";
+import { onRunTab } from "./apply-run-flow.js";
 import { isLinkedInUrl } from "./match.js";
 import { fieldKeys, planAts, planFields } from "./record-flow.js";
 import { plannedAnswerHeld } from "./record.js";
@@ -16,6 +17,9 @@ const GESTURE = /user gesture/i;
 
 /** Shown where a write was refused on a LinkedIn page (Fill, Overwrite, Fill and attach). The page scripts refuse as well. */
 export const LINKEDIN_TEXT = "This is a LinkedIn page, so nothing is filled or attached here. Use the job's Apply button to open the company's own application page.";
+
+/** Shown when the page sent a submit event while answers were going in: press.js cancelled it. */
+export const SUBMIT_STOPPED = "The page tried to send the form while it was being filled. The extension stopped that. Check the page before you go on.";
 
 export const READ_BACK_DELAY_MS = 300;
 const READ_BACK_ATTEMPTS = 2;
@@ -183,7 +187,7 @@ export function createFillActions(app) {
    * alone (it is not the applicant starting over), and says nothing when it is refused or when the applicant has already moved on.
    */
   async function scan({ auto = false } = {}) {
-    if (!state.match || !state.tab || state.fill.busy) return;
+    if (!state.match || !state.tab || state.fill.busy || onRunTab(state)) return; // a second scan would number the run's questions anew
     const snap = takeSnapshot(app);
     const fill = snap.fill;
     fill.scanTried = true;
@@ -232,7 +236,7 @@ export function createFillActions(app) {
   }
 
   async function apply(items, overwrite) {
-    if (!state.tab || !state.match || state.fill.busy || items.length === 0) return;
+    if (!state.tab || !state.match || state.fill.busy || items.length === 0 || onRunTab(state)) return;
     const snap = takeSnapshot(app);
     const fill = snap.fill;
     if (isLinkedInUrl(snap.url)) { // every write entry point refuses here: Fill, Overwrite and Fill and attach
@@ -266,6 +270,7 @@ export function createFillActions(app) {
         if (error instanceof TabChanged) throw error;
         fill.error = VERIFY_FAILED; // the page was written; only what came after it failed
       }
+      if (result.submitStopped === true) fill.error = [SUBMIT_STOPPED, fill.error].filter(Boolean).join(" ");
     } catch (error) {
       if (error instanceof TabChanged) setNotice(app, "tab-changed", error.message, error.unprocessed);
       else fill.error = describeFailure(error, "Fill failed");

@@ -353,14 +353,14 @@ def option_texts(entry: Entry, ats: str | None) -> list[str]:
     return list(dict.fromkeys(text for text in texts if isinstance(text, str) and text.strip()))
 
 
-def _choose_option(entry: Entry, ats: str | None, options: list[str]) -> str | None:
-    """ats_options preference order (vendor, then any vendor), exact value, then nearest text unless fallback=ask."""
+def _choose_option(entry: Entry, ats: str | None, options: list[str], *, nearest: bool = True) -> str | None:
+    """ats_options preference order (vendor, then any vendor), exact value, then nearest text unless fallback=ask or `nearest` is off."""
     canonical = entry.value or ""
     for text in option_texts(entry, ats):
         chosen = _pick(options, text)
         if chosen:
             return chosen
-    if entry.fallback == "ask":
+    if entry.fallback == "ask" or not nearest:
         return None
     close = difflib.get_close_matches(_fold(canonical), [_fold(o) for o in options], n=1, cutoff=OPTION_CUTOFF)
     return _pick(options, close[0]) if close else None

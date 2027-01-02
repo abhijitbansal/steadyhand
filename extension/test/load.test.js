@@ -24,26 +24,37 @@ describe("classic-script loading", () => {
     for (let i = 0; i < 2; i++) for (const file of INJECT_FILES) dom.window.eval(readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8"));
     const added = Object.getOwnPropertyNames(dom.window).filter((n) => !before.has(n));
     expect(added).toEqual(["__jf"]);
-    expect(Object.keys(dom.window.__jf).sort()).toEqual(["acceptsFile", "applyAll", "applyPlan", "attachFile", "clearHighlights", "describeFields", "dom", "fileInfo", "highlight", "planTarget", "readBack", "scanForm"]);
+    expect(Object.keys(dom.window.__jf).sort()).toEqual(["CANNOT_TELL", "HOLD_MS", "acceptsFile", "applyAll", "applyPlan", "attachFile", "belongsElsewhere", "chooseConfirmed", "clearHighlights", "closeList", "describeFields", "dom", "drawnAnswer", "fileInfo", "fullQuestion", "givesConsent", "highlight", "holdSubmit", "holdsOnly", "holdsUnread", "isGeneric", "keepPick", "labelOf", "listOptions", "lists", "namesOf", "onUse", "openList", "optionButtonsOf", "ownBlock", "picks", "planTarget", "pressConfirmed", "pressOption", "pressed", "questionOf", "readBack", "readOptions", "rememberPick", "saysSubmit", "scanForm", "settle", "takesSeveral", "toldByAnswers"]);
   });
   it("labels.js and fill.js fail loudly when dom.js was not injected first", () => {
     const dom = new JSDOM("<!doctype html><body></body>", { runScripts: "outside-only" });
     expect(() => dom.window.eval(readFileSync(new URL("../src/labels.js", import.meta.url), "utf8"))).toThrow(/dom\.js/);
+  });
+  it("labels.js fails loudly when question.js was not injected before it", () => {
+    const dom = new JSDOM("<!doctype html><body></body>", { runScripts: "outside-only" });
+    dom.window.eval(readFileSync(new URL("../src/dom.js", import.meta.url), "utf8"));
+    expect(() => dom.window.eval(readFileSync(new URL("../src/labels.js", import.meta.url), "utf8"))).toThrow(/question\.js/);
   });
   it("fill.js fails loudly when labels.js was not injected before it", () => {
     const dom = new JSDOM("<!doctype html><body></body>", { runScripts: "outside-only" });
     dom.window.eval(readFileSync(new URL("../src/dom.js", import.meta.url), "utf8"));
     expect(() => dom.window.eval(readFileSync(new URL("../src/fill.js", import.meta.url), "utf8"))).toThrow(/labels\.js/);
   });
+  it("press.js fails loudly when fill.js was not injected before it", () => {
+    const dom = new JSDOM("<!doctype html><body></body>", { runScripts: "outside-only" });
+    for (const file of ["dom.js", "question.js", "labels.js"]) dom.window.eval(readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8"));
+    expect(() => dom.window.eval(readFileSync(new URL("../src/press.js", import.meta.url), "utf8"))).toThrow(/fill\.js/);
+  });
   it("combo.js fails loudly when fill.js was not injected before it", () => {
     const dom = new JSDOM("<!doctype html><body></body>", { runScripts: "outside-only" });
-    for (const file of ["dom.js", "labels.js"]) dom.window.eval(readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8"));
+    for (const file of ["dom.js", "question.js", "labels.js"]) dom.window.eval(readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8"));
     expect(() => dom.window.eval(readFileSync(new URL("../src/combo.js", import.meta.url), "utf8"))).toThrow(/fill\.js/);
   });
-  it("no source file uses click(), submit(), requestSubmit, or form submission APIs", () => {
+  it("no source file but press.js uses click(), and none uses submit(), requestSubmit, or form submission APIs", () => {
     for (const file of [...INJECT_FILES, "match.js", "record.js"]) {
       const text = readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
-      expect(text, file).not.toMatch(/\.click\s*\(|\.submit\s*\(|requestSubmit|dispatchEvent\(\s*new\s+\w*MouseEvent|["']click["']\s*[,)]/);
+      if (file !== "press.js") expect(text, file).not.toMatch(/\.click\s*\(/); // what press.js may press is pinned in safety.test.js
+      expect(text, file).not.toMatch(/\.submit\s*\(|requestSubmit|dispatchEvent\(\s*new\s+\w*MouseEvent|["']click["']\s*[,)]/);
     }
   });
 });

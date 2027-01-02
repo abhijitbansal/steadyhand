@@ -17,6 +17,7 @@ export const AUTO_SCAN = "autoScan";
 export const SNAPSHOTS = "recordSnapshots";
 export const WATCHERS = "submitWatch";
 export const FORM_PLANS = "formPlans";
+export const APPLY_ASK = "applyAsk";
 
 const LOCK_NAME = "jf-tab-storage";
 

@@ -19,7 +19,7 @@ beforeEach(async () => {
   vi.resetModules();
   chrome = {
     tabs: { onRemoved: event(), onUpdated: event(), create: vi.fn(async () => ({ id: 42, windowId: 1 })) },
-    runtime: { onMessageExternal: eventWithResult() },
+    runtime: { id: "ext", onMessageExternal: eventWithResult(), onMessage: eventWithResult() },
     sidePanel: { setPanelBehavior: vi.fn(async () => {}), open: vi.fn(async () => {}) },
     action: { setBadgeText: vi.fn(async () => {}) },
     storage: { session: area({ tabSessions: { 5: { key: "https://x.test/a", state: "in-progress" }, 6: { key: "https://x.test/b", state: "in-progress" } } }), local: area() },
@@ -51,6 +51,29 @@ describe("background service worker", () => {
     await flush();
     expect(Object.keys(chrome.storage.session.data.tabSessions)).toEqual(["5", "6"]);
     expect(chrome.storage.local.data).toEqual({});
+  });
+
+  describe("the page hold", () => {
+    const page = (extra = {}) => ({ id: "ext", tab: { id: 7 }, frameId: 0, url: "https://x.test/apply/1", ...extra });
+    const send = (message, sender) => new Promise((resolve) => { const kept = chrome.runtime.onMessage.listeners.map((fn) => fn(message, sender, resolve)); if (!kept.includes(true)) resolve("no answer"); });
+    beforeEach(() => {
+      chrome.scripting = { getRegisteredContentScripts: async () => [], unregisterContentScripts: vi.fn(async () => {}) };
+      chrome.storage.session.data.holdRun = { runKey: "a/1", origins: ["https://x.test"], url: "https://x.test/apply/1", tabsBefore: [5], tabId: null, extra: [], mode: "on", text: "Held" };
+    });
+    it("tells a page of the run to hold, and a tab from before to be free", async () => {
+      expect(await send({ type: "jf-hold-mode" }, page())).toEqual({ mode: "on", text: "Held" });
+      expect(await send({ type: "jf-hold-mode" }, page({ tab: { id: 5 } }))).toEqual({ mode: "off", text: "" });
+    });
+    it("answers only this extension's own pages, and only that message", async () => {
+      expect(await send({ type: "jf-hold-mode" }, page({ id: "other" }))).toBe("no answer");
+      expect(await send({ type: "jf-hold-mode" }, { id: "ext", url: "chrome-extension://ext/src/panel.html" })).toBe("no answer");
+      expect(await send({ type: "jf-hold-mode", mode: "off" }, page())).toEqual({ mode: "on", text: "Held" });
+      expect(await send({ type: "other" }, page())).toBe("no answer");
+    });
+    it("says to hold when its own storage fails", async () => {
+      chrome.storage.session.get = async () => { throw new Error("broken"); };
+      expect(await send({ type: "jf-hold-mode" }, page())).toEqual({ mode: "on", text: "" });
+    });
   });
 
   describe("the submission watch", () => {
@@ -226,6 +249,12 @@ describe("background service worker", () => {
       expect(await respond(message, sender)).toEqual({ ok: true, opened: true });
       expect(chrome.tabs.create).toHaveBeenCalledWith({ url: "https://jobs.example.test/a/apply", active: true });
       delete globalThis.fetch;
+    });
+    it("keeps a jf-apply-run message for the panel and opens no tab", async () => {
+      await chrome.storage.local.set({ "jf.server": SERVER, "jf.token": "synthetic-pair-token-synthetic-pair-token" });
+      expect(await respond({ type: "jf-apply-run", jobId: message.jobId }, { ...sender, tab: { id: 3, windowId: 1 } })).toEqual({ ok: true, opened: true });
+      expect(chrome.storage.session.data.applyAsk).toMatchObject({ job: message.jobId, tabId: 3 });
+      expect(chrome.tabs.create).not.toHaveBeenCalled();
     });
     it("refuses a page on another port", async () => {
       await chrome.storage.local.set({ "jf.server": SERVER, "jf.token": "synthetic-pair-token-synthetic-pair-token" });

@@ -21,7 +21,7 @@ are carried (`yours`, `copy`, `attach none`, an unanswered question, an unapprov
 a bank key whose value `jf` may not release: all left out):
 
 - `bank`: `value` is the bank's own (read here by `jf`, `formplan_values.releasable`: a non-comp `fill` entry, never a value holding the figure).
-  A select or radio carries `chosen_option`, the page's own option text (the run saw `request.json`'s masked, index-marked texts; `options.json` maps them back); a react-select or typeahead carries `option_texts`: `bank.option_texts` first, then the run's
+  A select or radio carries `chosen_option`, the page's own option text (the run saw `request.json`'s masked, index-marked texts; `options.json` maps them back); so does a react-select or typeahead whose options the panel read, with that one text as its `option_texts`; any other carries `option_texts`: `bank.option_texts` first, then the run's
   proposals, each text once, at most 8. A conflict row (the run chose another key or option than the exact hint) follows `choices`, default
   the exact hint (its key and option; no proposals).
 - `ask` (text and textarea only): `text` is the stored answer, `source` `user`. `draft`: the approved draft's shown text, `source` `generated`
@@ -47,11 +47,11 @@ import shutil
 import sys
 from pathlib import Path
 
-from . import answers, bank, formplan_check as check, localdata, owner, store
+from . import answers, bank, fillplan, formplan_check as check, localdata, owner, store
 from .formplan import EXIT_FINDINGS, EXIT_OK, FORM_PLANS_DIR, MAX_NUMBER, check_job_status, job_dir, number, plan_dir, plans_folder, write_whole
 from .formplan_check import USER_DRAFT_FILE, USER_FILE, plan_status
 from .formplan_request import MAX_BODY_BYTES, MAX_ID, REQUEST_FILE, _load_bank, read_live_options
-from .formplan_values import OPTION_WIDGETS, COMBO_WIDGETS, releasable
+from .formplan_values import COMBO_WIDGETS, releasable
 
 KINDS = ("answer", "draft", "approve", "choice")
 CHOICES = ("bank", "claude")
@@ -306,13 +306,15 @@ class _Resolver:
             return None
         out = {**base, "key": key, "value": entry.value}
         decided_by_run = claude
-        if base["widget"] in OPTION_WIDGETS:
+        if fillplan.picks_option(field):
             option = conflict.get("hint_option") if exact else raw.get("option")
             live = self.live_option(base["id"], field, option)
             if live is None:
                 return None
             out["chosen_option"] = live
-            decided_by_run = claude or (not exact and option != bank._choose_option(entry, self.ats, field.get("options") or []))
+            if base["widget"] in COMBO_WIDGETS:
+                out["option_texts"] = [live]  # what combo.js looks for in the open list: this one text, no other wording
+            decided_by_run = claude or (not exact and option != fillplan.choose(field, entry, self.ats))
         elif base["widget"] in COMBO_WIDGETS:
             own = bank.option_texts(entry, self.ats)
             proposals = [] if exact else [text for text in raw.get("proposals", []) if isinstance(text, str)]

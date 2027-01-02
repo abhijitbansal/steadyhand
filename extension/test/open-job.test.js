@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getBindings, hasAutoScan } from "../src/bindings.js";
+import { APPLY_ASK_TTL_MS, getBindings, hasAutoScan, takeApplyAsk } from "../src/bindings.js";
 import { bindingKey } from "../src/match.js";
-import { BADGE_TEXT, isOpenJobMessage, openJob } from "../src/open-job.js";
+import { BADGE_TEXT, askRun, isApplyRunMessage, isOpenJobMessage, openJob } from "../src/open-job.js";
 
 const SERVER = "http://127.0.0.1:4827";
 const TOKEN = "synthetic-pair-token-synthetic-pair-token";
@@ -179,5 +179,49 @@ describe("openJob refusals (nothing is opened or bound)", () => {
     const text = JSON.stringify(replies);
     expect(text).not.toContain(TOKEN);
     expect(text).not.toContain("http");
+  });
+});
+
+describe("askRun: Apply with Claude on the job page", () => {
+  const NOW = 1_800_000_000_000;
+  const ask = (extra = {}, sender = PAGE) => askRun({ type: "jf-apply-run", jobId: JOB_ID, ...extra }, sender, { chrome, now: () => NOW });
+  const take = (windowId = 1, now = NOW + 1000) => takeApplyAsk(chrome.storage.session, windowId, now);
+
+  it("knows its own message and no other", () => {
+    expect(isApplyRunMessage({ type: "jf-apply-run", jobId: JOB_ID })).toBe(true);
+    for (const odd of [null, [], "jf-apply-run", { type: "jf-open-job" }, {}]) expect(isApplyRunMessage(odd)).toBe(false);
+  });
+  it("stores the job as waiting to start, opens the panel beside the page and opens no tab", async () => {
+    expect(await ask()).toEqual({ ok: true, opened: true });
+    expect(chrome.sidePanel.open).toHaveBeenCalledWith({ tabId: PAGE.tab.id });
+    expect(chrome.tabs.create).not.toHaveBeenCalled();
+    expect(fetchImpl).not.toHaveBeenCalled(); // nothing starts here: the panel asks the manager
+    expect(await take()).toEqual({ job: JOB_ID, tabId: PAGE.tab.id, windowId: 1, at: NOW });
+    expect(await take()).toBe(null); // used once
+  });
+  it("a panel that will not open leaves the badge, and the start waits", async () => {
+    chrome.sidePanel.open.mockRejectedValue(new Error("needs a user gesture"));
+    expect(await ask()).toEqual({ ok: true, opened: false });
+    expect(chrome.action.setBadgeText).toHaveBeenCalledWith({ tabId: PAGE.tab.id, text: BADGE_TEXT });
+    expect(await take()).toMatchObject({ job: JOB_ID });
+  });
+  it("waits for the panel of its own window, and not for ever", async () => {
+    await ask();
+    expect(await take(2)).toBe(null);
+    expect(await take(1, NOW + APPLY_ASK_TTL_MS + 1)).toBe(null);
+    expect(await take(1)).toBe(null); // an old one is gone, not kept
+  });
+  it.each([
+    ["another port", {}, { ...PAGE, url: "http://127.0.0.1:9999/jobs/x" }, "bad-origin"],
+    ["a sender without a tab", {}, { url: PAGE.url }, "bad-origin"],
+    ["an odd job id", { jobId: "../x" }, PAGE, "bad-job"],
+  ])("refuses %s, and nothing waits", async (_what, extra, sender, reason) => {
+    expect(await ask(extra, sender)).toEqual({ ok: false, reason });
+    expect(chrome.sidePanel.open).not.toHaveBeenCalled();
+    expect(chrome.storage.session.data).toEqual({});
+  });
+  it("refuses when the extension is not paired", async () => {
+    chrome.storage.local = area();
+    expect(await ask()).toEqual({ ok: false, reason: "not-paired" });
   });
 });

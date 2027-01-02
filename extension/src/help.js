@@ -7,7 +7,7 @@ import { el, replaceContent } from "./ui.js";
 
 const INTRO = [
   "This page explains each part of the Steadyhand side panel: what it shows, what its buttons do, when a button is off, and what it never does.",
-  "The panel helps you apply; you do the applying. It never submits an application, never clicks anything on the page, and never fills, attaches or adds a job on a LinkedIn page.",
+  "The panel helps you apply; you do the applying. It never submits an application, presses only the answer options it planned (never Submit, Next, a link or a checkbox), and never fills, attaches or adds a job on a LinkedIn page.",
 ];
 
 function control(item) {

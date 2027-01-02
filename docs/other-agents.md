@@ -19,10 +19,11 @@ This page says which is which, and what to change for Codex, Cursor or Gemini.
 
 These are safety rails that other agents do not get. Without them, the rule still binds the agent, but nothing enforces it:
 
-- **The six headless commands** the manager runs, with pinned tool lists and a hook that checks shell calls and some file calls:
+- **The seven headless commands** the manager runs, with pinned tool lists and a hook that checks shell calls and some file calls:
   `.claude/commands/jf-tailor-headless.md`, `.claude/commands/jf-check-email-job.md`,
   `.claude/commands/jf-find-jobs-headless.md`, `.claude/commands/jf-doctor.md`,
-  `.claude/commands/jf-answer-headless.md` and `.claude/commands/jf-form-plan-headless.md`. They start only through
+  `.claude/commands/jf-answer-headless.md`, `.claude/commands/jf-form-plan-headless.md` and
+  `.claude/commands/jf-apply-headless.md` (the one with a browser). They start only through
   `local/lib/runner.ts` (with `local/lib/runner-config.ts` and `.claude/runner-settings.json`), which runs `claude -p`.
   The manager's Generate, Check email, Find jobs and Doctor buttons, and the panel's Draft answer and Plan with Claude,
   need Claude Code for that reason. Each command carries `disable-model-invocation: true`, so a model in an interactive
@@ -70,10 +71,10 @@ it, and `tests/test_project_settings.py` pins it).
 4. For each skill you mean to use, read its `compatibility:` line. Map every tool it names (a browser tool, a Gmail connector,
    subagents) to your agent's own tool. If your agent has none, do not use that skill. Where a skill says `AskUserQuestion`,
    ask the same question in plain text.
-5. Leave the six headless commands to Claude Code. The manager's Generate, Check email, Find jobs and Doctor buttons, and the
-   panel's Draft answer and Plan with Claude, need `claude -p`, so they will not run without it. Do the same work with the
+5. Leave the seven headless commands to Claude Code. The manager's Generate, Check email, Find jobs and Doctor buttons, and the
+   panel's Draft answer, Plan with Claude and Apply with Claude, need `claude -p`, so they will not run without it. Do the same work with the
    interactive skills (`jf-tailor`, `jf-check-email`, `jf-find-jobs`). There is no replacement for the Doctor check, Draft
-   answer or Plan with Claude: answer free-text questions yourself.
+   answer, Plan with Claude or Apply with Claude: answer free-text questions yourself.
 6. Replace the deny rules. `.claude/settings.json` lists what Claude Code refuses. In your agent's own permission settings,
    deny the same actions: Gmail send, reply and forward; iMessage reply; `gh pr merge`; force-push and pushes to `main`;
    reading `profile/private-comp.md`, the private answers file and the pairing token; editing the private answers file and

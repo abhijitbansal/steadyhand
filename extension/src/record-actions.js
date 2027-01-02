@@ -159,10 +159,24 @@ export function createRecordActions(app, { openForm }) {
     }
   }
 
+  /** An Apply run filled this tab: its answers are spread over the form's pages, so they are recorded from what was kept of each, read once more. */
+  async function fromRun(snap) {
+    const rec = snap.record;
+    rec.busy = true;
+    const run = await app.actions.runAnswers(snap.tabId, snap.job).catch(() => null);
+    rec.busy = false;
+    if (run === null || !isCurrent(app, snap)) return false;
+    rec.saved = { count: run.count };
+    if (!rec.coverTouched) rec.form.cover = run.cover;
+    await recordSaved();
+    return true;
+  }
+
   async function record() {
     const rec = state.record;
     if (!rec.confirmed || rec.busy || rec.done || !state.match || !state.tab || isRecorded(state.match.job)) return;
     const snap = takeSnapshot(app);
+    if (await fromRun(snap)) return;
     const how = state.match.how;
     Object.assign(rec, { busy: true, missing: null, error: "", errorLines: [], result: null, noFields: false });
     state.notice = null;

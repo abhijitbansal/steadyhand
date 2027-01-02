@@ -100,7 +100,7 @@ def test_an_unwritable_runs_folder_denies_the_draft(monkeypatch):
 def test_the_guard_timeout_is_shorter_than_every_hook_timeout_in_the_runner_settings():
     entries = json.loads((REPO / ".claude" / "runner-settings.json").read_text())["hooks"]["PreToolUse"]
     timeouts = [hook_["timeout"] for entry in entries for hook_ in entry["hooks"]]
-    assert len(timeouts) == 8 and all(isinstance(t, int) for t in timeouts)  # Bash, create_draft, search_threads, WebFetch, WebSearch, Read, Write, Edit
+    assert len(timeouts) == 9 and all(isinstance(t, int) for t in timeouts)  # Bash, create_draft, search_threads, WebFetch, WebSearch, Read, Write, Edit, the browser
     assert hook.GUARD_TIMEOUT_SECONDS <= 20 and all(t > hook.GUARD_TIMEOUT_SECONDS + 5 for t in timeouts)  # room for the git lookup and the uv start
 
 

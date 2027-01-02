@@ -55,11 +55,12 @@ bulk, and nothing may add another bulk reader.
   `jf bank remove` refuse it). The page holds a shown value only until Hide, a save or leaving it.
 
 What the plan run itself sees of the bank: a value only per field and only for option fields, in `values.json` from
-`jf form-plan values`. A select or radio gets one only after `jf`'s own option match failed (a match gives the option text and
-no value). A react-select or typeahead always gets one (its options show only once opened, and the run proposes up to five
-wordings; `combo.js` still commits only a live option of exactly that text). A text field never gets one. At most 30 rows a
+`jf form-plan values`. A field with options gets one only after `jf`'s own option match failed (a match gives the option text and
+no value). On the confirmed Plan press the panel opens each react-select or typeahead once, reads its options and closes it, holding any submit meanwhile and naming an answer the page changed by itself, so it
+counts as a field with options; one whose list cannot be read gets the value, and the run proposes up to five wordings
+(`combo.js` still commits only a live option of exactly that text). A text field never gets one. At most 30 rows a
 plan, and a field keeps its first key for good. `hint.json`, which `jf form-plan request` writes from `jf`'s own exact label
-matches, also tells the run the chosen option text and key of every select or radio that exact plan fills, with no cap, so the
+matches, also tells the run the chosen option text and key of every field with options that exact plan fills, with no cap, so the
 30-row cap bounds `values.json` only and not what the run learns.
 
 Other bank routes and rules:
@@ -116,16 +117,40 @@ The pairing token appears only in `jf local`'s own output and on the authenticat
 
 ## What the extension may and may not do
 
-The extension never submits an application, never clicks anything on the page, and never fills checkboxes, consents, comp or
-preauthorised-only answers (copy-only).
+The extension never submits an application, and never fills checkboxes, consents, comp or preauthorised-only answers (copy-only).
+
+**Presses.** `extension/src/press.js` is the only code that presses anything on the page. It presses an enabled, visible answer of the planned
+field (a radio, a button of its Yes / No group, an option in its own open list) or the dropdown that lists them, after checking that
+the field still asks the planned question. It refuses, whatever the plan says: everything on LinkedIn; anything inside a link; a submit, reset or
+image button, and a `<button>` with no type inside a form; a checkbox; text that says submit, apply, next or review. While a fill runs,
+any submit event of the page is cancelled and the panel says so; a page that sends its form by script with no submit event is not caught
+by that, which is why the refusals come first. `extension/test/press.test.js` tests each refusal and `extension/test/safety.test.js`
+pins every press to that file.
 
 **Dropdowns.** A react-select or typeahead dropdown with an exact `fill` match is filled on Fill, Overwrite or Fill and attach
-by `extension/src/combo.js`. It types one of the plan's `option_texts` (from `jf fill-plan`: the entry's `ats_options` texts,
-then its value) into that dropdown's own text box, presses ArrowDown until the highlighted option's text equals that text
-exactly (never a nearest or substring match), then Enter, and reads the committed value back. It may send only a keydown of
-Enter, ArrowDown or Escape to that text box, never a click, mouse, pointer or touch event, and never on LinkedIn. A script's
-key has no default action, so the browser never submits on it, but the keydown bubbles to the page's own handlers, so Enter is
-sent only while the menu is open on the exact option. `extension/test/safety.test.js` pins it to that one file.
+by `extension/src/combo.js`. It opens the list and presses the option whose text equals one of the plan's `option_texts` (from
+`jf fill-plan`: the entry's `ats_options` texts, then its value) exactly, never a nearest or substring match (`fillplan.choose` also takes only an exact option for a dropdown; a plain select may still take the nearest); a dial code after a country
+("United States +1") is not part of the name. When the open list does not show it, each text is typed into the dropdown's own text box, for a
+list that loads or filters as you type. Then the committed value is read back. A list that takes several answers gets one while it is
+empty. The only key it sends is Escape, to close a list. Lever's "Current location" keeps only a place picked from its own unmarked list, so the
+panel reports it as not kept and the applicant picks it.
+
+**What is left alone.** An option inside the label of another control is not pressed, because the browser would press that control too. A list is
+used only for the dropdown that opened it. When a dropdown shows text in its own block that is not its question, help, error or placeholder, keeps a
+value in a hidden box, or one button of a Yes / No group stands out in a way the script does not know, the field is left as it is and listed for the
+applicant ("it may already hold an answer"). The option's words and the question are compared with the plan again just before the click. A page that tried to send the form is not pressed again by the automatic second try. Only one fill runs
+on a page at a time, and submits stay held for a second after the last press or write.
+
+**Questions.** A field takes the nearest question before it in the smallest block that holds no other field. A `<label>` around the field wins over
+anything farther out, a label that names another control is never borrowed, and plain text is believed over a class that names a section. Every
+other name of the field (group names, `aria-label`, the texts just before it) goes into its `context`, because a pay, consent or self-identification
+question may be called "Amount" or "Choose one": the checks read the label and the context. A label that says nothing by itself ("Amount", "Min",
+"Choose one") also takes the field before it in the same block, any sentence before it, and a heading outside the form. A field with a name of its own
+("Email") takes none of these, so the job ad above the form does not count for it. Consent
+and gender words that stand only in the answers of a bare label count too, and an answer that is itself a consent ("I agree") is never pressed. In the record, a
+field with a pay word in another of its own names gets "(pay)" after its label, so its value is withheld like any pay answer. Under a heading or help
+text that names pay, a bare label is withheld whatever it holds, and a field with a name of its own only when its value looks like a sum. `extension/src/question.js` and `jobfinder/forms.py` must agree:
+`tests/fixtures/forms/question_traps.html` holds both to the same answers.
 
 **Uploads.** It uploads files only on the applicant's "Fill and attach" or "Fill with plan" click, only the job's resume PDF
 and cover letter from its folder, only when the job is `tailored`, its readiness is clear and, when the site is on, its
@@ -134,7 +159,8 @@ condition is skipped: `tailored` and clear readiness still apply. `jf local-data
 `site_url`, which is also null when the site is on and no company link is active, and that state still refuses. With the site
 off `jf local-data` sends `link_token: null` for every job, so a link left over from before is no link, and `/api/ext/jobs`
 carries `site_on` and `link_live: null` and the panel's Documents step shows no link row, no stand-in hint and no Check again,
-which the manager answers with "the case-study site is off". It never uploads on LinkedIn: Fill, Overwrite, Fill and attach and
+which the manager answers with "the case-study site is off". `/api/ext/jobs` names the contacts saved in the tracker at a
+`tailored` job's company (`contacts`, names only: the panel shows them before an Apply run starts). It never uploads on LinkedIn: Fill, Overwrite, Fill and attach and
 Add this page as a job all refuse there, and the page scripts check the host themselves. On the first Fill and attach that puts
 a file on a page matched to the job by one of its posting addresses or its ATS job id, it also asks the manager to save that
 page's address as the job's application link (origin `extension`); the manager keeps a link that is already set, and the panel
@@ -229,6 +255,22 @@ pair-gated routes that return the structured status only (no log text, no path):
 
 A draft in a plan is put in only when the applicant ticked Use this answer; an edit that changes a draft's text clears that
 draft's approval, so the applicant ticks it again for the new words.
+
+**Apply with Claude.** Six more pair-gated routes that return structured status only (no value, no path, no log text), and one
+route of the manager's own; `docs/local/apply-run.md` has the bodies and refusals:
+
+- `/api/ext/apply-run`: `confirm: true`; a LinkedIn link is a 422; the whole upload gate, files included, is checked **before**
+  the slot. One slot of `JF_EXT_APPLIES_PER_DAY` (default 10, at most 50, 0 or a bad value turns it off), in its own ledger
+  `ext-applies.log`, given back when nothing started. One application at a time.
+- `/api/ext/apply-run-status`, `-scan`, `-answer`, `-state` and `-cancel`: about the one run that is there, by its job and
+  number. A scanned page must be on the run's own host, and one that shows the pay figure ends the run. Each typed answer takes
+  one slot of `JF_EXT_ANSWER_CHECKS_PER_DAY`, never given back. No route ends a run as submitted or presses anything.
+- `/api/apply-run` (UI session and CSRF): progress and Stop. It takes no answer and shows no question.
+- A saved legal answer is selected by the panel, never by the run, and only after the applicant presses Confirm under that
+  form's exact wording (`pressConfirmed` in `page.js`, through `press.js`).
+- The job page's own button sends the extension the job id (`jf-apply-run`); that starts nothing, the panel's Start does.
+- The record comes from what the page showed at each look (`apply-run-record.js`), and the run's state files, which hold the
+  answers given in the panel, are removed when the job leaves `tailored`.
 
 **Fill with plan** is one press on the applicant's click. It attaches first through the same path and upload gate as Fill and
 attach (then waits and rescans as that does), then types, picks and puts in only the rows of the manager's checked plan through

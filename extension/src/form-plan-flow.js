@@ -30,6 +30,7 @@ const NOT_PLANNABLE = new Set(["checkbox", "unknown", "file"]);
 
 export const GATE_TEXT = "Approve documents first, then Claude can plan this form.";
 export const NO_FIELDS_TEXT = "No form fields here to plan.";
+export const NO_REST_TEXT = "Nothing is left to plan here: every field is filled, or yours to fill.";
 export const TOO_MANY_TEXT = `This form has more than ${MAX_PLAN_FIELDS} fields or ${MAX_PLAN_SLOTS} file inputs, which is more than a plan takes. Fill it with Fill and attach, or by hand.`;
 export const HELD_TEXT = "The plan was held because it touched a withheld value.";
 export const FAILED_TEXT = "Claude could not finish the plan. Plan again, or fill the form yourself.";
@@ -84,11 +85,13 @@ function clip(value, max) {
   return text.slice(0, cut).replace(LONE_SURROGATE, "\uFFFD");
 }
 
+/** Option texts within the manager's caps, or null when there are none. */
+export const planOptions = (options) => (Array.isArray(options) ? options.slice(0, MAX_PLAN_OPTIONS).map((option) => clip(option, MAX_PLAN_OPTION)) : null);
+
 /** One scanned field as the manager takes it: only the keys form-plan-input.ts names, each within its cap. `maxLength` and `context` only when the scan had them. */
 function planField(field) {
-  const options = Array.isArray(field.options) ? field.options.slice(0, MAX_PLAN_OPTIONS).map((option) => clip(option, MAX_PLAN_OPTION)) : null;
   return {
-    id: field.id, label: clip(field.label, MAX_PLAN_LABEL), widget: field.widget, required: field.required === true, options,
+    id: field.id, label: clip(field.label, MAX_PLAN_LABEL), widget: field.widget, required: field.required === true, options: planOptions(field.options),
     ...(Number.isInteger(field.maxLength) && field.maxLength >= 0 ? { maxLength: Math.min(field.maxLength, MAX_PLAN_PRACTICAL_LENGTH) } : {}),
     ...(typeof field.context === "string" && field.context !== "" ? { context: clip(field.context, MAX_PLAN_CONTEXT) } : {}),
   };

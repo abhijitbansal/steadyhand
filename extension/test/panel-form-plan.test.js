@@ -193,6 +193,31 @@ describe("starting a plan", () => {
     expect(Object.keys(body.slots[0]).sort()).toEqual(["accept", "has_file", "hints", "id", "label"]);
   });
 
+  it("the second press reads what each dropdown offers and sends it; nothing is chosen, and the lists are closed again", async () => {
+    const s = await mounted({ html: `<!doctype html><body><form><label>First name <input name="first"></label>${comboHtml()}${comboHtml({ id: "q2", label: "City" })}</form></body>` });
+    const win = s.env.page.window;
+    const country = fakeSelect(win, win.document, "q1", ["Yes", "No"], { held: "No" });
+    const remote = fakeSelect(win, win.document, "q2", ["Boston"], { remote: true });
+    await ask(s);
+    expect(country.opened()).toBe(0); // the first press only asks
+    click(s.env.q("[data-action=confirm-plan]"));
+    await vi.waitFor(() => expect(s.env.callsTo("/api/ext/form-plan")).toHaveLength(1), { timeout: 4000 });
+    const sent = s.env.callsTo("/api/ext/form-plan")[0].body.fields;
+    expect(sent.find((f) => f.label.startsWith(COMBO_LABEL)).options).toEqual(["Yes", "No"]);
+    expect(sent.find((f) => f.label.startsWith("City")).options).toBeNull(); // it lists only what is typed: planned by wording
+    expect([country.committed(), country.picks, country.isOpen(), remote.committed(), remote.isOpen()]).toEqual(["No", [], false, null, false]);
+  });
+
+  it("a consent, pay or self-identification dropdown is never opened", async () => {
+    const own = ["Gender", "Expected salary", "Do you consent to a background check?", "May we share your information with other organizations?"];
+    const s = await mounted({ html: `<!doctype html><body><form><label>First name <input name="first"></label>${own.map((label, i) => comboHtml({ id: `q${i}`, label })).join("")}</form></body>` });
+    const win = s.env.page.window;
+    const fakes = own.map((_label, i) => fakeSelect(win, win.document, `q${i}`, ["Yes", "No"]));
+    await start(s);
+    expect(fakes.map((fake) => fake.opened())).toEqual([0, 0, 0, 0]);
+    expect(s.env.callsTo("/api/ext/form-plan")[0].body.fields.slice(1).map((f) => f.options)).toEqual([null, null, null, null]);
+  });
+
   it("a double press of Yes sends one request, and nothing goes to the old fill-plan route", async () => {
     const s = await mounted();
     await ask(s);
@@ -627,6 +652,87 @@ describe("Fill with plan", () => {
     expect(s.env.callsTo("/api/ext/file")).toEqual([]);
   });
 
+  /** A page that empties this box the first `times` the extension fills it. */
+  const forgetful = (s, name, times) => {
+    const box = s.env.page.window.document.querySelector(`[name=${name}]`);
+    let filled = 0;
+    box.addEventListener("change", () => { filled += 1; if (filled <= times) box.value = ""; });
+    return () => filled;
+  };
+
+  it("an answer the page dropped is tried once more by itself, and only that one", async () => {
+    const s = await mounted();
+    await planned(s);
+    const first = forgetful(s, "first", 1);
+    const auth = forgetful(s, "auth", 0);
+    await fillPlan(s);
+    expect(s.env.pageValue("first")).toBe("Jordan");
+    expect(row(s.env, "First name").dataset.outcome).toBe("filled");
+    expect([first(), auth()]).toEqual([2, 1]);
+    expect(s.env.callsTo("/api/ext/form-plan-values")).toHaveLength(1);
+  });
+
+  it("an answer the page drops twice is reported as not kept, and is not tried a third time", async () => {
+    const s = await mounted();
+    await planned(s);
+    const first = forgetful(s, "first", 9);
+    await fillPlan(s);
+    expect(row(s.env, "First name").dataset.outcome).toBe("not-filled");
+    expect(row(s.env, "First name").textContent).toContain(SKIP_WORDS.notKept);
+    expect(first()).toBe(2);
+  });
+
+  it("a page that tried to send the form is not pressed a second time", async () => {
+    const s = await mounted();
+    await planned(s);
+    const first = forgetful(s, "first", 9);
+    const { document } = s.env.page.window;
+    document.querySelector("[name=first]").addEventListener("change", () => document.querySelector("form").requestSubmit());
+    await fillPlan(s);
+    expect(first()).toBe(1);
+    expect(row(s.env, "First name").dataset.outcome).toBe("not-filled");
+    expect(s.env.q("[data-role=form-plan]").textContent).toMatch(/tried to send the form/);
+  });
+
+  it("Plan the rest: offered after a fill, asks first, and sends only what is empty and not the applicant's", async () => {
+    const s = await mounted();
+    await planned(s);
+    expect(s.env.q("[data-action=plan-rest]")).toBeNull();
+    await fillPlan(s);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(s.env.callsTo("/api/ext/form-plan")).toHaveLength(1); // no second plan by itself
+    const { document } = s.env.page.window;
+    const added = document.createElement("label");
+    added.innerHTML = 'Notice period <input name="notice">';
+    document.querySelector("form").append(added);
+    click(s.env.q("[data-action=plan-rest]"));
+    await vi.waitFor(() => expect(s.env.q("[data-role=form-plan-rest]")).not.toBeNull());
+    expect(s.env.callsTo("/api/ext/form-plan")).toHaveLength(1);
+    click(s.env.q("[data-action=confirm-plan]"));
+    await vi.waitFor(() => expect(s.env.callsTo("/api/ext/form-plan")).toHaveLength(2));
+    const { body } = s.env.callsTo("/api/ext/form-plan")[1];
+    expect(body.fields.map((f) => f.label)).toEqual(["Why this role?", "Preferred office", "Notice period"]); // filled ones and the terms box are out
+    expect(body.slots).toEqual([]);
+  });
+
+  it("Plan the rest with nothing left says so and costs nothing", async () => {
+    const s = await mounted();
+    await planned(s);
+    await fillPlan(s);
+    for (const name of ["why", "office"]) s.env.typeInPage(name, "Typed by the applicant");
+    click(s.env.q("[data-action=plan-rest]"));
+    await vi.waitFor(() => expect(s.env.q("[data-role=form-plan-message]")?.textContent).toMatch(/Nothing is left to plan/));
+    expect(s.env.q("[data-role=form-plan-confirm]")).toBeNull();
+    expect(s.env.callsTo("/api/ext/form-plan")).toHaveLength(1);
+  });
+
+  it("required fields that are still empty are listed first in the report", async () => {
+    const s = await mounted({ html: HTML.replace('name="office"', 'name="office" required').replace('name="first"', 'name="first" required') });
+    await planned(s);
+    await fillPlan(s);
+    expect([...s.env.q("[data-role=form-plan-needed]").querySelectorAll("li")].map((li) => li.textContent)).toEqual([`Preferred office: ${SKIP_WORDS.waitingAnswer}`]);
+  });
+
   it("only the file the plan names is fetched from the manager", async () => {
     const s = await mounted();
     await planned(s);
@@ -763,7 +869,7 @@ describe("Fill with plan", () => {
     await planned(s);
     await fillPlan(s);
     expect(fake.committed()).toBe("1 - United States");
-    expect(fake.keys).toContain("Enter");
+    expect(fake.picks).toEqual(["1 - United States"]);
     expect(row(s.env, COMBO_LABEL).dataset.outcome).toBe("filled");
     expect(row(s.env, COMBO_LABEL).textContent).not.toContain("United States"); // the report is words only
     const apply = s.env.scripts.find((sc) => sc.func && sc.func.toString().includes("applyAll"));

@@ -32,6 +32,23 @@ MIN_BUTTON_GROUP = 2
 # not the field. Mirror UPLOAD_ACTION_WORDS in extension/src/labels.js; extension/test/labels.test.js compares the two on a fixture.
 UPLOAD_ACTION_WORDS = frozenset(
     "attach upload browse choose select add drop drag click file files document a and or here to".split())
+# The question printed in a field's own block when the page ties nothing to the control (Ashby and Lever forms). The same rule as
+# extension/src/question.js; the golden files in extension/test/golden hold both to the same labels.
+QUESTION_CLASS_RE = re.compile(r"(?:^|[\s_-])(?:label|question|prompt)(?:$|[\s_-])", re.I)
+REQUIRED_CLASS_RE = re.compile(r"(?:^|[\s_-])required(?:$|[\s_-])", re.I)
+NOT_REQUIRED_CLASS_RE = re.compile(r"(?:not|non)[_-]?required", re.I)
+NOTE_CLASS_RE = re.compile(r"(?:^|[\s_-])(?:description|desc|help|helper|hint|error|note|counter|optional)(?:$|[\s_-])", re.I)
+# A class that names a part of the form, not a question ("section-label"): plain text nearer to the control is believed over it.
+PART_CLASS_RE = re.compile(r"(?:^|[\s_-])(?:section|group|category|block|page|step|header|heading)(?:$|[\s_-])", re.I)
+HAS_WORD_RE = re.compile(r"[^\W\d_]{2}")
+MAX_QUESTION_CLIMB = 8
+# What a button that acts on the form says, whole (ACTION_TEXT in labels.js): no answer option, in any group.
+ACTION_TEXT_RE = re.compile(
+    r"^(?:send|finish|done|save|save draft|save changes|cancel|close|back|go back|previous|delete|remove|reset|clear|add another|upload|attach|edit"
+    r"|senden|absenden|weiter|zurück|speichern|abbrechen|envoyer|suivant|précédent|annuler|enregistrer|enviar|siguiente|anterior|cancelar|guardar"
+    r"|invia|avanti|indietro|verzenden|volgende|terug)[.!…>›»→\s]*$", re.I)
+CHECK_ROLES = frozenset({"checkbox", "switch"})
+OPTION_ROLES = frozenset({"", "button", "radio", "option"})
 NOTE_RE = re.compile(r"\([^)]*\)|\[[^\]]*\]")
 
 
@@ -45,7 +62,18 @@ class _Frame:
     entry: dict | None = None
     buttons: int = 0
     files: int = 0
+    entry_of_buttons: dict | None = None
     prelude: str = ""
+    controls: list = field(default_factory=list)  # the fields with a control inside
+    questions: list = field(default_factory=list)  # question elements opened inside before the first control
+    inside: list = field(default_factory=list)  # the question elements around this one
+    opened_at: int = 0
+    closed_at: int = 0
+
+    @property
+    def is_question(self) -> bool:
+        classes = self.attrs.get("class", "")
+        return self.tag in ("label", "legend") or bool(QUESTION_CLASS_RE.search(classes) and not NOTE_CLASS_RE.search(classes))
 
     @property
     def is_group(self) -> bool:
@@ -79,6 +107,10 @@ class _Collector(HTMLParser):
         self.id_text: dict[str, str] = {}
         self.label_for: dict[str, str] = {}
         self.prelude = ""
+        self.prelude_at = 0
+        self.clock = 0  # counts parser events, so "before" and "between" can be asked afterwards
+        self.ids: dict[str, _Frame | None] = {}  # every id on the page; None for an element that holds nothing (an input)
+        self.option_buttons: list[int] = []  # when each plain button closed
         self.suppress = 0
         self.radios: dict[str, dict] = {}
         self.date_groups: dict[int, dict] = {}
@@ -87,12 +119,21 @@ class _Collector(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         a = {k: (v or "") for k, v in attrs}
+        self.clock += 1
         if tag in VOID_TAGS:
+            if a.get("id"):
+                self.ids.setdefault(a["id"], None)
             if tag == "input":
                 self._on_input(a)
             return
-        frame = _Frame(tag, a, prelude=self.prelude)
+        frame = _Frame(tag, a, prelude=self.prelude, opened_at=self.clock, inside=[f for f in self.stack if f.is_question])
+        if a.get("id"):
+            self.ids.setdefault(a["id"], frame)
         self._on_open(frame)
+        if frame.is_question and not any(f.tag in ("button", "a") for f in self.stack):
+            for outer in self.stack:
+                if not outer.controls:
+                    outer.questions.append(frame)
         self.stack.append(frame)
         if tag in SUPPRESS_TAGS:
             self.suppress += 1
@@ -100,8 +141,10 @@ class _Collector(HTMLParser):
     def handle_endtag(self, tag):
         if tag in VOID_TAGS or not any(f.tag == tag for f in self.stack):
             return
+        self.clock += 1
         while self.stack:
             frame = self.stack.pop()
+            frame.closed_at = self.clock
             self._on_close(frame)
             if frame.tag == tag:
                 return
@@ -109,11 +152,12 @@ class _Collector(HTMLParser):
     def handle_data(self, data):
         if self.suppress or not data:
             return
+        self.clock += 1
         for frame in self.stack:
             frame.parts.append(data)
         text = _collapse(data)
         if text and not any(self._no_prelude(f) for f in self.stack):
-            self.prelude = text
+            self.prelude, self.prelude_at = text, self.clock
 
     # open/close
 
@@ -131,7 +175,7 @@ class _Collector(HTMLParser):
             self._add(tag, frame.attrs)
         elif tag != "button" and role == "combobox":
             frame.entry = self._add("combobox", frame.attrs)
-        elif tag != "button" and role == "checkbox":
+        elif role in CHECK_ROLES:
             self._add("checkbox", frame.attrs, wrap=frame)
 
     def _on_close(self, frame: _Frame) -> None:
@@ -144,6 +188,15 @@ class _Collector(HTMLParser):
             self.label_for.setdefault(frame.attrs["for"], frame.text())
         if frame.tag == "button":
             self._on_button(frame)
+        elif self._is_unlisted_control(frame):
+            for outer in self.stack:
+                outer.controls.append({"widget": "unlisted"})
+
+    def _is_unlisted_control(self, frame: _Frame) -> bool:
+        """A control the inventory does not list (an editable box, a custom radio): its question is still its own."""
+        editable = frame.attrs.get("contenteditable", "false").lower() != "false"
+        return (editable or frame.attrs.get("role", "").lower() in ("textbox", "radio")) and frame.tag != "textarea" and not frame.controls \
+            and not any(f.entry is not None for f in self.stack)
 
     def _group(self) -> "_Frame | None":
         return next((f for f in reversed(self.stack) if f.is_group), None)
@@ -153,11 +206,20 @@ class _Collector(HTMLParser):
 
     def _add(self, widget: str, attrs: dict, **extra) -> dict:
         entry = {"widget": widget, "attrs": attrs, "extra": {}, "ids": [attrs["id"]] if attrs.get("id") else [],
-                 "wrap": self._wrap(), "group": self._group(), "prelude": self.prelude,
-                 "required": "required" in attrs or _is_true(attrs, "aria-required"), "own_text": "", **extra}
+                 "wrap": self._wrap(), "group": self._group(), "prelude": self.prelude, "prelude_at": self.prelude_at, "at": self.clock,
+                 "required": "required" in attrs or _is_true(attrs, "aria-required"), "own_text": "", "frames": list(self.stack), **extra}
         self.prelude = ""
         self.entries.append(entry)
+        if widget != "submit" and "button_group" not in entry:
+            self._holds(entry)
         return entry
+
+    def _holds(self, entry: dict) -> None:
+        """Note the field on every open element, and keep only the blocks that are around all of its controls."""
+        for frame in self.stack:
+            if not any(known is entry for known in frame.controls):
+                frame.controls.append(entry)
+        entry["frames"] = [frame for frame in entry["frames"] if any(frame is open_frame for open_frame in self.stack)]
 
     # controls
 
@@ -191,6 +253,8 @@ class _Collector(HTMLParser):
         known = self.radios.get(key)
         if known is not None:
             known["required"] = known["required"] or "required" in a
+            known["ids"].extend(i for i in (a.get("id"),) if i)
+            self._holds(known)
             return
         self.radios[key] = self._add("radio", a)
 
@@ -221,19 +285,26 @@ class _Collector(HTMLParser):
         known = self.date_groups.get(id(group))
         if known is not None:
             known["required"] = known["required"] or "required" in a
+            self._holds(known)
             return
         self.date_groups[id(group)] = self._add("date", a)
 
     def _on_button(self, frame: _Frame) -> None:
         a, text = frame.attrs, frame.text()
+        if a.get("role", "").lower() in CHECK_ROLES:
+            return  # listed when it opened
         if _is_popup(a):
             entry = self._add("button-dropdown", a, own_text=text)
             entry["prelude"] = frame.prelude
             return
-        if a.get("type", "").lower() == "submit" or SUBMIT_TEXT_RE.search(text or a.get("aria-label", "")):
+        says = (text, _collapse(a.get("aria-label", "")))
+        if a.get("type", "").lower() == "submit" or any(map(SUBMIT_TEXT_RE.search, says)):
             self._add("submit", a, own_text=text or a.get("aria-label", "") or a.get("value", ""))
             return
+        if a.get("role", "").lower() not in OPTION_ROLES or any(map(ACTION_TEXT_RE.search, says)):
+            return
         self._on_button_like(a, text, self._group())
+        self.option_buttons.append(self.clock)
 
     def _on_button_like(self, attrs: dict, text: str, group: "_Frame | None") -> None:
         if SUBMIT_TEXT_RE.search(text):
@@ -244,7 +315,9 @@ class _Collector(HTMLParser):
     def _count_group_button(self, group: _Frame) -> None:
         group.buttons += 1
         if group.buttons == 1:
-            self._add("radio", group.attrs, group=group, button_group=group)
+            group.entry_of_buttons = self._add("radio", group.attrs, group=group, button_group=group)
+        elif group.buttons == MIN_BUTTON_GROUP:
+            self._holds(group.entry_of_buttons)
 
 
 def _clean(label: str) -> tuple[str, bool]:
@@ -276,6 +349,72 @@ def _group_label(entry: dict, id_text: dict) -> str:
     return group.attrs.get("aria-label", "") or _labelledby(own, id_text) or (group.legend.text() if group.legend else "")
 
 
+def _is_dropped(entry: dict, collector: _Collector) -> bool:
+    """A lone button or upload buttons are no option group, and a checkbox with no label of its own inside a group of option buttons
+    is where that group keeps its answer (Ashby)."""
+    group = entry.get("button_group")
+    if group is not None:
+        others = (other["widget"] for other in group.controls if "button_group" not in other)
+        return group.buttons < MIN_BUTTON_GROUP or group.has_file or any(widget not in ("checkbox", "unlisted") for widget in others)
+    return _state_of(entry, collector) is not None
+
+
+def _state_of(entry: dict, collector: _Collector) -> dict | None:
+    group = entry.get("group")  # an unlisted control has none
+    if entry["widget"] != "checkbox" or group is None or group.entry_of_buttons is None or _is_dropped(group.entry_of_buttons, collector):
+        return None
+    wrap = entry["wrap"].text() if entry["wrap"] else ""
+    named = _attr(entry, "aria-label") or _labelledby(entry, collector.id_text) or _for_label(entry, collector.label_for) or wrap
+    return None if named else group.entry_of_buttons
+
+
+def _holds_only(frame: _Frame, entry: dict, collector: _Collector) -> bool:
+    return all(other is entry or _is_dropped(other, collector) for other in frame.controls)
+
+
+def _names_another(question: _Frame, entry: dict, collector: _Collector) -> bool:
+    """A label for one option of the field, or for a control that exists elsewhere."""
+    target = question.attrs.get("for", "") if question.tag == "label" else ""
+    if not target or target not in collector.ids:
+        return bool(target) and target in entry["ids"]
+    return not any(frame is collector.ids[target] for frame in entry["frames"])
+
+
+def _nearest_question(frame: _Frame, entry: dict, collector: _Collector) -> _Frame | None:
+    best = None
+    for question in frame.questions:
+        if question.opened_at >= entry["at"] or any(outer is best for outer in question.inside):
+            continue
+        if not question.controls and not _names_another(question, entry, collector) and _clean(question.text())[0]:
+            best = question
+    return best
+
+
+def _question(entry: dict, collector: _Collector) -> str:
+    """The nearest question element before the control, in the lowest block that has one and holds no other field's control (question.js says why each stop is there)."""
+    for frame in list(reversed(entry["frames"]))[:MAX_QUESTION_CLIMB]:
+        if frame.tag in ("body", "html") or not _holds_only(frame, entry, collector):
+            return ""
+        question = _nearest_question(frame, entry, collector)
+        if question is not None:
+            if sum(question.closed_at < at < entry["at"] for at in collector.option_buttons) > 1:
+                return ""  # an unmarked Yes / No stands between: the question is theirs
+            classes = question.attrs.get("class", "")
+            names_part = question.tag not in ("label", "legend") and PART_CLASS_RE.search(classes)
+            if names_part and HAS_WORD_RE.search(entry["prelude"]) and entry["prelude_at"] > question.closed_at:
+                return entry["prelude"]
+            marked = REQUIRED_CLASS_RE.search(classes) and not NOT_REQUIRED_CLASS_RE.search(classes)
+            return question.text() + (" *" if marked else "")  # Ashby draws the mark with CSS
+        if frame.tag == "label" and _clean(frame.text())[0] and not (entry["widget"] == "file" and _is_upload_action(frame.text())):
+            return ""
+    return ""
+
+
+def _own_group_label(entry: dict, collector: _Collector) -> str:
+    group = entry["group"]
+    return _group_label(entry, collector.id_text) if group is not None and _holds_only(group, entry, collector) else ""
+
+
 def _placeholder(entry: dict) -> str:
     hint = _attr(entry, "placeholder").strip()
     return "" if GENERIC_PLACEHOLDER_RE.match(hint) or DATE_PART_RE.match(hint) else hint
@@ -298,12 +437,16 @@ def _upload_candidates(entry: dict, own: dict) -> dict:
 
 
 def _label_candidates(entry: dict, collector: _Collector) -> list[str]:
+    """The label sources in order of trust; labels.js has the same order."""
+    single = entry["widget"] not in ("radio", "date")
     own = {
         "aria": _attr(entry, "aria-label"),
         "by": _labelledby(entry, collector.id_text),
         "for": _for_label(entry, collector.label_for),
         "wrap": entry["wrap"].text() if entry["wrap"] else "",
         "group": _group_label(entry, collector.id_text),
+        "own-group": _own_group_label(entry, collector),
+        "question": "" if single and _clean(_attr(entry, "aria-label"))[0] else _question(entry, collector),
         "hint": _placeholder(entry),
         "before": entry["prelude"],
         "text": entry["own_text"],
@@ -311,11 +454,13 @@ def _label_candidates(entry: dict, collector: _Collector) -> list[str]:
     if entry["widget"] == "file":
         own = _upload_candidates(entry, own)
     if entry["widget"] in ("radio", "date"):
-        order = ("group", "by", "aria", "for", "before", "wrap")
+        order = ("own-group", "question", "group", "by", "aria", "before", "for", "wrap")
     elif entry["widget"] == "submit":
         order = ("text", "aria")
+    elif entry["widget"] == "checkbox":
+        order = ("by", "aria", "for", "wrap", "text", "question", "before")
     else:
-        order = ("aria", "by", "for", "wrap", "group", "hint", "before", "text")
+        order = ("by", "for", "question", "wrap", "aria", "group", "hint", "before", "text")
     return [own[k] for k in order]
 
 
@@ -331,8 +476,7 @@ def _name_or_id(entry: dict) -> str:
 
 
 def _finalize(entry: dict, collector: _Collector) -> dict | None:
-    group = entry.get("button_group")
-    if group is not None and (group.buttons < MIN_BUTTON_GROUP or group.has_file):
+    if _is_dropped(entry, collector):
         return None
     name = _name_or_id(entry)
     label, marked = next(((c, m) for c, m in map(_clean, _label_candidates(entry, collector)) if c), ("", False))

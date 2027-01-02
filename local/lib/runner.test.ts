@@ -132,6 +132,12 @@ describe("availability", () => {
     const noPlanGuard = await availability("tailor", r.cfg, JOB);
     expect(noPlanGuard.available).toBe(false);
     expect(noPlanGuard.reason).toContain("runner_form_plan_guard.py");
+    // and the apply run's rules, which the hook loads for every kind too
+    copyFileSync(path.join(REPO_ROOT, "scripts", "hooks", "runner_form_plan_guard.py"), path.join(r.cfg.repo, "scripts", "hooks", "runner_form_plan_guard.py"));
+    unlinkSync(path.join(r.cfg.repo, "scripts", "hooks", "runner_apply_guard.py"));
+    const noApplyGuard = await availability("tailor", r.cfg, JOB);
+    expect(noApplyGuard.available).toBe(false);
+    expect(noApplyGuard.reason).toContain("runner_apply_guard.py");
     expect(r.started()).toBe(false);
   });
 

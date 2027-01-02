@@ -3,11 +3,11 @@
 Read this before you change `local/lib/runner*.ts`, `scripts/hooks/runner_*.py`, `.claude/runner-settings.json`, a command in
 `.claude/commands/`, or `jf candidates`, `jf answer-*`, `jf form-plan`, `jf email-seeds`. `AGENTS.md` keeps the short rules;
 this file holds the detail. Operating notes and the full security model are in `docs/local/README.md`; the answer lane is in
-`docs/local/answer-run.md` and the form-plan lane in `docs/local/form-plan-run.md`.
+`docs/local/answer-run.md`, the form-plan lane in `docs/local/form-plan-run.md` and the apply run in `docs/local/apply-run.md`.
 
-## The six headless commands
+## The seven headless commands
 
-The local manager runs six headless `claude -p` commands. Each carries `disable-model-invocation: true` in its frontmatter, so a
+The local manager runs seven headless `claude -p` commands. Each carries `disable-model-invocation: true` in its frontmatter, so a
 model in an interactive session cannot start one; only the runner, or a command a person types, does.
 
 - `/jf-tailor-headless <job>`: the manager's Generate and the panel's Generate.
@@ -16,13 +16,13 @@ model in an interactive session cannot start one; only the runner, or a command 
 - `/jf-doctor <run>`: the Doctor's Claude and Gmail check.
 - `/jf-answer-headless <job> <n>`: the Answer a question box and the panel's Draft answer.
 - `/jf-form-plan-headless <job> <n>`: the panel's Plan with Claude.
+- `/jf-apply-headless <job> <n>`: the panel's Apply with Claude, the only run with a browser.
 
 They start only through `local/lib/runner.ts`, with the pinned argv, tool lists and preconditions in `docs/local/README.md`.
 The prompt is exactly `/<command> <args>`, so the project command expands. They never commit, push or send. The runner's
 child loads project settings only (`--setting-sources project`). Interactive sessions never load `.claude/runner-settings.json`
-or the runner hook. The command stays runnable by the runner: in December 2026 one billed run of `/jf-doctor`, with the runner's
-exact arguments, confirmed that `claude -p` still expands a project command marked `disable-model-invocation: true` (1 turn,
-about $0.14). Only `/jf-doctor` was run live; the other five commands use the same mechanism and have not been run live. If a
+or the runner hook. The command stays runnable by the runner: one billed run of `/jf-doctor`, with the runner's exact arguments,
+confirmed that `claude -p` still expands such a command (December 2026); the other six use the same mechanism. If a
 Claude Code update changes that, every billed run fails with a command that does not expand: run the Doctor's Claude check
 after an update. A Bash deny on `claude -p` and `claude --print` in `.claude/settings.json` keeps an interactive agent from
 starting an uncontained run by hand; like every deny it is a best-effort backstop.
@@ -30,19 +30,19 @@ starting an uncontained run by hand; like every deny it is a best-effort backsto
 Changes to the following need code-owner review: `local/lib/runner-config.ts` and its per-kind parts
 `local/lib/runner-config-*.ts`; `local/lib/runner.ts` and the modules it was split into (`local/lib/runner-core.ts`,
 `runner-lanes.ts`, `runner-state.ts`, `runner-start-rules.ts`, `runner-run-io.ts`, `runner-availability.ts`,
-`runner-pidfile.ts` and `runner-status.ts`); `local/lib/runner-pursuing.ts` (the move of a `scored` job to `pursue`);
+`runner-pidfile.ts`, `runner-apply.ts` and `runner-status.ts`); `local/lib/runner-pursuing.ts` (the move of a `scored` job to `pursue`);
 `local/lib/runner-posting.ts` (reads a missing posting before that move);
 `local/lib/runner-find-start.ts` (starts, hands over the links of, and closes a find run); `jobfinder/tailor_guard.py` and
 `jobfinder/highlights.py` (the draft guard and the Highlights rules a headless tailor run is judged by);
 `local/lib/run-steps.ts` (the fixed table of step labels: the one path from a run's stream to a page);
 `scripts/hooks/runner_bash_guard.py`; `scripts/hooks/runner_find_guard.py` (the find-jobs rules the hook loads);
-`scripts/hooks/runner_form_plan_guard.py` (the form-plan run's hook rules and file lists); `jobfinder/platforms.py` (the host
+`scripts/hooks/runner_form_plan_guard.py` (the form-plan run's hook rules and file lists); `scripts/hooks/runner_apply_guard.py` (the apply run's browser, file and command rules); `scripts/hooks/apply_guard.py` (the words of a click); `jobfinder/applyrun*.py` (what an apply run may fill, ask and be told); `local/lib/ext-apply-run.ts` (its routes); `extension/src/press.js`, `hold.js`, `hold-control.js` and `apply-run-pay.js` (what the panel presses, and how it holds the page); `jobfinder/platforms.py` (the host
 lists the hook loads by path); `jobfinder/archetypes.py` (the archetype rule the hook loads); `jobfinder/employer.py` and
-`profile/employer.json` (the current-employer predicate and block the hook loads); `.claude/runner-settings.json`; the six
+`profile/employer.json` (the current-employer predicate and block the hook loads); `.claude/runner-settings.json`; the seven
 files `.claude/commands/jf-tailor-headless.md`, `jf-check-email-job.md`, `jf-find-jobs-headless.md`, `jf-doctor.md`,
-`jf-answer-headless.md` and `jf-form-plan-headless.md`; `jobfinder/answers.py`; `local/lib/lane-refusals.ts` (the only words of
+`jf-answer-headless.md`, `jf-form-plan-headless.md` and `jf-apply-headless.md`; `jobfinder/answers.py`; `local/lib/lane-refusals.ts` (the only words of
 `jf`'s that a refused answer or plan start may carry to a page); `jobfinder/formplan*.py` (the form-plan request, value
-release, check, status, edit and resolve); and `jobfinder/consent_labels.py` (the labels a plan may never fill).
+release, check, status, edit and resolve); and `jobfinder/consent_labels.py` (the labels a plan or an apply run may never fill).
 
 `/api/file` (UI session) and `purpose=view` serve job files ungated by design, so the upload gate is a protocol guard for the
 panel, not a boundary against a paired client.
@@ -184,7 +184,7 @@ It plans one scanned application form. The panel starts it; the manager has no b
 - Every row Fill may type is a bank value `jf` read itself, a scanned option text, the applicant's own answer, a guarded draft
   the applicant approved or, for a react-select or typeahead, one of the run's proposed wordings. `jf form-plan check` judges
   those by shape only (one to five strings of at most 200 characters); `status` leaves them out, so the panel does not show
-  them; `combo.js` types them one after another into that dropdown's own text box and commits only an option whose text equals
+  them; `combo.js` looks for them in the open list, then by typing them into that dropdown's own text box, and presses only an option whose text equals
   one exactly.
 - An `ask` row is for a text or textarea field only (`ask-not-allowed` on any other widget). A checkbox, a consent,
   attestation, terms, signature, SMS, self-identification, criminal-history or pay label or `context` (the help text that

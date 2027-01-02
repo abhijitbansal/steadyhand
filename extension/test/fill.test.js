@@ -95,7 +95,7 @@ describe("applyPlan: select", () => {
 });
 
 describe("applyPlan: radio", () => {
-  it("chooses a radio by option label using checked + input/change, never click", () => {
+  it("presses the radio with that option label once, so the page hears one click, input and change", () => {
     const { win, doc, jf, id } = setup();
     const click = vi.spyOn(win.HTMLElement.prototype, "click");
     const clickEvents = [];
@@ -107,8 +107,8 @@ describe("applyPlan: radio", () => {
     expect(no.checked).toBe(true);
     expect(yes.checked).toBe(false);
     expect(events).toEqual(["input", "change"]);
-    expect(click).not.toHaveBeenCalled();
-    expect(clickEvents).toEqual([]);
+    expect(click).toHaveBeenCalledTimes(1);
+    expect(clickEvents).toEqual(["click"]);
   });
   it("skips when no radio has that label", () => {
     const { doc, jf, id } = setup();
@@ -143,7 +143,7 @@ describe("applyPlan: safety", () => {
     expect(events).toEqual([]);
     expect(out.skipped).toHaveLength(4);
   });
-  it("never calls click on buttons or submit inputs and never submits the form", () => {
+  it("clicks the planned radio and nothing else: no button, no submit input, no submitted form", () => {
     const { win, doc, jf, id } = setup();
     const click = vi.spyOn(win.HTMLElement.prototype, "click");
     const clicks = [];
@@ -155,7 +155,7 @@ describe("applyPlan: safety", () => {
       fillItem(id("Country"), "select", { chosen_option: "Canada" }),
       fillItem(id("Sponsorship?"), "radio", { chosen_option: "Yes" }),
     ]);
-    expect(click).not.toHaveBeenCalled();
+    expect(click.mock.contexts.map((el) => el.type)).toEqual(["radio"]);
     expect(clicks).toEqual([]);
     expect(submits).toEqual([]);
   });

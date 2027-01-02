@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Example Co - Apply (fixture)</title></head>
+<body>
+<!-- Neutral fixture with the markup of a Lever form: a custom question is a plain <div> beside a field named
+     cards[...]. Fake content only. -->
+<form>
+  <ul>
+    <li class="application-question resume"><label><div class="application-label">Resume/CV </div><div class="application-field"><a href="#" class="visible-resume-upload"><span class="filename"></span><span class="default-label">ATTACH RESUME/CV</span><input class="invisible-resume-upload" id="resume-upload-input" name="resume" tabindex="-1" type="file"></a><span class="resume-upload-failure"><div>Couldn't auto-read resume.</div></span><span class="resume-upload-success"><div>Success!</div></span></div></label></li>
+    <li class="application-question"><label><div class="application-label">Full name<span class="required">✱</span></div><div class="application-field"><input type="text" name="name" required></div></label></li>
+    <li class="application-question"><label><div class="application-label">Current location </div><div class="application-field"><input class="location-input" id="location-input" type="text" maxlength="100" name="location"><input id="selected-location" type="hidden" name="selectedLocation"><div class="dropdown-container"><div class="dropdown-results"></div><div class="dropdown-no-results">No location found. Try entering a different location</div><div class="dropdown-loading-results"><span>Loading</span></div></div></div></label></li>
+  </ul>
+  <ul>
+    <li class="application-question custom-question"><div><div class="application-label full-width multiple-choice"><div class="text">Do you currently reside in the USA?<span class="required">✱</span></div></div><div class="application-field full-width required-field"><ul data-qa="multiple-choice"><li><label><input type="radio" name="cards[00000000-0000-4000-8000-000000000001][field0]" value="Yes" required="required"><span class="application-answer-alternative">Yes</span></label></li><li><label><input type="radio" name="cards[00000000-0000-4000-8000-000000000001][field0]" value="No" required="required"><span class="application-answer-alternative">No</span></label></li></ul></div></div></li>
+    <li class="application-question custom-question"><div><div class="application-label full-width textarea"><div class="text">What project of yours is most like this role?<span class="required">✱</span></div></div><div class="application-field full-width required-field"><textarea class="card-field-input" name="cards[00000000-0000-4000-8000-000000000002][field0]" required="required"></textarea></div></div></li>
+    <li class="application-question custom-question"><div><div class="application-label full-width textarea"><div class="text">Anything else?</div></div><div class="application-field full-width"><textarea class="card-field-input" name="cards[00000000-0000-4000-8000-000000000002][field1]"></textarea></div></div></li>
+    <li class="application-question custom-question"><div><div class="application-label full-width dropdown"><div class="text">How did you hear about this opportunity?<span class="required">✱</span></div></div><div class="application-field full-width required-field"><div class="application-dropdown"><select name="cards[00000000-0000-4000-8000-000000000003][field0]" required><option value="">Select...</option><option value="Job board">Job board</option></select></div></div></div></li>
+  </ul>
+  <button type="submit" id="btn-submit">Submit application</button>
+</form>
+</body>
+</html>

@@ -2,7 +2,7 @@
  * dom.js: shared DOM helpers for the scripts injected into an application page.
  *
  * LOADING: a classic script, no exports, no build step. chrome.scripting injects the files in this order:
- *   ["src/dom.js", "src/labels.js", "src/fill.js"]
+ *   dom.js, question.js, labels.js, fill.js, press.js, combo.js, attach.js
  * Each attaches to `globalThis.__jf` (dom.js as `__jf.dom`, labels.js as `__jf.scanForm`, fill.js as
  * `__jf.applyPlan` and `__jf.readBack`) and nothing else leaks. The panel then calls them with
  * chrome.scripting.executeScript({ func: () => globalThis.__jf.scanForm(document) }). The tests evaluate the same

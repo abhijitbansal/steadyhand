@@ -98,6 +98,8 @@ describe("the help content", () => {
       "Job name": '"job-link"',
       "Manager link on a tab row": '"tab-manager-link"',
       "Allow <host>": '`Allow ${frame.host}`', // view-fill.js builds it from the frame's own host
+      "Apply with Claude": '"Apply again with Claude" : "Apply with Claude"', // view-apply-run.js: the label changes after a run that ended
+      "Use this, Use and remember, Skip": '"Use and remember"', // three buttons of one question
       "Draft answer": '"Draft answer"', // view-answer.js: the label is "Draft answer", or "Draft again" after a failed draft
       "Plan with Claude": '"Plan again" : "Plan with Claude"', // view-form-plan.js: the label is "Plan again" after a failed plan or one that failed its own check
       Answers: 'tab("Answers", "view-answers"', // view-bank.js builds both view tabs through its local tab(label, action, name)

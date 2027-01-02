@@ -18,7 +18,7 @@ REFERENCE = REPO / "docs" / "reference"
 CODEX_DEFAULT_CAP = 32 * 1024
 SIZE_BUDGET = 30 * 1024  # headroom under the cap for the wording the next edit adds
 REFERENCE_FILES = ("local-manager-and-extension.md", "headless-runs.md", "tooling.md", "site-and-links.md")
-HEADLESS_COMMANDS = ("jf-tailor-headless", "jf-check-email-job", "jf-find-jobs-headless", "jf-doctor", "jf-answer-headless", "jf-form-plan-headless")
+HEADLESS_COMMANDS = ("jf-tailor-headless", "jf-check-email-job", "jf-find-jobs-headless", "jf-doctor", "jf-answer-headless", "jf-form-plan-headless", "jf-apply-headless")
 # Paths the template never ships (template/manifest.yaml): a shipped doc may not send an agent to read them.
 UNSHIPPED = ("docs/superpowers", "docs/test-checklists", "docs/follow-ups", "docs/decisions-pending", "docs/handoff", "docs/explainer")
 OWNER_ONLY_SKILLS = ("jf-template-export",)  # never shipped (template/manifest.yaml), so it may name the owner's history
@@ -110,9 +110,31 @@ def test_agents_md_names_every_headless_command_as_typed_only():
         assert f"`/{name}" in text or f"`{name}" in text, name
 
 
-def test_the_six_headless_commands_are_the_ones_on_disk():
+def test_the_seven_headless_commands_are_the_ones_on_disk():
     on_disk = sorted(path.stem for path in (REPO / ".claude" / "commands").glob("jf-*.md"))
     assert on_disk == sorted(HEADLESS_COMMANDS)
+
+
+CONFIRMED_LEGAL = "only after the applicant presses Confirm under that form's exact wording"
+
+
+def test_the_panel_rule_for_a_legal_answer_is_written_where_it_binds():
+    """The one press that selects a legal answer: the rule, the extension's own page and both guides say the same words."""
+    for name in ("AGENTS.md", "extension/README.md", "docs/reference/local-manager-and-extension.md", "docs/local/apply-run.md"):
+        text = " ".join((REPO / name).read_text(encoding="utf-8").split())
+        assert CONFIRMED_LEGAL in text, name
+
+
+def test_no_doc_still_says_the_panel_never_selects_a_legal_answer():
+    readme = (REPO / "extension" / "README.md").read_text(encoding="utf-8")
+    assert "It never fills checkboxes, consents, compensation answers" not in readme
+
+
+def test_the_user_guide_explains_the_apply_run():
+    guide = (REPO / "docs" / "user-guide.md").read_text(encoding="utf-8")
+    assert "### 4.4c Apply with Claude" in guide
+    for words in ("| `/jf-apply-headless <job-id> <n>` |", "| Apply with Claude (one form) | $5 | 120 | 90 minutes |", "- Apply with Claude (panel or job page).", "docs/local/apply-run.md"):
+        assert words in guide, words
 
 
 def test_headless_commands_cannot_be_started_by_the_model():
@@ -134,7 +156,7 @@ def test_other_agents_page_names_every_headless_command_and_the_secret_denies():
     text = (REPO / "docs" / "other-agents.md").read_text(encoding="utf-8")
     for name in HEADLESS_COMMANDS:
         assert name in text, name
-    assert "six headless commands" in text
+    assert "seven headless commands" in text
     assert "jf bank show" in text and "pair-token" in text
 
 

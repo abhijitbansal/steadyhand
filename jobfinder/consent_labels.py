@@ -47,7 +47,10 @@ _SENSITIVE = [
 ]
 
 _APPLICANT_ONLY = re.compile(
-    r"\b(?:consent\w*|agree\w*|acknowledg\w*|certif(?:y|ies|ied|ication)|attest\w*|declar\w*|i confirm|confirm (?:that|the above)"
+    r"\b(?:shar(?:e|ing) (?:my|your)\b[^?.]{0,60}\b(?:information|info|data|details|resume|cv|profile)\b[^?.]{0,40}\bwith"
+    r"|consent\w*|agree\w*|acknowledg\w*|certif(?:y|ies|ied|ication)|attest\w*|declar\w*|i confirm|confirm (?:that|the above)"
+    r"|(?:may|can|could) we (?:share|keep|retain|store|process|use)|process(?:ing)? (?:of )?(?:my|your) (?:personal )?(?:data|information)"
+    r"|(?:resume|cv|application|details|data|profile|information) on file|(?:candidate|applicant|recruitment|data protection) notice"
     r"|accept\w*|authori[sz]e|terms|privacy (?:notice|policy|statement)|criminal|crimes?|convict\w*|charged|charges|indict\w*"
     r"|offen[cs]es?|felon\w*|misdemeanou?r\w*|arrest\w*|guilty|no contest|nolo|plead\w*|sued|lawsuits?|litigation"
     r"|legal proceedings?|bankrupt\w*|credit (?:check|history|report)|background (?:check|screen)\w*|drug (?:test|screen)\w*"
@@ -62,6 +65,13 @@ _EXTRA_PAY = re.compile(
     r"|(?:desired|expected|compensation|salary|total|benefits?|relocation|pay) packages?|remun\w*"
     r"|(?:hourly|daily|day|bill(?:ing)?|pay|contract|consulting)[- ]rates?|rate expectations?|bonus\w*"
     r"|(?<!diversity, )(?<!diversity )equity(?! and inclusion)|stock (?:options?|grants?|units?|comp\w*)|rsus?|commission\w*)\b", _ICASE)
+
+# Pay in the words of other forms and languages; the same list as OTHER_PAY in extension/src/apply-run-pay.js (tests/test_consent_labels.py compares them).
+_OTHER_PAY = re.compile(
+    r"gehalt|vergütung|\blohn|salaire|rémunération|\bsalario|\bsueldo|remuneraci|retribuzion|\bsalaris|\bloon\b"
+    r"|\b(?:make|making|earn|earning|paid)\b.{0,20}\b(?:today|now|currently|annually|a year|per year)\b"
+    r"|\bhow much\b.{0,30}\b(?:make|earn|paid)\b|\bcurrently (?:make|making|earn|earning)\b"
+    r"|\bto be paid\b|\bhow much money\b|\b(?:annual|yearly|gross) package\b|^(?:hourly|rate)\W*$|\bfigure\b.{0,20}\blooking for\b|\bminimum\b.{0,20}\boffer\b", _ICASE)
 
 _AI_USE = re.compile(
     r"\b(?:ai|artificial intelligence|generative|chatgpt|gpt|llms?|copilot)\b(?=.*\b(?:application|cover letter|resume|cv|this form|answers?|responses?)\b)"
@@ -78,10 +88,30 @@ def _is_pay(lower: str) -> bool:
     return bool(_COMP_LABEL.search(lower) or _AMBIGUOUS_PAY_WORDS.search(_NOT_PAY_PHRASE.sub(" ", lower)))
 
 
+def is_pay_label(label: str) -> bool:
+    """True when a question asks for pay in any form (salary, bonus, equity, a rate)."""
+    text = normalise_label(label)
+    return bool(_is_pay(text.lower()) or _EXTRA_PAY.search(text) or _OTHER_PAY.search(text))
+
+
+_SECRET = re.compile(r"\b(?:passwords?|passcodes?|passphrases?|pin(?: code| number)?|otp|2fa|(?:verification|security|one-?time|access|login) codes?)\b", _ICASE)
+
+
+def asks_for_secret(text: str) -> bool:
+    """True when a text asks for a password, a sign-in code or an identity, bank or tax number."""
+    plain = normalise_label(text)
+    return bool(_SECRET.search(plain) or any(p.search(plain) for p in _SENSITIVE))
+
+
+def is_ai_use(text: str) -> bool:
+    """True when a text is about the use of AI for this application."""
+    return bool(_AI_USE.search(normalise_label(text)))
+
+
 def is_withheld_label(label: str) -> bool:
     """True when a plan may not fill this question: pay, a sensitive identifier, or an answer that stays the applicant's."""
     text = normalise_label(label)
     return bool(
-        _is_pay(text.lower()) or _EXTRA_PAY.search(text) or any(p.search(text) for p in _SENSITIVE)
-        or _APPLICANT_ONLY.search(text) or _AI_USE.search(text)
+        is_pay_label(text) or any(p.search(text) for p in _SENSITIVE)
+        or _APPLICANT_ONLY.search(text) or is_ai_use(text)
     )

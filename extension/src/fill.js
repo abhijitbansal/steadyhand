@@ -12,11 +12,11 @@
  * every item, because filling one field can run page handlers that relabel a later one. A field that already holds a DIFFERENT
  * non-empty answer is skipped as "already-filled" unless overwrite is true; the same answer counts as filled. It sets values through the prototype's native
  * setter (so a React-controlled input does not swallow the write) and dispatches input, change, blur and focusout.
- * A select is matched by folded option text (chosen_option first, then value); a radio is chosen by its option label
- * with `checked = true` plus input and change events.
+ * A select is matched by folded option text (chosen_option first, then value); a radio, or one button of a Yes / No group, is
+ * found by its option text and pressed through press.js.
  *
- * Hard limits: it never touches a checkbox or file input, never calls click() on anything, never dispatches a click,
- * never submits or navigates, and writes nothing on a LinkedIn page (every item is skipped as "linkedin"; the panel
+ * Hard limits: it never touches a checkbox or file input, presses nothing itself (press.js does, and refuses anything that is
+ * not an answer option of the planned field), never submits or navigates, and writes nothing on a LinkedIn page (every item is skipped as "linkedin"; the panel
  * refuses there too). A plan that names the wrong widget for an element is refused, not obeyed. A react-select or
  * typeahead item is never filled here: combo.js commits those (owner ruling 2026-11-28) and uses planTarget below
  * for the same presence, usability and same-question checks.
@@ -41,8 +41,36 @@
   var FILLABLE = { text: 1, textarea: 1, select: 1, radio: 1 };
   var TEXT_INPUT_TYPES = { "": 1, text: 1, email: 1, tel: 1, url: 1, search: 1, number: 1 };
   var MAX_VALUE = 20000;
+  var MULTI_VALUE = '[class*="multi-value__label" i],[class*="multiValueLabel" i]';
   var SINGLE_VALUE = '[class*="single-value" i],[class*="singleValue" i]';
   var MAX_CLIMB = 3;
+  var PRESSED_TOKEN = /(?:^|[-_])(?:active|selected|checked|pressed|chosen|picked)(?:$|[-_])/i;
+  var NOT_PRESSED_TOKEN = /(?:^|[-_])(?:not|un|in)[-_]?(?:active|selected|checked|pressed|chosen|picked)/i;
+  var STATE_ATTRIBUTE = /state|active|select|check|press|chosen|variant|current/i; // whose value may mark the answer
+  var SAYS_CHOSEN = /\b(?:not |un)?(?:selected|checked|chosen)\b|[✓✔☑●◉]/i;
+  var ONLY_MARKS = /^[\s\-–—.…*▾▼▽⌄˅↓▲△+×•|<>/]*$/;
+  var NAMED_SELECT = /^(?:health|committees?|life|specialty|medical|comfort|portfolio)$/; // a name that begins with Select or Choose
+  var NOT_ASKED_FOR = /^(?:not|up|none|no)$/;
+  var ON_STATES = { on: 1, checked: 1, active: 1, selected: 1, pressed: 1 };
+  var OFF_STATES = { off: 1, unchecked: 1, inactive: 1, unselected: 1 };
+  var CANNOT_TELL = "it may already hold an answer that cannot be read: check it yourself";
+  var DIAL_ONLY = /^\+\d{1,4}$/;
+  // Text around a dropdown that is not its answer: names, help, errors, counters and what is only for a screen reader.
+  var NOT_AN_ANSWER = "label,legend,select,h1,h2,h3,h4,h5,h6,[class*=placeholder i],[class*=help i],[class*=hint i],[class*=error i],[class*=invalid i],[class*=description i],[class*=counter i],[class*=tooltip i],[class*=required i],[aria-live],[role=log],[role=status],[role=alert],svg,script,style";
+  var BUTTON_WORDS = /^(?:clear|remove|delete|open|close|toggle|show|hide|search|add|edit|more|expand|help|info)(?: (?:all|selection|value|menu|list|options?|flyout|dropdown|calendar|search|more|info))?$/i; // what a small button beside an answer says
+  var COUNTER = /^\d+\s*(?:\/|of)\s*\d+(?: (?:chosen|selected|characters?|words?))?$/i;
+  var REMARK = /^(?:optional|required|\(optional\)|\(required\)|loading\W*|arrow_drop_down|expand_more|keyboard_arrow_down|unfold_more)$/i;
+  var STATEMENT = /[.!?:]$/;
+  var ID_NAME = /(?:question|form|field)_?id|(?:^|[[_-])(?:uuid|guid)\b|token|csrf|template\]?$|(?:question|field|input)_?type|^(?:id|type|priority|locale|required|_.*)$/i; // a hidden box for the page's own use, not for an answer ("country_id" is one)
+  var ASKS_TO_CHOOSE = /^(?:[-–—] ?)?(?:please |click to |tap to )?(?:(select|choose|pick)|search|type|start typing|enter)\b/i;
+  var ASKS_ELSEWHERE = /^(?:make a (?:selection|choice)|bitte (?:aus)?w[äa]hlen|ausw[äa]hlen|choisir|choisissez|s[ée]lectionne[rz]|seleccion(?:ar|e|a)|elija|selecione|selecionar|seleziona|scegli|selecteer|kies)\b/i;
+  var SEARCH_ANSWER = /^(?:associates|engines?|ads?|advert\w*|firms?|agenc\w*|consult\w*|market\w*|results?|and|party|committee|partners?|optimi[sz]ation)$/;
+  var MAX_ASKING_WORDS = 6;
+  var ASKING_WORDS = /^(?:a|an|any|one|your|the|to|here|from|below|or|and|of|for|more|all|that|apply|options?|values?|answers?|items?|list|dropdown|search|type|select|choose)$/;
+  var NOTHING_CHOSEN = /^(?:(?:--|—|–).*|no selection|no options? selected|(?:none|not|nothing) selected)$/i;
+  var EMPTY_HIDDEN = /^(?:|null|undefined|false|0|-1|\[\]|\{\}|on|off)$/i;
+  var POSITION_WORD = /^(?:first|last|left|right|start|end|top|bottom|middle|yes|no|true|false|\d+)$/i;
+  var UNTOLD_ATTRIBUTE = /^(?:id|class|style|value|name|title|tabindex|for|aria-label|aria-labelledby|aria-describedby|data-jf.*)$/;
 
   function skip(skipped, id, reason) {
     skipped.push({ id: typeof id === "string" ? id : "", reason: reason });
@@ -97,7 +125,8 @@
     return el.selectedIndex === 0 && !chosen.defaultSelected ? null : chosen;
   }
 
-  function fillSelect(win, el, item, overwrite) {
+  /** `confirmed`: the applicant confirmed this answer for this wording (press.js pressConfirmed), so a consent among them may be chosen. */
+  function fillSelect(win, el, item, overwrite, confirmed) {
     if (el.tagName !== "SELECT" || el.multiple) return "not a single-choice select";
     var wanted = candidates(item).map(dom.fold);
     for (var w = 0; w < wanted.length; w++) {
@@ -106,6 +135,7 @@
         if (option.disabled || option.value === "" || dom.fold(option.textContent) !== wanted[w]) continue;
         var held = overwrite ? null : heldOption(el);
         if (held) return dom.fold(held.textContent) === wanted[w] ? "" : ALREADY_FILLED;
+        if (confirmed !== true && jf.givesConsent(option.textContent, Array.prototype.map.call(el.options, function (one) { return one.textContent; }))) return "that answer is a consent: give it yourself";
         el.selectedIndex = i;
         notify(win, el);
         return "";
@@ -114,22 +144,83 @@
     return "no option matches the planned answer";
   }
 
-  function fillRadio(win, els, item, forMap, cache, overwrite) {
+  /** The options of a radio field as [{ el, text, on }]: its radio inputs, or the buttons of its Yes / No group. */
+  function radioOptions(els, forMap) {
+    if (els[0].tagName === "INPUT") return els.map(function (el) { return { el: el, text: dom.radioLabel(el, forMap), on: el.checked }; });
+    return pressedButtons(els[0]);
+  }
+
+  /** What one button says about itself: true or false by an aria state or data-state, else null. */
+  function saidState(button) {
+    var states = ["aria-pressed", "aria-checked", "aria-selected"].filter(function (name) { return button.hasAttribute(name); });
+    if (states.length) return states.some(function (name) { return dom.isTrue(button, name); });
+    var state = dom.attr(button, "data-state").trim().toLowerCase();
+    return ON_STATES[state] ? true : OFF_STATES[state] ? false : null;
+  }
+
+  function looksPressed(button) {
+    return dom.attr(button, "class").split(/\s+/).some(function (token) { var word = token.replace(/([a-z\d])([A-Z])/g, "$1-$2"); return PRESSED_TOKEN.test(word) && !NOT_PRESSED_TOKEN.test(word); });
+  }
+
+  /** The option buttons of a group as [{ el, text, on }]. A class such as "_active_1svni" counts only when one button alone has it; `unclear` on the list says several do. */
+  function pressedButtons(group) {
+    var options = jf.optionButtonsOf(group).map(function (option) { return { el: option.el, text: option.text, on: saidState(option.el) }; });
+    var byClass = options.filter(function (option) { return option.on === null && looksPressed(option.el); });
+    options.forEach(function (option) { option.on = option.on === true || (byClass.length === 1 && byClass[0] === option); });
+    options.unclear = byClass.length > 1 || (!options.some(function (option) { return option.on; }) && (!lookAlike(options) || keepsValue(group)));
+    return options;
+  }
+
+  /** The group carries an answer out of sight: in a hidden input or in its own data-value. */
+  function keepsValue(group) {
+    return [dom.attr(group, "data-value")].concat(Array.prototype.map.call(group.querySelectorAll("input[type=hidden]"), function (input) { return ID_NAME.test(input.name) ? "" : input.value; }))
+      .some(function (value) { return !EMPTY_HIDDEN.test(value.trim()); });
+  }
+
+  /** How a button looks apart from its own words: classes (without its text or its place in the row), style, other attributes and what it holds. */
+  function appearance(option) {
+    var own = dom.fold(option.text).replace(/[^\p{L}\d]+/gu, "");
+    function classes(el) {
+      return dom.attr(el, "class").split(/\s+/).filter(function (token) {
+        var last = token.split(/[-_]+/).filter(Boolean).pop() || "";
+        return token && !POSITION_WORD.test(last) && dom.fold(last) !== own;
+      }).sort().join(" ");
+    }
+    var rest = Array.prototype.filter.call(option.el.attributes, function (a) { return !UNTOLD_ATTRIBUTE.test(a.name); })
+      .map(function (a) { return a.name + (STATE_ATTRIBUTE.test(a.name) || /^(?:true|false)$/i.test(a.value) ? "=" + a.value.toLowerCase() : ""); }).sort();
+    var inner = Array.prototype.map.call(option.el.querySelectorAll("*"), function (el) { return el.tagName + "." + classes(el); });
+    return [classes(option.el), dom.attr(option.el, "style"), rest.join(" "), inner.join(" "), (SAYS_CHOSEN.exec(option.text + " " + dom.attr(option.el, "aria-label")) || [""])[0].toLowerCase()].join("\n");
+  }
+
+  /** Buttons nobody has used look the same. One that stands out may be the answer, marked in a way this file does not know. */
+  function lookAlike(options) {
+    return options.every(function (option) { return appearance(option) === appearance(options[0]); });
+  }
+
+  /** The group as it looks, without the marks this extension puts on it. */
+  function lookOf(group) {
+    var copy = group.cloneNode(true);
+    copy.removeAttribute(dom.ID_ATTR);
+    copy.removeAttribute("data-jf-flag");
+    return copy;
+  }
+
+  function fillRadio(doc, els, item, ctx) {
+    var options = radioOptions(els, ctx.forMap());
     var wanted = candidates(item).map(dom.fold);
     for (var w = 0; w < wanted.length; w++) {
-      for (var i = 0; i < els.length; i++) {
-        var radio = els[i];
-        if (dom.fold(dom.radioLabel(radio, forMap)) !== wanted[w]) continue;
-        if (dom.unusableReason(radio, cache)) continue;
-        var held = overwrite ? null : els.filter(function (r) { return r.checked; })[0];
-        if (held) return held === radio ? "" : ALREADY_FILLED;
-        // NOTE: a React-controlled radio listens for `click`, not change/input, so this no-click set may be ignored
-        // by React (its state stays unanswered and a re-render can undo it). We never click; the panel therefore reads
-        // back after a delay and records a reverted answer as "assumed" (see record.js), and the manual checklist covers it.
-        nativeSet(win, radio, "HTMLInputElement", "checked", true);
-        fire(win, radio, "input", true);
-        fire(win, radio, "change", true);
-        return "";
+      for (var i = 0; i < options.length; i++) {
+        if (dom.fold(options[i].text) !== wanted[w] || dom.unusableReason(options[i].el, ctx.cache)) continue;
+        var held = options.filter(function (option) { return option.on; })[0];
+        if (held && held.el === options[i].el) return ""; // pressing it again could switch it off
+        if (held && !ctx.overwrite) return ALREADY_FILLED;
+        if (options[i].el.tagName === "INPUT") return jf.pressOption(doc, item, options[i].el);
+        // Pressed before and changed since, in a way that cannot be read: a second press could switch the answer off.
+        var earlier = jf.pressed.get(els[0]);
+        var moved = earlier && earlier.text === wanted[w] && !held && !lookOf(els[0]).isEqualNode(earlier.before);
+        if (moved || (options.unclear && !ctx.overwrite)) return CANNOT_TELL;
+        jf.pressed.set(els[0], { text: wanted[w], before: lookOf(els[0]) });
+        return jf.pressOption(doc, item, options[i].el);
       }
     }
     return "no enabled radio option matches the planned answer";
@@ -140,7 +231,7 @@
     if (typeof item.label !== "string") return false;
     var wantedLabel = dom.clean(item.label).text;
     var entry = ctx.fields().filter(function (f) { return els.some(function (el) { return f.els.indexOf(el) !== -1; }); })[0];
-    if (!entry || entry.widget !== item.widget || entry.label !== wantedLabel) return false;
+    if (!entry || entry.widget !== item.widget || dom.clean(entry.label).text !== wantedLabel) return false;
     // every tagged element must belong to that field (a page-planted id on another radio is not ours); one that is no longer usable is simply not scanned
     return els.every(function (el) { return entry.els.indexOf(el) !== -1 || dom.unusableReason(el, ctx.cache) !== ""; });
   }
@@ -151,7 +242,7 @@
     if (els.length === 0) return { els: els, reason: "field is no longer on the page" };
     if (item.widget === "radio") {
       var allRadios = els.every(function (el) { return el.tagName === "INPUT" && inputType(el) === "radio"; });
-      if (!allRadios) return { els: els, reason: "plan says radio but the element is not" };
+      if (!allRadios && !(els.length === 1 && jf.optionButtonsOf(els[0]).length)) return { els: els, reason: "plan says radio but the element is not" };
     } else {
       if (els.length > 1) return { els: els, reason: "more than one element carries this id" };
       var reason = dom.unusableReason(els[0], ctx.cache);
@@ -166,7 +257,7 @@
     var target = targetOf(doc, item, ctx);
     if (target.reason) return target.reason;
     var els = target.els;
-    if (item.widget === "radio") return fillRadio(win, els, item, ctx.forMap(), ctx.cache, ctx.overwrite);
+    if (item.widget === "radio") return fillRadio(doc, els, item, ctx);
     if (item.widget === "select") return fillSelect(win, els[0], item, ctx.overwrite);
     return fillText(win, els[0], item, ctx.overwrite);
   }
@@ -228,17 +319,109 @@
     return dom.clean(option.textContent, 300).text;
   }
 
-  /** The committed value of a react-select style widget: the nearest single-value element that belongs to this field only. */
-  function committedValue(el) {
+  /** The elements showing a react-select style widget's answer (several in a list that takes several): the nearest ones that belong to this field only. */
+  function answersShown(el) {
     var id = el.getAttribute(dom.ID_ATTR);
     var scope = el;
     for (var depth = 0; depth <= MAX_CLIMB && scope; depth++, scope = scope.parentElement) {
       var tagged = scope.querySelectorAll("[" + dom.ID_ATTR + "]");
-      for (var i = 0; i < tagged.length; i++) if (tagged[i].getAttribute(dom.ID_ATTR) !== id) return "";
+      for (var i = 0; i < tagged.length; i++) if (tagged[i].getAttribute(dom.ID_ATTR) !== id) return [];
       var shown = scope.querySelector(SINGLE_VALUE);
-      if (shown) return dom.clean(dom.textOf(shown), MAX_VALUE).text;
+      if (shown) return [shown];
+      var several = scope.querySelectorAll(MULTI_VALUE);
+      if (several.length) return Array.prototype.slice.call(several);
     }
-    return "";
+    return [];
+  }
+
+  /** A copy of what is drawn as the answer, markup included: two countries may both show "+1", but not the same flag. */
+  function drawnAnswer(el) {
+    return answersShown(el).map(function (shown) { return shown.cloneNode(true); });
+  }
+
+  function stillDrawn(el, drawn) {
+    var now = answersShown(el);
+    return now.length === drawn.length && now.every(function (shown, i) { return shown.isEqualNode(drawn[i]); });
+  }
+
+  function shownText(el) {
+    return limit(answersShown(el).map(function (shown) { return dom.clean(dom.textOf(shown), MAX_VALUE).text; }).join(", "));
+  }
+
+  /** The committed value: the text shown, or the whole answer behind a short form ("+1" for "United States +1") while the page still draws it the same. */
+  function committedValue(el) {
+    var pick = jf.picks.get(el);
+    return pick && stillDrawn(el, pick.drawn) ? pick.text : shownText(el);
+  }
+
+  /** True for the words of a dropdown nobody has used yet: "Select...", "Select a location", "Select country" on the question Country. "Search engine" and "Select Health" are answers. */
+  function isPlaceholder(el, text) {
+    var folded = dom.fold(text);
+    if (ONLY_MARKS.test(folded) || NOTHING_CHOSEN.test(folded) || ASKS_ELSEWHERE.test(folded) || [dom.attr(el, "placeholder"), dom.attr(el, "data-placeholder")].some(function (hint) { return dom.fold(hint) === folded; })) return true;
+    if (el.hasAttribute("data-placeholder") && dom.attr(el, "data-placeholder") === "") return true; // Radix marks the trigger while nothing is chosen
+    var asks = ASKS_TO_CHOOSE.exec(folded);
+    if (!asks) return false;
+    if (/(?:\.{3}|…)$/.test(folded)) return true;
+    var rest = text.trim().slice(asks[0].length).replace(/\((?:optional|required)\)/i, "").replace(/^\s*:/, "");
+    var words = dom.fold(rest).split(/[^\p{L}\d]+/u).filter(Boolean);
+    if (words.length === 0) return true;
+    if (words.length > MAX_ASKING_WORDS || /[(:]/.test(rest) || NOT_ASKED_FOR.test(words[0]) || (/type$/.test(asks[0]) && /\btype\b/.test(dom.fold(jf.labelOf.get(el) || ""))) || SEARCH_ANSWER.test(words[0])) return false;
+    var label = dom.fold(jf.labelOf.get(el) || dom.attr(el, "aria-label")).split(/[^\p{L}\d]+/u);
+    if (label.some(function (word) { return word.length > 3 && words.some(function (one) { return one.slice(0, 5) === word.slice(0, 5); }); })) return true;
+    if (asks[1]) return ASKING_WORDS.test(words[0]) || ((words.length <= 3 && !NAMED_SELECT.test(words[0]))); // "Select source", not "Select Health"
+    if (/search$/.test(asks[0])) return ASKING_WORDS.test(words[0]) || (words.length <= 2 && /s$/.test(words[words.length - 1])); // "Search countries"
+    return words.every(function (word) { return ASKING_WORDS.test(word); }); // "Type to search"
+  }
+
+  /** The field's own block: up to three levels around the control, while no other field is inside. */
+  function ownBlock(el) {
+    var scope = el;
+    for (var depth = 0; depth < MAX_CLIMB && scope.parentElement && scope.parentElement.tagName !== "BODY"; depth++) {
+      if (scope.parentElement.querySelectorAll("[" + dom.ID_ATTR + "]").length !== 1) break;
+      scope = scope.parentElement;
+    }
+    return scope;
+  }
+
+  /** A copy of the field's block without its names, its help and its small buttons: what is left is text of an answer. */
+  function withoutWords(el, scope) {
+    var copy = scope.cloneNode(true);
+    var names = [jf.labelOf.get(el) || ""].concat(jf.namesOf.get(el) || []).map(dom.fold).filter(Boolean);
+    var ids = (dom.attr(el, "aria-describedby") + " " + dom.attr(el, "aria-labelledby") + " " + dom.attr(el, "aria-errormessage")).split(/\s+/).filter(Boolean);
+    Array.prototype.forEach.call(copy.querySelectorAll("*"), function (part) {
+      if (part.hasAttribute(dom.ID_ATTR) || part.querySelector("[" + dom.ID_ATTR + "]")) return; // a wrapper of the control, whatever its class says
+      var text = dom.clean(dom.textOf(part), 300).text;
+      var chosen = dom.isTrue(part, "aria-selected");
+      var isWords = part.matches(NOT_AN_ANSWER) || ids.indexOf(part.id) !== -1 || names.indexOf(dom.fold(text)) !== -1 || COUNTER.test(text) || REMARK.test(text) || (part.matches("p,small") && STATEMENT.test(text));
+      var isSmallButton = part.matches("button,[role=button]") && BUTTON_WORDS.test(/\p{L}{2}/u.test(text) ? text : dom.attr(part, "aria-label") || "open");
+      if (!chosen && (isWords || isSmallButton || (part.matches("[role=option]") && !part.querySelector("[aria-selected=true]")))) part.remove();
+    });
+    return copy;
+  }
+
+  /** A dropdown that reads as empty but shows some text in its block, or keeps a value out of sight: an answer drawn in a way the lines above do not know. */
+  function holdsUnread(el) {
+    var scope = ownBlock(el);
+    if (Array.prototype.some.call(scope.querySelectorAll("input[type=hidden]"), function (input) { return !EMPTY_HIDDEN.test(input.value.trim()) && !ID_NAME.test(input.name); })) return true;
+    return !isPlaceholder(el, dom.clean(dom.textOf(withoutWords(el, scope)), 300).text);
+  }
+
+  /**
+   * Called right after `optionText` was pressed for the planned `text`: when the page shows that option, whole or only its dial code ("+1"), and did
+   * not show it before (`drawnBefore`), the answer is read back as `text` from now on. True when it did.
+   */
+  function rememberPick(el, text, optionText, drawnBefore) {
+    var shown = dom.fold(shownText(el));
+    var whole = dom.fold(optionText);
+    if (shown === "" || stillDrawn(el, drawnBefore) || (shown !== whole && !(DIAL_ONLY.test(shown) && whole.endsWith(" " + shown)))) return false;
+    keepPick(el, { drawn: drawnAnswer(el), text: text });
+    return true;
+  }
+
+  /** Remembers the answer until somebody works the dropdown: two countries can draw the same "+1". */
+  function keepPick(el, pick) {
+    jf.picks.set(el, pick);
+    jf.onUse(el, ownBlock(el), function () { jf.picks.delete(el); });
   }
 
   function readFiles(el) {
@@ -270,6 +453,12 @@
     return "";
   }
 
+  /** The text of a dropdown that is a button or a plain box, or "" while it still shows its "Select..." words. */
+  function chosenText(el) {
+    var shown = dom.clean(dom.textOf(el), 300).text;
+    return isPlaceholder(el, shown) ? "" : shown;
+  }
+
   function readOne(els) {
     var el = els[0];
     if (!el) return "";
@@ -282,9 +471,13 @@
       return chosen[0] || "";
     }
     var role = dom.attr(el, "role").toLowerCase();
-    if (role === "checkbox") return dom.isTrue(el, "aria-checked") ? "true" : "";
-    if (role === "combobox") return committedValue(el);
-    return "";
+    if (role === "checkbox" || role === "switch") return dom.isTrue(el, "aria-checked") ? "true" : "";
+    if (tag === "BUTTON") {
+      return chosenText(el);
+    }
+    if (role === "combobox") return committedValue(el) || (el.querySelector("input:not([type=hidden])") ? "" : chosenText(el));
+    var pressed = pressedButtons(el).filter(function (option) { return option.on; })[0];
+    return pressed ? pressed.text : "";
   }
 
   function readBack(doc, ids) {
@@ -352,4 +545,13 @@
   root.__jf.highlight = highlight;
   root.__jf.clearHighlights = clearHighlights;
   root.__jf.readBack = readBack;
+  root.__jf.picks = root.__jf.picks || new WeakMap(); // kept when the files are injected again
+  root.__jf.pressed = root.__jf.pressed || new WeakMap(); // option group -> { text, before }: what was pressed there and how the group looked just before
+  root.__jf.CANNOT_TELL = CANNOT_TELL;
+  root.__jf.holdsUnread = holdsUnread;
+  root.__jf.drawnAnswer = drawnAnswer;
+  root.__jf.rememberPick = rememberPick;
+  root.__jf.keepPick = keepPick;
+  root.__jf.chooseConfirmed = function (win, el, value) { return fillSelect(win, el, { value: value }, true, true); };
+  root.__jf.ownBlock = ownBlock;
 })(typeof globalThis !== "undefined" ? globalThis : this);

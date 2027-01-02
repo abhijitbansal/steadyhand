@@ -16,7 +16,7 @@ import { isDraftComplete, siteIsOn } from "./documents-copy";
 import { actionBody, busyDone, extRunState, json, serve, type Done } from "./ext";
 import { jobRef, readJsonBody } from "./ext-input";
 import { MAX_RUNS_PER_DAY, RUNS_ENV, dayKey, recordApprove, releaseRun, reserveRun, runsPerDay } from "./ext-ledger";
-import { activeFindMode, activeRunInfo, cancelRun, extensionRunStatus, isQueued, startRun, withWriteGate, type RunStatus, type StartHooks, type StartResult } from "./runner";
+import { APPLY_HOLDS_DOCUMENTS, applyActive, activeFindMode, activeRunInfo, cancelRun, extensionRunStatus, isQueued, startRun, withWriteGate, type RunStatus, type StartHooks, type StartResult } from "./runner";
 import { sharedState } from "./shared-state";
 
 const ACCEPTED = 202;
@@ -110,6 +110,7 @@ const approving = sharedState("ext-approve-running", () => new Set<string>());
 
 /** Whether this job may be approved now, read from the tracker as it is at this moment; null means it may. */
 async function approveRefusal(job: string): Promise<ActionRefusal | null> {
+  if (applyActive(job)) return { status: CONFLICT, code: "apply-running", error: APPLY_HOLDS_DOCUMENTS };
   const data = await getData();
   const entry = data.jobs.find((j) => j.id === job);
   if (!entry) return { status: NOT_FOUND, code: "not-found", error: "job not found" };

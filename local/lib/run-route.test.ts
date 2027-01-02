@@ -198,6 +198,14 @@ describe("POST /api/run for check-email", () => {
     expect((JSON.parse(text) as { status: { tail: string[] } }).status.tail).toEqual([]);
   });
 
+  it("refuses an apply run, which has its own route, and offers it nowhere", async () => {
+    const res = await handleRun(post("/api/run", { kind: "apply", job: JOB }), r.cfg);
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { error: string }).error).toContain("/api/ext/apply-run");
+    const { availability } = (await (await handleRunStatus(get("/api/run/status"), r.cfg)).json()) as { availability: Record<string, unknown> };
+    expect(Object.keys(availability).sort()).toEqual(["check-email", "doctor", "find-jobs", "tailor"]);
+  });
+
   it("refuses kinds outside the allowlist and extra keys", async () => {
     withCommand();
     for (const body of [{ kind: "sweep", job: JOB }, { kind: "check-email", job: JOB, prompt: "do more" }, { kind: "check-email", job: "../x" }, { kind: "check-email" }]) {

@@ -1,6 +1,8 @@
 {
   "_about": "Save to bank (owner request 2026-11-28): questions both the panel (extension/src/bank-save-actions.js canSaveToBank) and the manager (local/lib/bank-add-labels.ts isProtectedLabel) must refuse, and ordinary ones both must allow. Read by extension/test/bank-save-labels.test.js and local/lib/ext-bank-add.test.ts, so the two lists cannot drift.",
   "refuse": [
+    "May we share your information with other organizations?",
+    "Please share my resume and contact information with external partners for job seeking purposes.",
     "What are your salary expectations?",
     "Desired compensation",
     "Expected base pay",
@@ -103,9 +105,16 @@
     "National origin",
     "Applicant certification",
     "Password",
-    "Were you charged with platform reliability at your last role?"
+    "Were you charged with platform reliability at your last role?",
+    "May we share your information?",
+    "May we keep your resume on file for future roles?",
+    "Do you allow us to process your personal data?",
+    "I have read and understood the candidate notice",
+    "Can we share my application with partner companies?"
   ],
   "allow": [
+    "Please share your LinkedIn profile URL",
+    "Share your experience working with data platforms",
     "If offered the role, what country would you be working from?",
     "Are you legally authorized to work in the US?",
     "Expected start date",
@@ -122,6 +131,7 @@
     "Describe experience related to platform engineering",
     "What does diversity, equity and inclusion mean to you?",
     "Have you worked at a bank?",
-    "Do you work on age-out policies?"
+    "Do you work on age-out policies?",
+    "May we contact your current employer?"
   ]
 }

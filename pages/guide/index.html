@@ -79,7 +79,7 @@ npm --prefix local ci</code></pre></li>
     <li><span>Try the fictional workspace first. It runs no Claude.</span><pre><code>uv run jf init ~/jf-demo
 JF_ROOT=~/jf-demo uv run jf local</code></pre></li>
     <li><span>Start the manager on your own workspace. The first launch builds the app. Open the exact <code>http://127.0.0.1:4827/?t=...</code> link it prints; any other address answers 403.</span><pre><code>uv run jf local</code></pre></li>
-    <li><span>Load the extension. In <code>chrome://extensions</code>, turn on Developer mode, press Load unpacked and choose <code>extension/</code>. There is no build step. Set Site access to On click or On specific sites.</span></li>
+    <li><span>Load the extension. In <code>chrome://extensions</code>, turn on Developer mode, press Load unpacked and choose <code>extension/</code>. There is no build step. Leave Site access as it is: Chrome asks you about one site at a time.</span></li>
     <li><span>Pair it. Open <code>http://127.0.0.1:4827/pair</code>, press Pair the extension, then Pair in the panel. The panel should read Connected. Keep the pairing token out of notes, chats and commits.</span></li>
   </ol>
   <p>The full walk-through is <code>docs/getting-started.md</code> in the repository.</p>

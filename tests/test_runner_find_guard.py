@@ -712,9 +712,9 @@ PRIVATE_PATHS = [
     f"tracker/jobs/{JOB}/job.md", "tracker/jobs/x/job.md", "tracker/links.yaml", "AGENTS.md", "local/lib/runner-config.ts",
     # the modules the runner's own source was split into (runner-config.ts and runner.ts re-export them)
     "local/lib/runner-config-base.ts", "local/lib/runner-config-tailor.ts", "local/lib/runner-config-email.ts", "local/lib/runner-config-find.ts",
-    "local/lib/runner-config-doctor.ts", "local/lib/runner-config-answer.ts", "local/lib/runner-config-form-plan.ts",
+    "local/lib/runner-config-doctor.ts", "local/lib/runner-config-answer.ts", "local/lib/runner-config-form-plan.ts", "local/lib/runner-config-apply.ts",
     "local/lib/runner-state.ts", "local/lib/runner-pidfile.ts", "local/lib/runner-availability.ts", "local/lib/runner-status.ts",
-    "local/lib/runner-lanes.ts", "local/lib/runner-run-io.ts", "local/lib/runner-start-rules.ts", "local/lib/runner-core.ts",
+    "local/lib/runner-lanes.ts", "local/lib/runner-apply.ts", "local/lib/runner-run-io.ts", "local/lib/runner-start-rules.ts", "local/lib/runner-core.ts",
     # the same files with a path that needs resolving
     f"tracker/candidates/{RUN}/../../../profile/private-comp.md", f"tracker/candidates/{RUN}/../../../profile/ANSWER-BANK.yaml", "profile/./private-comp.md", "profile//private-comp.md",
     "./profile/private-comp.md", "profile/../profile/private-comp.md", "tracker/../profile/private-comp.md",
@@ -954,10 +954,11 @@ def test_the_numbers_the_runner_repeats_are_the_ones_the_hook_uses():
     assert hook.denial(read(PROJECT / COMMAND), env_for("free")) is None
 
 
-def test_the_hook_is_three_files_none_over_the_size_guideline():
+def test_the_hook_is_four_files_none_over_the_size_guideline():
     # the form-plan rules went into a third file (runner_form_plan_guard.py) so the first two stay under the line
-    # runner_bash_guard.py stood at 649 of 650 before the form-plan wiring (identity, patterns, dispatch, loader: about 20 lines); its limit is 675, still well under 800
-    limits = {"runner_bash_guard.py": 675, "runner_find_guard.py": 650, "runner_form_plan_guard.py": 650}
+    # runner_bash_guard.py stood at 649 of 650 before the form-plan wiring (identity, patterns, dispatch, loader: about 20 lines); its limit became 675.
+    # The apply run's wiring (the same four places and the browser tools) took 20 more, and its rules are a fourth file: 700, still well under 800
+    limits = {"runner_bash_guard.py": 700, "runner_apply_guard.py": 400, "runner_find_guard.py": 650, "runner_form_plan_guard.py": 650}
     for name, limit in limits.items():
         assert len((REPO / "scripts" / "hooks" / name).read_text().splitlines()) <= limit, name  # the split exists to stay well under 800
 
@@ -981,6 +982,7 @@ def test_without_the_guard_module_the_hook_crashes_so_the_settings_command_block
     missing = run_hook()
     assert missing.returncode != 0 and missing.stdout == ""
     (tmp_path / "scripts/hooks/runner_find_guard.py").write_text((REPO / "scripts/hooks/runner_find_guard.py").read_text())
-    (tmp_path / "scripts/hooks/runner_form_plan_guard.py").write_text((REPO / "scripts/hooks/runner_form_plan_guard.py").read_text())
+    for name in ("runner_form_plan_guard.py", "runner_apply_guard.py"):
+        (tmp_path / "scripts/hooks" / name).write_text((REPO / "scripts/hooks" / name).read_text())
     present = run_hook()  # control: with the module beside it the same call is allowed
     assert present.returncode == 0 and present.stdout == ""

@@ -1,6 +1,7 @@
 // A react-select stand-in for the tests of combo.js and of Fill with plan (shared; not a test file).
 // It behaves like the Greenhouse job board's react-select: typing filters the options (substring), the first shown option is the focused one,
-// ArrowDown moves the focus, Enter picks the focused option, Escape closes the menu.
+// ArrowDown moves the focus, Enter picks the focused option, Escape closes the menu. A mouse press on the control opens the whole list (or
+// closes it), and a click on an option picks it.
 
 export const LABEL = "If offered the role, what country would you be working from?";
 
@@ -14,7 +15,9 @@ export function comboHtml({ id = "q1", label = LABEL, wrapper = false } = {}) {
 
 /**
  * A react-select stand-in on the input with this id. opts: delayMs (render the menu that long after typing), focusMark
- * ("both" | "class" | "aria" | "none": how the focused option is shown), held (an option already committed).
+ * ("both" | "class" | "aria" | "none": how the focused option is shown), held (an option already committed), remote (nothing is listed until
+ * something is typed), ignorePick (a click on an option closes the menu and keeps nothing), multi (the list takes several answers), draw (option text -> { text, flag }: what
+ * the control shows for it).
  */
 export function fakeSelect(win, doc, id, options, opts = {}) {
   const input = doc.getElementById(id);
@@ -22,18 +25,22 @@ export function fakeSelect(win, doc, id, options, opts = {}) {
   const valueBox = input.closest(".select__value-container");
   const mark = opts.focusMark ?? "both";
   const keys = [];
+  const picks = [];
+  let opened = 0;
   let shown = [];
   let focus = -1;
   let menu = null;
   let committed = opts.held ?? null;
 
   function paintValue() {
-    valueBox.querySelector(".select__single-value")?.remove();
+    valueBox.querySelector(".select__single-value, .select__multi-value__label")?.remove();
     valueBox.querySelector(".select__placeholder").hidden = committed !== null;
     if (committed !== null) {
       const single = doc.createElement("div");
-      single.className = "select__single-value";
-      single.textContent = committed;
+      single.className = opts.multi ? "select__multi-value__label" : "select__single-value";
+      const drawn = opts.draw?.(committed) ?? { text: committed, flag: "" };
+      single.textContent = drawn.text;
+      if (drawn.flag) single.dataset.flag = drawn.flag;
       valueBox.insertBefore(single, valueBox.firstChild);
     }
   }
@@ -52,6 +59,7 @@ export function fakeSelect(win, doc, id, options, opts = {}) {
     menu.className = "select__menu";
     const list = doc.createElement("div");
     list.setAttribute("role", "listbox");
+    if (opts.multi) list.setAttribute("aria-multiselectable", "true");
     list.id = `${id}-listbox`;
     shown.forEach((text, i) => {
       const option = doc.createElement("div");
@@ -59,6 +67,13 @@ export function fakeSelect(win, doc, id, options, opts = {}) {
       option.id = `${id}-option-${i}`;
       option.className = `select__option${opts.extraClass ? ` ${opts.extraClass}` : ""}${i === focus && (mark === "both" || mark === "class") ? " select__option--is-focused" : ""}`;
       option.textContent = text;
+      option.addEventListener("click", () => {
+        picks.push(text);
+        if (!opts.ignorePick) committed = text;
+        input.value = "";
+        close();
+        paintValue();
+      });
       list.appendChild(option);
     });
     menu.appendChild(list);
@@ -67,10 +82,19 @@ export function fakeSelect(win, doc, id, options, opts = {}) {
     input.setAttribute("aria-controls", list.id);
     input.setAttribute("aria-activedescendant", focus >= 0 && (mark === "both" || mark === "aria") ? `${id}-option-${focus}` : "");
   }
+  input.closest(".select__control").addEventListener("mousedown", () => {
+    win.setTimeout(() => {
+      if (menu) return close();
+      opened += 1;
+      shown = opts.remote ? [] : [...options];
+      focus = shown.length ? 0 : -1;
+      paintMenu();
+    }, opts.delayMs ?? 0);
+  });
   input.addEventListener("input", () => {
     const typed = input.value.toLowerCase();
     const render = () => {
-      if (input.value === "") return close();
+      if (input.value === "") return opts.remote || !menu ? close() : undefined;
       shown = options.filter((text) => text.toLowerCase().includes(typed));
       focus = shown.length ? 0 : -1;
       paintMenu();
@@ -91,5 +115,5 @@ export function fakeSelect(win, doc, id, options, opts = {}) {
     } else if (event.key === "Escape") close();
   });
   paintValue();
-  return { keys, committed: () => committed, input };
+  return { keys, picks, pick: (text) => { committed = text; paintValue(); }, opened: () => opened, isOpen: () => menu !== null, committed: () => committed, input };
 }

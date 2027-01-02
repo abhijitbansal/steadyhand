@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { EXTENSION_TIMEOUT_MS, openApplication, type ChromeLike } from "./apply-open";
+import { EXTENSION_TIMEOUT_MS, askForRun, openApplication, type ChromeLike } from "./apply-open";
 import { EXTENSION_ID } from "./extension-id";
 
 const JOB = "2026-10-13-acme-principal";
@@ -126,5 +126,27 @@ describe("no usable extension", () => {
   });
   it("uses a timeout of about a second and a half", () => {
     expect(EXTENSION_TIMEOUT_MS).toBe(1500);
+  });
+});
+
+describe("askForRun: Apply with Claude", () => {
+  const ask = (chrome: ChromeLike | undefined) => askForRun({ jobId: JOB, chrome });
+  it("sends the pinned extension the job id and says to press Start in the panel", async () => {
+    const { runtime, sendMessage } = chromeAnswering({ ok: true, opened: true });
+    expect(await ask({ runtime })).toEqual({ ok: true, message: "The Steadyhand panel is open. Press Start there." });
+    expect(sendMessage.mock.calls[0].slice(0, 2)).toEqual([EXTENSION_ID, { type: "jf-apply-run", jobId: JOB }]);
+  });
+  it("says how to open the panel when Chrome did not", async () => {
+    expect(await ask({ runtime: chromeAnswering({ ok: true, opened: false }).runtime })).toEqual({ ok: true, message: "Click the Steadyhand icon in Chrome's toolbar, then press Start in the panel." });
+  });
+  it.each([["not-paired", /not paired/], ["bad-origin", /different server address/], ["<b>odd</b>", /did not open it/]])("%s: nothing started, and why", async (reason, why) => {
+    const result = await ask({ runtime: chromeAnswering({ ok: false, reason }).runtime });
+    expect(result.ok).toBe(false);
+    expect(result.message).toMatch(/^Claude was not started/);
+    expect(result.message).toMatch(why);
+    expect(openWindow).not.toHaveBeenCalled();
+  });
+  it("without the extension it says so", async () => {
+    expect((await ask(undefined)).message).toBe("Claude was not started (extension not detected).");
   });
 });

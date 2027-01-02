@@ -12,7 +12,7 @@ Deeper docs, by path:
 - `docs/getting-started.md`: the first session, protecting your copy, updates, platforms and cost.
 - `docs/privacy.md`: what stays on your machine and what each outside service sees.
 - `docs/local/README.md`: the local manager (start, security model, runner containment, troubleshooting).
-- `docs/local/form-plan-run.md` and `docs/local/answer-run.md`: Plan with Claude and Draft answer in depth.
+- `docs/local/form-plan-run.md`, `docs/local/answer-run.md` and `docs/local/apply-run.md`: Plan with Claude, Draft answer and Apply with Claude in depth.
 - `extension/README.md`: the Chrome extension (install, pairing, gates, limits).
 - `docs/site/runbook.md`: Cloudflare setup, the deploy gate, minting and revoking case-study links.
 
@@ -262,7 +262,7 @@ Precondition: status `tailored`. `/jf-apply <job>` is typed by you only; in prac
 7. Free-text screening questions are drafted from the fact sheet, guarded, shown to you, then typed. In the panel this is **Draft answer** under a free-text field (a billed answer run, section 4.4a); in the manager it is **Answer a question** on the job page.
 8. A hook (`scripts/hooks/apply_guard.py`) blocks clicks and key presses on Submit, Send, Finish, Complete and Confirm wording and on Next or Continue at a final review step, on LinkedIn Easy Apply, Connect, Connections, Message, Messaging, InMail and Follow, on JS-driven submits, and on `javascript:` URLs. LinkedIn Apply passes only when the click summary says "external". For any browser tool other than Claude in Chrome the hook denies every click, mouse, tap, drag and key press, whatever the call carries, every script, and every typing call with a submit flag or a checkbox, radio or dropdown choice in a form fill that names its field type. It is a backstop judged by tool name (see section 9), not a guarantee.
 9. Hand over: a final-review screenshot and "Ready - please review and click Submit yourself." You click Submit.
-10. Truthfulness, terms, SMS, criminal-history, conflict-of-interest, AI-use and employment-agreement answers stay yours. A plain privacy acknowledgment may be ticked only on an exact `fill-if-preauthorised` bank match.
+10. Terms, SMS, conflict-of-interest, AI-use and employment-agreement answers stay yours. A saved truthfulness certification, criminal-history, I-9 or at-will answer may be selected in a live session, only after you say yes to that form's exact wording. A plain privacy acknowledgment may be ticked only on an exact `fill-if-preauthorised` bank match.
 
 Billed: an interactive `/jf-apply` session. Free: the extension fill.
 
@@ -288,7 +288,7 @@ Billed: an interactive `/jf-apply` session. Free: the extension fill.
 
 ### 2.10 Known gaps
 
-- Whether the real `claude` CLI folds case in permission rules and binds subagents to the run's tool lists is unverified (see "Security model" in `docs/local/README.md`). That `claude -p` still expands a command marked `disable-model-invocation: true` was measured once in December 2026, with the Doctor's command only; the other five commands have not been run live.
+- Whether the real `claude` CLI folds case in permission rules and binds subagents to the run's tool lists is unverified (see "Security model" in `docs/local/README.md`). That `claude -p` still expands a command marked `disable-model-invocation: true` was measured once in December 2026, with the Doctor's command only; the other six commands have not been run live.
 - Dollar figures are caps, not measured spend. Cloudflare cost beyond the R2 free-tier note is not measured.
 - The Cloudflare parts of this guide were written from the source and the runbook, not checked against a live deploy.
 
@@ -332,7 +332,7 @@ Steps:
 4. The launcher also prints the extension pairing token (also stored in `<config>/jf-local/pair-token`, where `<config>` is `$JF_CONFIG_DIR`, else `$XDG_CONFIG_HOME`, else `~/.config`). Do not paste it into notes, chats or commits.
 5. If the checkout is on `main`, `master` or a detached HEAD, the launcher first runs a read-only `git fetch origin`, then switches to a new branch `jobs/<yyyy-mm-dd>-local`. It never commits, pushes or opens a PR. `--no-branch` skips this, but then the Commit page refuses until you are on a branch.
 6. Load the extension: open `chrome://extensions`, turn on Developer mode, press Load unpacked, choose the `extension/` folder. There is no build step. Chrome 123 or newer is required.
-7. On the extension's details page set Site access to "On click" or "On specific sites" (least privilege).
+7. Leave Site access on the extension's details page as it is. The extension asks for no site at install; the page lists the sites you allowed, one at a time, when the panel asked.
 8. Pair, either way:
    - One click: in Chrome open `http://127.0.0.1:<port>/pair` (not `localhost`), press Show if you want to see the token, then press **Pair the extension**. The panel asks "Pair with 127.0.0.1:<port>?". Press **Pair**. **Not now** drops it. The request lasts 10 minutes, and a second press within 5 seconds is refused.
    - Manual: open the panel, More, **Connection**. Enter Server (`http://127.0.0.1:4827`) and Token, press **Save and test**.
@@ -489,6 +489,7 @@ The system fills and attaches. You read the form and press Submit yourself.
 | Plan fill vs copy | not available | **Scan page and plan** | `uv run jf fill-plan --fields F.json [--ats <vendor>]` |
 | Draft an answer | **Answer a question** (job page) | **Draft answer** (Review) | not available (the answer run starts only from the manager's runner) |
 | Plan a whole form with Claude | not available | **Plan with Claude**, then **Fill with plan** (4.4b) | not available (it starts only from the panel) |
+| Have Claude fill the form while you watch | Job page **Apply with Claude**, progress and **Stop** | **Apply with Claude** (4.4c) | not available (it starts only from the panel) |
 | Look up a bank answer | **Answer bank** page | **Answers** tab | use the Answer bank page (see 4.8) |
 | Get the resume or cover letter | Documents section links, **Show in Finder** | **Download**, **Show in Finder**, **Copy path** (Step 2) | the job folder |
 
@@ -497,7 +498,7 @@ What the panel will and will not do:
 - Fills plain text, textarea, select and radio fields with exact `fill`-policy matches. Never overwrites a value already on the page (use **Overwrite** on a skipped row if you want that).
 - Never fills checkboxes, consents, comp, or `fill-if-preauthorised`, `never-fill` and `always-ask` answers. These are copy-only.
 - A fuzzy ("Suggested match") answer is never typed for you.
-- It never clicks anything on the page and never submits.
+- It presses only the answer it planned: a radio, a Yes / No button or a dropdown option. It never presses Submit, Next, a link or a checkbox. The one exception is a saved legal answer you confirm during an Apply run (4.4c).
 
 Forms in an iframe:
 
@@ -532,11 +533,12 @@ Notes:
 
 Forms word the same question many ways: a resume slot may say "CV" or nothing, a dropdown may offer "Yes, I am authorized" where your bank says "Yes". For those forms Claude can plan the whole page before anything is typed. Billed (a headless form-plan run, `/jf-form-plan-headless`: $1.50 and 20 turns). Panel only, for a `tailored` job, never on LinkedIn.
 
-1. In the panel, step 3, press **Plan with Claude**, then **Yes, plan it**. The panel reads the form (it writes nothing) and sends every field and file slot to the manager (up to 150 fields and 20 file slots). Press **Cancel plan** to stop it.
+1. In the panel, step 3, press **Plan with Claude**, then **Yes, plan it**. The panel reads the form, opens each dropdown once to read what it offers and closes it again (the form flickers for a few seconds; nothing is chosen), and sends every field and file slot to the manager (up to 150 fields and 20 file slots). It never opens a pay, consent or self-identification dropdown. Press **Cancel plan** to stop it.
 2. Wait. The plan shows row by row: what Claude would fill from your answer bank, what it would copy, what it drafts, what it asks you, what it attaches and what stays yours (every checkbox, consent, pay and sensitive question is always yours).
 3. Answer its questions and read its drafts. Approve each draft you want used; a draft you edit needs a fresh approval, and an edit is checked like a Draft answer (4.4a).
-4. Press **Fill with plan**. It attaches the files first, then types, picks and puts in the rows of the checked plan, and reports each row. It never clicks anything on the page, never ticks a checkbox and never submits.
-5. Review the page, submit it yourself, then record it (4.5).
+4. Press **Fill with plan**. It attaches the files first, then types, picks and puts in the rows of the checked plan, and reports each row. It presses only the planned answers, never ticks a checkbox and never submits. An answer the page dropped is tried once more by itself. Required fields that are still empty are listed first.
+5. New questions, or the next step of the form? Press **Plan the rest**, then **Yes, plan it**. It plans only the fields that are still empty and not yours. It is a new billed plan and counts against the same daily limit; it never starts by itself.
+6. Review the page, submit it yourself, then record it (4.5).
 
 Notes:
 
@@ -544,6 +546,28 @@ Notes:
 - Plans take their own daily count, `JF_EXT_FORM_PLANS_PER_DAY` (default 20, at most 100, `0` turns them off), apart from the run and answer counts.
 - A plan that fails its own check cannot be edited into shape: the panel says so and offers **Plan again**.
 - Plan files live in `tracker/jobs/<job>/form-plans/<n>/` and are git-ignored. Full detail: `docs/local/form-plan-run.md`.
+
+### 4.4c Apply with Claude
+
+Claude fills the whole form in Chrome while you watch, and asks you in the panel what it does not know. You turn the pages and you submit. Billed (a headless apply run, `/jf-apply-headless`: $5 and 120 turns, at most 90 minutes). For a `tailored` job with the company's own https application link, never on LinkedIn, one application at a time. Chrome needs the Claude extension too, signed in.
+
+1. Press **Apply with Claude** on the job page, then **Start** in the panel, or press it in the panel. Chrome asks for access to the form's site. That press also allows Claude to attach this job's resume and cover letter.
+2. **Keep the panel open.** It holds the page while Claude works: it stops the page from sending the form and keeps the questions that are yours untouched. A few kinds of page get past the hold (`docs/local/apply-run.md`, Known limits), so watch the form. If the page is not held for two minutes, Claude is stopped.
+3. Answer the questions in the panel. **Use and remember** also saves the answer for later forms. **Draft answer** writes a long one for you to check.
+4. Legal questions you saved as "confirm each time" (truthfulness, criminal history, I-9, at-will) show the form's own words. Press **Confirm for this form**, or answer on the page yourself.
+5. A sign-in, a new account or a code: the panel unlocks the page by itself and says so. Do it there, and Claude goes on when the form is open. A cookie banner or the next page: press **I need the page**, do it, then press **I'm done**. Pay is yours to type: answer Claude's questions on a page first, then press **I need the page**, type your pay and open the next page. Claude goes on there by itself. A page that shows your pay stays yours, and Claude goes on after it.
+6. When Claude is done, read every answer, fill what is listed as yours, and submit the form yourself.
+7. When the confirmation page shows, press **Record as applied** (4.5). The answers of every page are in the record.
+
+Notes:
+
+- Pay, terms, SMS, conflict of interest, AI use, employment agreements, permission to contact your employer, and passwords are always yours.
+- Do not use another Claude session in Chrome while a run is going on.
+- If Claude says it may not use the site, allow that site in the Claude extension, then start again.
+- To save a legal answer as "confirm each time", add it on the **Answer bank** page (or with `/jf-bank`) with the policy `always-ask`, your answer as the value, and one of these four keys: `truthfulness-terms`, `criminal-history`, `i9-statement`, `at-will-statement`. Add each wording you meet as a label: only an exact match of a label is offered for **Confirm**, and under any other key the question stays yours.
+- Runs take their own daily count, `JF_EXT_APPLIES_PER_DAY` (default 10, at most 50, `0` turns them off).
+- A form on another address than the saved link is refused. Save the address the link ends at.
+- Full detail: `docs/local/apply-run.md`.
 
 ### 4.5 The application record
 
@@ -787,6 +811,7 @@ All `jf` commands are local and free. After any tracker change: `uv run jf valid
 | `jf state get\|set <key> [value]` | `/jf-find-jobs`, `/jf-check-email` (cutoff times) |
 | `jf linkedin-ids [source]` | `/jf-find-jobs` (alert email parsing) |
 | `jf form-plan request\|values\|check\|status\|edit\|resolve\|clear` | Plan with Claude (4.4b): the manager writes the request and checks the plan; `check` and `values` are the only `jf` commands the run itself may call |
+| `jf apply-run new\|form\|request\|ask\|wait\|answer\|status\|set-state\|clear` | Apply with Claude (4.4c): the manager starts a run and passes your answers on; `form`, `ask` and `wait` are the only `jf` commands the run itself may call. Not for use by hand. |
 | `jf fill-plan --fields F [--ats V]` | The extension and manager |
 | `jf local-data` | The manager (comp-masked JSON; do not paste its output into shared text) |
 | `jf comp "<text>"` | Parses a posted pay range. For editing `jf`, never for outbound text. |
@@ -826,6 +851,7 @@ Type these in a Claude Code session in this repo. Interactive commands bill your
 | `/jf-check-email-job <job-id>` | Per-job contained email sweep (limits in 2.9 and 4.6). | headless |
 | `/jf-answer-headless <job-id> <n>` | Draft one answer to one application question (4.4a). Default $1 and 12 turns. Do not type it: the manager writes the request first. | headless |
 | `/jf-form-plan-headless <job-id> <n>` | Plan one application form: reads a scanned form inventory, writes a plan and drafts in the job's `form-plans/<n>/` folder. Default $1.50 and 20 turns. Do not type it: the panel's Plan with Claude starts it (4.4b). | headless |
+| `/jf-apply-headless <job-id> <n>` | Fill one application form in Chrome while you follow it in the panel (4.4c). Default $5 and 120 turns. Do not type it: the panel's Apply with Claude starts it. | headless |
 | `/jf-doctor <run-id>` | One Gmail search, one result line. | headless |
 
 ---
@@ -841,6 +867,18 @@ Primary button by state:
 - **Record application** after a fill finished (a refused attach does not count), or after you tick the already-submitted box.
 - **Record as applied** while the Looks submitted banner is up.
 - None once the job is recorded.
+
+### Apply with Claude
+
+Above the numbered steps, for a `tailored` job that was not sent yet (4.4c).
+
+| Control | What it does | When it refuses |
+|---|---|---|
+| **Apply with Claude** / **Apply again with Claude** / **Start** | Asks Chrome for the form's site, then starts the billed run. Names the people you know at the company first. | Job not `tailored`, link not live, a LinkedIn link, another run going on, or the day's `JF_EXT_APPLIES_PER_DAY` used up. |
+| **Use this**, **Use and remember**, **Skip** | Answer a question Claude asks; all questions shown together go together. | Off while the answer is empty. **Use and remember** is not offered for pay, legal or personal questions. |
+| **Confirm for this form** / **I'll do it myself** | Selects your saved legal answer after you read the form's full wording, or leaves it to you. | No Confirm for a question too long to show whole. |
+| **I need the page** / **I'm done** | You take the page (after 5 seconds), then give it back. You turn each page this way. | A pay field that has an answer keeps Claude out of that page. |
+| **Stop** | Ends the run. What is filled stays on the page. | none |
 
 ### Step 1: Job
 
@@ -873,7 +911,8 @@ Every manager link in the panel (the matched job's name, **Open in manager** bes
 | **Fill and attach** | Attaches resume and cover letter, rescans, fills exact matches, stops. | Files attach only when the job is `tailored`, readiness is clear, and (when the site is on) the link is live; otherwise the rest still runs and the panel says why. Refused on LinkedIn. |
 | **Allow <host>** | Shown when the page embeds a large form frame from a host that is not a known application system ("This page embeds a form from <host>"). Asks Chrome for access to that one site, then scans again. | Never offered for a small frame, a LinkedIn frame or a non-`https` address; never asks for all sites. Known application systems are asked for by Fill and attach itself. |
 | **Plan with Claude** | Two-step: **Yes, plan it**. Starts a billed form-plan run (4.4b) that plans every field and file slot; shows the plan row by row. **Cancel plan** stops it, **Plan again** redoes a plan that failed its check. | Only for a `tailored` job whose upload gate is clear. Never on LinkedIn. A form of more than 150 fields or 20 file slots is refused. Counts against `JF_EXT_FORM_PLANS_PER_DAY`. A form with a label that holds a withheld value is refused whole. |
-| **Fill with plan** | Attaches the files the plan names, then types, picks and puts in the rows of the checked plan, and reports each row. Clicks nothing, ticks nothing, submits nothing. | Enabled only for a plan whose state is `ready` (questions answered, drafts approved). A field the page no longer has is skipped as stale and nothing is typed there. |
+| **Fill with plan** | Attaches the files the plan names, then types, picks and puts in the rows of the checked plan, and reports each row. Presses only the planned answers, ticks nothing, submits nothing. | Enabled only for a plan whose state is `ready` (questions answered, drafts approved). A field the page no longer has is skipped as stale and nothing is typed there. |
+| **Plan the rest** | Shown after Fill with plan. The same two steps as Plan with Claude, for the fields that are still empty and not yours: new questions, or the next step of a form. | Says so and starts nothing when no such field is left. Counts against `JF_EXT_FORM_PLANS_PER_DAY`. |
 | **Skip the cover letter (resume only)** | Attaches only the resume. | none |
 | **Scan page and plan** / **Rescan page** | Read-only scan of fields. Does not touch file inputs. | Works on LinkedIn (read-only). |
 | **Fill N exact match(es)** | Fills exact matches without attaching files. | Refused on LinkedIn. Not offered at zero matches. |
@@ -929,7 +968,7 @@ The job page **Apply** button asks the extension to open the application in a ne
 
 ### Never in the extension
 
-- No Submit, no clicks on the page, no checkboxes or consents, no comp answers.
+- No Submit, no presses on the page beyond the planned answer options, no checkboxes or consents, no comp answers.
 - Never starts Check email or the Doctor.
 - Never commits or pushes.
 - Talks only to the paired `http://127.0.0.1:<port>`.
@@ -960,6 +999,7 @@ Environment variables you may set:
 | `JF_EXT_RUNS_PER_DAY` | 8 | Panel-started billed runs a day (tailor and find share it). Maximum 100. `0` or a bad value turns them off. |
 | `JF_EXT_ANSWERS_PER_DAY` | 20 | Panel **Draft answer** runs a day (billed, counted apart from `JF_EXT_RUNS_PER_DAY`). Maximum 100. `0` or a bad value turns them off. The slot is reserved before the run starts; a question withheld whole is refused and still uses one; a full day is a 429. The manager's own **Answer a question** has no daily count. |
 | `JF_EXT_ANSWER_CHECKS_PER_DAY` | 60 | Panel **Check my edit** presses a day (each takes a slot before the check runs, none is given back; counted apart from the drafts). Maximum 500. `0` or a bad value turns panel checks off. The manager's own **Check again** has no daily count. |
+| `JF_EXT_APPLIES_PER_DAY` | 10 | Panel **Apply with Claude** runs a day (billed, at most $5 each, counted apart from the others). Maximum 50. `0` or a bad value turns them off. |
 | `JF_EXT_FORM_PLANS_PER_DAY` | 20 | Panel **Plan with Claude** runs a day (billed, counted apart from the run and answer counts). Maximum 100. `0` or a bad value turns them off. |
 | `JF_EXT_PAGES_PER_DAY` | 50 | Panel "Add this page as a job" a day (not billed). Maximum 500. `0` or a bad value turns it off. |
 | `JF_DOCTOR_SCHEDULE` | on | Daily billed Doctor check. Unset, `1` or `on` keeps it; `0`, `off` or any other value turns it off. Production build only. |
@@ -975,6 +1015,7 @@ Per-run budgets (defaults from `local/lib/runner-config.ts`; whether the real `c
 | Check email (per job) | $3 | 30 | 20 minutes |
 | Find (alerts, boards, free, score, link) | $4 each run (an alerts search can start a scoring run and a link lookup after it, each with its own $4 cap) | 60 | 20 minutes |
 | Plan with Claude (one form) | $1.50 | 20 | 8 minutes |
+| Apply with Claude (one form) | $5 | 120 | 90 minutes |
 | Doctor (billed check) | $0.50 | 8 | 3 minutes |
 | Answer (one drafted answer) | $1 | 12 | 5 minutes |
 
@@ -985,6 +1026,7 @@ What is billed (uses Claude usage):
 - Find application link.
 - Draft answer (panel) and Answer a question (manager).
 - Plan with Claude (panel).
+- Apply with Claude (panel or job page).
 - Find jobs: Check job alert emails, Search company job boards, Search the web for..., Score.
 - Check Gmail and Claude (Doctor), including the automatic daily run.
 - Every interactive slash command.
@@ -1011,7 +1053,7 @@ Other limits:
 - Never clicks Submit on an application. Never clicks LinkedIn Easy Apply, Connect, Message or Follow. LinkedIn Apply only when it hands off to an external company ATS.
 - Never reads `profile/private-comp.md` or your private answers file (`<config>/jf-local/private-answers.yaml`), which hold your pay notes, salary figure and floors. Both are git-ignored and never committed. The salary answer goes in only from an exact bank match, and only `jf` reads the file. Two `jf` commands can print the figure: `jf bank show` and, when you set the comp entry's policy to `fill` (the starter ships `always-ask`), `jf bank resolve` ([privacy.md](privacy.md)).
 - Agents are blocked from `jf bank show`, which prints every bank value (a best-effort deny). Use the Answer bank page.
-- Never ticks truthfulness or terms certifications, SMS opt-ins, criminal-history, conflict-of-interest, AI-use, employment-agreement or post-employment questions, and never sees passwords. A plain privacy-notice acknowledgment may be ticked when the bank allows it.
+- Never ticks terms, SMS opt-ins, conflict-of-interest, AI-use, employment-agreement or post-employment questions, and never sees passwords. A saved truthfulness certification, criminal-history, I-9 or at-will answer may be selected in a live session, only after you say yes to that form's exact wording. A plain privacy-notice acknowledgment may be ticked when the bank allows it.
 - Never invents numbers or titles. Every outbound claim traces to `profile/fact-sheet.md`.
 - Never puts the private motive for the search, your current employer's internal documents or unreleased figures in any file.
 - Never contacts colleagues at your current employer about joining until both `profile/rules.md` (`Outreach cleared: yes`) and `profile/employer.json` (`outreach_cleared: true`) record that it is cleared. `jf validate` reports a problem when they disagree, and a mismatch also stops Check email.

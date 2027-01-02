@@ -179,8 +179,6 @@ def _notes(chrome: dict, code: dict) -> list[str]:
     if chrome["reload_advised"]:
         notes.append("extension files changed after Chrome's recorded load: press Reload on the extension's card if you have not since. "
                      "Chrome does not record a Reload, so this note stays afterwards")
-    if chrome["site_access_on_click"] is False:
-        notes.append("site access does not look like On click: set it on the extension's details page")
     notes.append("Chrome's saved settings can lag a few seconds")
     notes.append("pairing is not checked here: the panel header says Connected when it is paired")
     return notes

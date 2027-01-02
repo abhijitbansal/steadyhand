@@ -167,11 +167,12 @@ def test_hint_has_no_values(root, monkeypatch):
     assert rows["f3"]["chosen_option"] == "Yes"  # a scanned option of a select is kept
 
 
-def test_hint_drops_chosen_option_for_a_combo(root, monkeypatch):
-    fields = [field("f1", "City", "react-select", options=["Springfield Metropolitan Area", "Other"])]
+def test_hint_names_the_option_of_a_dropdown_only_when_its_options_were_read(root, monkeypatch):
+    fields = [field("f1", "City", "react-select", options=["Springfield Metropolitan Area", "Other"]), field("f2", "City", "typeahead")]
     assert run(root, monkeypatch, inventory(fields=fields)) == 0
-    row = read(root, "hint.json")[0]
-    assert row["action"] == "fill" and row["chosen_option"] is None  # the planner chose an option; the hint does not say which
+    read_one, unread = read(root, "hint.json")
+    assert read_one["action"] == unread["action"] == "fill"
+    assert read_one["chosen_option"] == "Springfield Metropolitan Area" and unread["chosen_option"] is None
 
 
 def test_bank_index_has_no_values_and_no_comp_entry(root, monkeypatch):

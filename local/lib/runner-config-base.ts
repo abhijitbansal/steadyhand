@@ -1,7 +1,7 @@
 /** The shared building blocks of the run kinds' rules: the kind and option types, the always-denied tools and files, the permission-rule path helpers, and the Gmail tool names. Every per-kind module imports this one and never runner-config.ts. Like runner.ts and runner-config.ts it needs code-owner review. */
 import path from "node:path";
 
-export const RUN_KINDS = ["tailor", "check-email", "find-jobs", "doctor", "answer", "form-plan"] as const;
+export const RUN_KINDS = ["tailor", "check-email", "find-jobs", "doctor", "answer", "form-plan", "apply"] as const;
 export type RunKind = (typeof RUN_KINDS)[number];
 
 /** The ways a find run looks for postings. `page` ("Add this page as a job") is the manager's own and never a headless run. Repeats `MODES` in jobfinder/candidates_schema.py (a drift test compares). */
@@ -18,6 +18,10 @@ export interface RunOptions {
   answer?: number;
   /** form-plan runs: which plan of the job (1 to FORM_PLAN_SLOTS) the run makes; the form is in `form-plans/<n>/request.json`, never in a prompt or an argument. */
   formPlan?: number;
+  /** apply runs: which run of the job (1 to APPLY_SLOTS) it is, as `jf apply-run new` numbered it. The form is in `apply-runs/<n>/`, never in a prompt or an argument. */
+  apply?: number;
+  /** apply runs: the released files by their names in the job folder (the resume, and the cover letter when there is one), which the run may open and upload. */
+  applyFiles?: readonly string[];
 }
 
 /**
@@ -91,7 +95,7 @@ export function caseVariants(name: string): string[] {
 const stem = (name: string): string => name.replace(/\.[^.]*$/, "");
 
 /** The files that configure and enforce a headless run. */
-const RUNNER_OWN_FILES: readonly string[] = ["runner-settings.json", "runner_bash_guard.py", "runner_find_guard.py", "runner_form_plan_guard.py"];
+const RUNNER_OWN_FILES: readonly string[] = ["runner-settings.json", "runner_bash_guard.py", "runner_find_guard.py", "runner_form_plan_guard.py", "runner_apply_guard.py"];
 
 /**
  * Whole MCP servers a headless run never has, denied by server prefix (a rule that names a server covers every tool it has now or

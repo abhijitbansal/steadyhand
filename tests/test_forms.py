@@ -6,6 +6,7 @@ import pytest
 from jobfinder import cli, forms
 
 FIXTURES = Path(__file__).parent / "fixtures" / "forms"
+GOLDEN = Path(__file__).parents[1] / "extension" / "test" / "golden"
 
 
 def _inventory(name):
@@ -69,7 +70,33 @@ GREENHOUSE_BOARD_EXPECTED = [
 ]
 
 
+# Ashby and Lever markup: the question sits in the field's own block and nothing ties it to the control.
+ASHBY_ENTRY_EXPECTED = [
+    _row("Name", "text", True, "_systemfield_name"),
+    _row("Location", "combobox", True, ""),
+    _row("Are you authorized to work lawfully in the United States?", "radio", True, ""),
+    _row("May we share your information with other organizations?", "radio", False, ""),
+    _row("Where did you hear about our job posting?", "combobox", True, ""),
+    _row("What is your current age?", "radio", False, "s_cf0f"),
+    _row("Gender", "radio", False, "s_gender"),
+    _row("Submit Application", "submit", False, ""),
+]
+
+LEVER_EXPECTED = [
+    _row("Resume/CV", "file", False, "resume-upload-input"),
+    _row("Full name", "text", True, "name"),
+    _row("Current location", "text", False, "location-input"),
+    _row("Do you currently reside in the USA?", "radio", True, "cards[00000000-0000-4000-8000-000000000001][field0]"),
+    _row("What project of yours is most like this role?", "textarea", True, "cards[00000000-0000-4000-8000-000000000002][field0]"),
+    _row("Anything else?", "textarea", False, "cards[00000000-0000-4000-8000-000000000002][field1]"),
+    _row("How did you hear about this opportunity?", "select", True, "cards[00000000-0000-4000-8000-000000000003][field0]"),
+    _row("Submit application", "submit", False, "btn-submit"),
+]
+
+
 @pytest.mark.parametrize("name, expected", [
+    ("ashby_entry.html", ASHBY_ENTRY_EXPECTED),
+    ("lever_cards.html", LEVER_EXPECTED),
     ("greenhouse_like.html", GREENHOUSE_EXPECTED),
     ("greenhouse_board_upload.html", GREENHOUSE_BOARD_EXPECTED),
     ("workday_like_step.html", WORKDAY_EXPECTED),
@@ -119,6 +146,25 @@ def test_ashby_option_group_is_one_radio_not_two_buttons():
     assert "Upload file" not in [f["label"] for f in fields]
 
 
+@pytest.mark.parametrize("name", sorted(path.name.removesuffix(".labels.json") for path in GOLDEN.glob("*.labels.json")))
+def test_the_golden_labels_the_panel_is_held_to_are_these(name):
+    golden = json.loads((GOLDEN / f"{name}.labels.json").read_text(encoding="utf-8"))
+    assert [f["label"] for f in _inventory(f"{name}.html")] == golden
+
+
+def test_two_questions_in_one_block_never_borrow_each_others_text():
+    html = '<div><div>First question</div><div><textarea name="cards[a][field0]"></textarea></div><div><textarea name="cards[a][field1]"></textarea></div></div>'
+    assert [f["label"] for f in forms.inventory(html)] == ["First question", "cards[a][field1]"]
+
+
+def test_an_option_is_never_the_question():
+    html = '<div><label><input type="radio" name="g">Yes</label><label><input type="radio" name="g">No</label></div>'
+    before = '<div><label>Yes <input type="radio" name="g"></label><label>No <input type="radio" name="g"></label></div>'
+    asked = f"<section><p>Will you relocate?</p>{before}</section>"
+    assert [f["label"] for f in forms.inventory(asked)] == ["Will you relocate?"]
+    assert len(forms.inventory(html)) == 1
+
+
 # label sources, one at a time, so each lookup rule is proven alone
 
 LABEL_CASES = [
@@ -138,9 +184,10 @@ def test_label_resolution_sources(html, label):
     assert [f["label"] for f in fields] == [label]
 
 
-def test_aria_label_beats_label_for_and_placeholder():
-    html = '<label for="a">Visible</label><input id="a" aria-label="Aria wins" placeholder="Hint">'
-    assert forms.inventory(html)[0]["label"] == "Aria wins"
+def test_the_visible_label_beats_aria_label_and_that_beats_the_placeholder():
+    """The order of labels.js: the panel and `jf form-inventory` must name a field the same."""
+    html = '<label for="a">Visible</label><input id="a" aria-label="Aria" placeholder="Hint"><input id="b" aria-label="Aria wins" placeholder="Hint">'
+    assert [field["label"] for field in forms.inventory(html)] == ["Visible", "Aria wins"]
 
 
 def test_generic_placeholder_defers_to_preceding_text():

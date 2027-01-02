@@ -147,6 +147,18 @@ export function createClient(base, token, fetchImpl = (...args) => fetch(...args
     formPlanEdit: (job, n, edit) => post("/api/ext/form-plan-edit", { job, n, ...edit, confirm: true }),
     formPlanValues: (job, n) => post("/api/ext/form-plan-values", { job, n, confirm: true }),
     formPlanCancel: (job, n) => post("/api/ext/form-plan-cancel", { job, n }),
+    /**
+     * Apply with Claude. A start comes only from the applicant's press in the panel; the server refuses it without confirm: true and counts it
+     * against its own daily limit. `page` of a scan is the form's page number and `body` is { url, ats, fields, slots }, where url is the address
+     * of the run's tab and a field may say cut: true. `change` is any of { state: "working" | "paused", tab, hold }: hold names the scan the page
+     * is held for, or is null when it is not held. No answer carries a saved value, a path or log text.
+     */
+    applyRun: (job) => post("/api/ext/apply-run", { job, confirm: true }),
+    applyRunStatus: () => post("/api/ext/apply-run-status", {}),
+    applyRunScan: (job, n, page, body) => post("/api/ext/apply-run-scan", { job, n, page, ...body }),
+    applyRunAnswer: (job, n, k, answers) => post("/api/ext/apply-run-answer", { job, n, k, answers }),
+    applyRunState: (job, n, change) => post("/api/ext/apply-run-state", { job, n, ...change }),
+    applyRunCancel: (job, n, reason) => post("/api/ext/apply-run-cancel", { job, n, ...(reason ? { reason } : {}) }),
     /** The Answers tab: every bank entry's key, question, labels, policy and whether a value is stored. Never a value; the comp entry is not listed. */
     bank: async () => {
       const body = await post("/api/ext/bank", {});
